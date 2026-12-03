@@ -129,7 +129,7 @@ function ppParseFormacion(str){if(!str)return null;var nums=str.split('-').map(N
 // Busca cada funcion antigua y reemplazala por la nueva version aqui
 
 // --- UTILIDAD: migrar formato viejo (valor unico) a nuevo (array) ---
-function ppMigrarLineup(lineup){
+function ppSlotsPropios(formacion,fConPortero){var f=String(formacion||'').trim().replace(/^1-/,'');var mapa=(typeof FORMACIONES_MAPA!=='undefined')?FORMACIONES_MAPA[f]:null;if(mapa&&mapa.length)return mapa.map(function(p,i){return{slotId:'p_'+i,x:p.x,y:p.y,lineIdx:p.tipo==='POR'?0:1}});return ppParseFormacion(fConPortero)} function ppMigrarLineup(lineup){
     if(!lineup)return{};
     var nuevo={};
     Object.keys(lineup).forEach(function(k){
@@ -1276,7 +1276,7 @@ if(jg.length){
 // =============================================
 var fPropia=String(par.formacion||'').trim();
 if(fPropia&&!/^1-/.test(fPropia))fPropia='1-'+fPropia;
-var slotsProp=ppParseFormacion(fPropia);
+var slotsProp=ppSlotsPropios(par.formacion,fPropia);
 var alSlots=Array.isArray(par.alineacion_slots)?par.alineacion_slots:[];
 var convo=Array.isArray(par.convocados)?par.convocados:[];
 var titu=Array.isArray(par.titulares)?par.titulares:[];
@@ -2047,7 +2047,7 @@ async function ppGenerarDossierPDF(){
     var ourPh=ppGetOurPhases();
     // Nuestro plan (alineacion probable + convocatoria, desde el partido)
     var fPropia=String(par.formacion||'').trim();if(fPropia&&!/^1-/.test(fPropia))fPropia='1-'+fPropia;
-    var slotsProp=ppParseFormacion(fPropia);
+    var slotsProp=ppSlotsPropios(par.formacion,fPropia);
     var alSlots=Array.isArray(par.alineacion_slots)?par.alineacion_slots:[];
     var convo=Array.isArray(par.convocados)?par.convocados:[];
     var titu=Array.isArray(par.titulares)?par.titulares:[];
