@@ -89,7 +89,7 @@ async function pdzCargarPeriodos() {
 // =============================================
 // RENDER TIMELINE
 // =============================================
-function pdzRenderTimeline() {
+function pdzRenderTimelineAntiguo() {
     var container = document.getElementById('pdz-timeline');
     if (!container) return;
 
@@ -991,3 +991,286 @@ function pdzMostrarAyuda() {
     document.body.appendChild(overlay);
 }
 registrarSubTab('planificador', 'periodizacion', initPeriodizacion);
+
+// =============================================
+// LINEA DE TIEMPO POR SEMANAS (v2)
+// Una columna por semana: macros, mesos y micros se colocan por sus fechas
+// =============================================
+var PDZ_MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+var PDZ_SEMANA_MS = 7 * 86400000;
+
+function pdzFecha(str) { return new Date(str + 'T12:00:00'); }
+
+function pdzLunes(d) {
+    var x = new Date(d);
+    x.setHours(12, 0, 0, 0);
+    var dia = x.getDay();
+    x.setDate(x.getDate() + (dia === 0 ? -6 : 1 - dia));
+    return x;
+}
+
+function pdzIso(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function pdzEsc(t) {
+    return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Texto blanco u oscuro segun el color de fondo, para que siempre se lea
+function pdzTextoSobre(hex) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+    if (!m) return '#ffffff';
+    var lin = [m[1], m[2], m[3]].map(function(h) {
+        var c = parseInt(h, 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    var lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    return lum > 0.22 ? '#0f172a' : '#ffffff';
+}
+
+function pdzNumeroDeNombre(nombre) {
+    var nums = String(nombre || '').match(/\d+/g);
+    return nums ? nums[nums.length - 1] : String(nombre || '?').slice(0, 2);
+}
+
+function pdzListaNombres(lista) {
+    var nombres = lista.slice(0, 4).map(function(p) { return pdzEsc(p.name); }).join(', ');
+    return lista.length > 4 ? nombres + ' y ' + (lista.length - 4) + ' más' : nombres;
+}
+
+function pdzContenedor(p, candidatos) {
+    for (var i = 0; i < candidatos.length; i++) {
+        if (candidatos[i].date_start <= p.date_start && candidatos[i].date_end >= p.date_start) return candidatos[i];
+    }
+    return null;
+}
+
+function pdzSetZoom(z) {
+    pdz.zoom = z;
+    pdzRenderTimeline();
+}
+
+async function pdzCargarTemporada() {
+    try {
+        var { data } = await supabaseClient.from('seasons').select('id, start_date, end_date').eq('id', seasonId).single();
+        if (data) { pdz.temporada = data; pdzRenderTimeline(); }
+    } catch (e) { console.warn('Temporada:', e); }
+}
+
+// Avisos: cosas que no cuadran por fechas
+function pdzAvisos(macros, mesos, micros) {
+    var avisos = [];
+    var sinMeso = mesos.length ? micros.filter(function(p) { return !pdzContenedor(p, mesos); }) : [];
+    if (sinMeso.length) avisos.push('Sin mesociclo en sus fechas: ' + pdzListaNombres(sinMeso));
+    var sinMacro = macros.length ? mesos.filter(function(p) { return !pdzContenedor(p, macros); }) : [];
+    if (sinMacro.length) avisos.push('Sin macrociclo en sus fechas: ' + pdzListaNombres(sinMacro));
+
+    var malAsignados = [];
+    micros.concat(mesos).forEach(function(p) {
+        if (!p.parent_id) return;
+        var real = pdzContenedor(p, p.type === 'micro' ? mesos : macros);
+        if (real && real.id !== p.parent_id) malAsignados.push(p);
+    });
+    if (malAsignados.length) avisos.push('Asignados a un periodo distinto del que marcan sus fechas: ' + pdzListaNombres(malAsignados));
+
+    [macros, mesos, micros].forEach(function(lista) {
+        var pares = [];
+        for (var i = 0; i < lista.length; i++) {
+            for (var j = i + 1; j < lista.length; j++) {
+                if (lista[i].date_start <= lista[j].date_end && lista[j].date_start <= lista[i].date_end) pares.push(pdzEsc(lista[i].name) + ' y ' + pdzEsc(lista[j].name));
+            }
+        }
+        if (pares.length) avisos.push('Se solapan: ' + pares.slice(0, 3).join('; ') + (pares.length > 3 ? ' y ' + (pares.length - 3) + ' más' : ''));
+    });
+    return avisos;
+}
+
+// Abre el formulario con las fechas (y el padre) ya puestos
+function pdzNuevoEnSemana(tipo, inicio, fin) {
+    pdzMostrarFormulario(tipo);
+    var elIni = document.getElementById('pdz-inicio');
+    var elFin = document.getElementById('pdz-fin');
+    if (elIni) elIni.value = inicio;
+    if (elFin) elFin.value = fin;
+
+    var elNombre = document.getElementById('pdz-nombre');
+    if (elNombre && !elNombre.value) {
+        var maxNum = 0;
+        pdz.periodos.forEach(function(p) {
+            if (p.type !== tipo) return;
+            var n = parseInt(pdzNumeroDeNombre(p.name), 10);
+            if (!isNaN(n) && n > maxNum) maxNum = n;
+        });
+        elNombre.value = { macro: 'Macro ', meso: 'Mesociclo ', micro: 'Microciclo ' }[tipo] + (maxNum + 1);
+    }
+
+    var elPadre = document.getElementById('pdz-padre');
+    if (elPadre) {
+        var tipoPadre = tipo === 'micro' ? 'meso' : 'macro';
+        var padre = pdzContenedor({ date_start: inicio }, pdz.periodos.filter(function(p) { return p.type === tipoPadre; }));
+        if (padre) elPadre.value = padre.id;
+    }
+}
+
+function pdzRenderTimeline() {
+    var container = document.getElementById('pdz-timeline');
+    if (!container) return;
+    if (pdz.periodos.length === 0) { pdzRenderTimelineAntiguo(); return; }
+
+    if (seasonId && pdz.temporadaPedida !== seasonId) {
+        pdz.temporadaPedida = seasonId;
+        pdz.temporada = null;
+        pdzCargarTemporada();
+    }
+
+    var macros = pdz.periodos.filter(function(p) { return p.type === 'macro'; });
+    var mesos = pdz.periodos.filter(function(p) { return p.type === 'meso'; });
+    var micros = pdz.periodos.filter(function(p) { return p.type === 'micro'; });
+
+    var hoy = new Date();
+    hoy.setHours(12, 0, 0, 0);
+    var hoyIso = pdzIso(hoy);
+
+    // ----- Rango de semanas que se dibuja -----
+    var iniIso = pdz.periodos[0].date_start;
+    var finIso = pdz.periodos[0].date_end;
+    pdz.periodos.forEach(function(p) {
+        if (p.date_start < iniIso) iniIso = p.date_start;
+        if (p.date_end > finIso) finIso = p.date_end;
+    });
+    if (pdz.temporada && pdz.temporada.end_date && pdz.temporada.end_date > finIso) finIso = pdz.temporada.end_date;
+
+    var macroActual = null;
+    macros.forEach(function(p) { if (p.date_start <= hoyIso && p.date_end >= hoyIso) macroActual = p; });
+    var zoomMacro = pdz.zoom === 'macro' && !!macroActual;
+    if (zoomMacro) { iniIso = macroActual.date_start; finIso = macroActual.date_end; }
+
+    var lunesIni = pdzLunes(pdzFecha(iniIso));
+    var semIdx = function(iso) { return Math.round((pdzLunes(pdzFecha(iso)) - lunesIni) / PDZ_SEMANA_MS); };
+    var nSem = semIdx(finIso) + 1;
+    var anchoMin = zoomMacro ? 56 : 20;
+    var rejilla = 'display:grid;grid-template-columns:repeat(' + nSem + ',minmax(0,1fr));gap:3px 2px';
+    var lunesDe = function(i) { var d = new Date(lunesIni); d.setDate(d.getDate() + i * 7); return d; };
+
+    // ----- Coloca cada periodo en sus semanas (y en un carril si se pisa con otro) -----
+    var colocar = function(lista) {
+        var finCarril = [];
+        var items = [];
+        lista.slice().sort(function(a, b) { return a.date_start < b.date_start ? -1 : 1; }).forEach(function(p) {
+            var a = semIdx(p.date_start), b = semIdx(p.date_end);
+            if (b < 0 || a > nSem - 1) return;
+            a = Math.max(0, a); b = Math.min(nSem - 1, b);
+            var carril = 0;
+            while (finCarril[carril] !== undefined && finCarril[carril] >= a) carril++;
+            finCarril[carril] = b;
+            items.push({ p: p, a: a, b: b, carril: carril });
+        });
+        return items;
+    };
+
+    var cubiertas = function(items) {
+        var c = [];
+        items.forEach(function(it) { for (var i = it.a; i <= it.b; i++) c[i] = true; });
+        return c;
+    };
+
+    var barra = function(it, alto, fuente, soloNumero) {
+        var p = it.p;
+        var color = p.color || '#3b82f6';
+        var ini = pdzFecha(p.date_start), fin = pdzFecha(p.date_end);
+        var fechas = ini.getDate() + '/' + (ini.getMonth() + 1) + ' - ' + fin.getDate() + '/' + (fin.getMonth() + 1);
+        var actual = p.date_start <= hoyIso && p.date_end >= hoyIso;
+        var borde = (p.type === 'micro' && actual) ? '2px solid #ffffff' : 'none';
+        var texto = soloNumero ? pdzNumeroDeNombre(p.name) : pdzEsc(p.name);
+        return '<div onclick="pdzMostrarDetalle(\'' + p.id + '\')" title="' + pdzEsc(p.name) + ' (' + fechas + ')" style="grid-column:' + (it.a + 1) + ' / span ' + (it.b - it.a + 1) + ';grid-row:' + (it.carril + 1) + ';height:' + alto + 'px;box-sizing:border-box;background:' + color + ';color:' + pdzTextoSobre(color) + ';outline:' + borde + ';outline-offset:-2px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0 ' + (soloNumero ? 0 : 3) + 'px;cursor:pointer;overflow:hidden;font-size:' + fuente + 'px;font-weight:600">' +
+            '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + texto + '</span></div>';
+    };
+
+    // Hueco con "+" para crear lo que falta en esas semanas
+    var hueco = function(tipo, a, b, alto, texto) {
+        var ini = lunesDe(a);
+        var fin = lunesDe(b); fin.setDate(fin.getDate() + 6);
+        var nombre = { macro: 'macrociclo', meso: 'mesociclo', micro: 'microciclo' }[tipo];
+        return '<div onclick="pdzNuevoEnSemana(\'' + tipo + '\',\'' + pdzIso(ini) + '\',\'' + pdzIso(fin) + '\')" title="Crear ' + nombre + ' (' + ini.getDate() + '/' + (ini.getMonth() + 1) + ' - ' + fin.getDate() + '/' + (fin.getMonth() + 1) + ')" style="grid-column:' + (a + 1) + ' / span ' + (b - a + 1) + ';grid-row:1;height:' + alto + 'px;box-sizing:border-box;border:1px dashed ' + (tipo === 'micro' ? '#475569' : '#f59e0b') + ';color:' + (tipo === 'micro' ? '#94a3b8' : '#fde68a') + ';border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:600">' + texto + '</div>';
+    };
+
+    // Tramos de semanas que tienen "hijo" pero no "padre" (ej: microciclos sin mesociclo)
+    var tramosSinPadre = function(cubHijo, cubPadre) {
+        var tramos = [], desde = -1;
+        for (var i = 0; i <= nSem; i++) {
+            var falta = i < nSem && cubHijo[i] && !cubPadre[i];
+            if (falta && desde < 0) desde = i;
+            if (!falta && desde >= 0) { tramos.push([desde, i - 1]); desde = -1; }
+        }
+        return tramos;
+    };
+
+    var itMacros = colocar(macros), itMesos = colocar(mesos), itMicros = colocar(micros);
+    var cubMacros = cubiertas(itMacros), cubMesos = cubiertas(itMesos), cubMicros = cubiertas(itMicros);
+    var etiqueta = 'font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 6px';
+
+    var html = '<div style="background:#0f172a;border:1px solid #1e3a5f;border-radius:12px;padding:20px">';
+
+    // ----- Cabecera: vista + numero de semanas -----
+    var btn = function(z, texto, activo) {
+        return '<button onclick="pdzSetZoom(\'' + z + '\')" style="padding:5px 12px;border:0;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;background:' + (activo ? '#e2e8f0' : 'transparent') + ';color:' + (activo ? '#0f172a' : '#cbd5e1') + '">' + texto + '</button>';
+    };
+    html += '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">';
+    html += '<div style="display:flex;gap:2px;background:#1e293b;border-radius:8px;padding:3px">' + btn('temporada', 'Temporada', !zoomMacro) + (macroActual ? btn('macro', 'Macro actual', zoomMacro) : '') + '</div>';
+    html += '<span style="font-size:12px;color:#94a3b8">' + (zoomMacro ? pdzEsc(macroActual.name) + ' · ' : '') + nSem + ' semanas · una columna por semana</span>';
+    html += '</div>';
+
+    // ----- Avisos -----
+    var avisos = pdzAvisos(macros, mesos, micros);
+    if (avisos.length) {
+        html += '<div style="background:#422006;border:1px solid #b45309;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#fde68a;line-height:1.6">';
+        avisos.forEach(function(a) { html += '<div>⚠ ' + a + '</div>'; });
+        html += '</div>';
+    }
+
+    html += '<div style="overflow-x:auto"><div style="min-width:' + (nSem * (anchoMin + 2)) + 'px">';
+
+    // ----- Marca de hoy -----
+    var colHoy = (hoyIso >= pdzIso(lunesIni)) ? semIdx(hoyIso) : -1;
+    if (colHoy >= 0 && colHoy < nSem) {
+        var alinear = colHoy < 2 ? 'start' : (colHoy > nSem - 3 ? 'end' : 'center');
+        html += '<div style="' + rejilla + ';height:20px"><div style="grid-column:' + (colHoy + 1) + ';justify-self:' + alinear + ';white-space:nowrap;background:#ffffff;color:#0f172a;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px">Hoy · ' + hoy.getDate() + ' ' + PDZ_MESES[hoy.getMonth()].toLowerCase() + '</div></div>';
+    } else {
+        html += '<div style="height:20px"></div>';
+    }
+
+    // ----- Meses -----
+    html += '<div style="' + rejilla + ';margin-top:4px">';
+    var desdeMes = 0;
+    for (var s = 1; s <= nSem; s++) {
+        if (s === nSem || lunesDe(s).getMonth() !== lunesDe(desdeMes).getMonth()) {
+            var dMes = lunesDe(desdeMes);
+            var textoMes = PDZ_MESES[dMes.getMonth()] + (dMes.getMonth() === 0 ? ' ' + dMes.getFullYear() : '');
+            html += '<div style="grid-column:' + (desdeMes + 1) + ' / span ' + (s - desdeMes) + ';border-left:1px solid #475569;padding-left:4px;font-size:10px;font-weight:600;color:#cbd5e1;text-transform:uppercase;white-space:nowrap;overflow:hidden">' + textoMes + '</div>';
+            desdeMes = s;
+        }
+    }
+    html += '</div>';
+
+    // ----- Macrociclos -----
+    html += '<div style="' + etiqueta + '">Macrociclos</div><div style="' + rejilla + '">';
+    itMacros.forEach(function(it) { html += barra(it, 34, 12, false); });
+    tramosSinPadre(cubMesos, cubMacros).forEach(function(t) { html += hueco('macro', t[0], t[1], 34, '+ Macro'); });
+    html += '</div>';
+
+    // ----- Mesociclos -----
+    html += '<div style="' + etiqueta + '">Mesociclos</div><div style="' + rejilla + '">';
+    itMesos.forEach(function(it) { html += barra(it, 30, 11, false); });
+    tramosSinPadre(cubMicros, cubMesos).forEach(function(t) { html += hueco('meso', t[0], t[1], 30, '+ Meso'); });
+    html += '</div>';
+
+    // ----- Microciclos: una casilla por semana -----
+    html += '<div style="' + etiqueta + '">Microciclos · una casilla por semana</div><div style="' + rejilla + '">';
+    itMicros.forEach(function(it) { html += barra(it, 30, 11, !zoomMacro); });
+    for (var w = 0; w < nSem; w++) { if (!cubMicros[w]) html += hueco('micro', w, w, 30, '+'); }
+    html += '</div>';
+
+    html += '</div></div></div>';
+    container.innerHTML = html;
+}
