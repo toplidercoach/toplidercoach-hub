@@ -47,8 +47,8 @@ function pdzRenderMain() {
     root.innerHTML = '' +
     '<div style="max-width:1200px;margin:0 auto;padding:10px 0">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">' +
-            '<h2 style="margin:0;font-size:20px;color:#e2e8f0">📅 Periodización</h2>' +
-                '<button onclick="pdzMostrarAyuda()" style="padding:5px 12px;background:#1e293b;border:1px solid #475569;color:#94a3b8;border-radius:6px;cursor:pointer;font-size:12px">❓ Guía rápida</button>' +
+            '<h2 style="margin:0;font-size:20px;color:#0f172a;display:flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15h3"/></svg>Periodización</h2>' +
+                '<button onclick="pdzMostrarAyuda()" style="padding:5px 12px;background:#1e293b;border:1px solid #475569;color:#e2e8f0;border-radius:6px;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>Guía rápida</button>' +
             '<div style="display:flex;gap:8px">' +
                 '<button onclick="pdzMostrarFormulario(\'macro\')" style="padding:8px 16px;background:#ef4444;border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600">+ Macrociclo</button>' +
                 '<button onclick="pdzMostrarFormulario(\'meso\')" style="padding:8px 16px;background:#f97316;border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600">+ Mesociclo</button>' +
