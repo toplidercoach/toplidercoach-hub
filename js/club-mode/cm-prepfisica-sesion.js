@@ -281,14 +281,14 @@ async function cmPfSes2CargarReferencias() {
     try {
         var pids = [];
         cmPfSes2.allData.forEach(function (d) { if (pids.indexOf(d.player_id) === -1) pids.push(d.player_id); });
-        var r = await supabaseClient.from('cm_pf_gps_player_data')
+        var todas = [], desde = 0, r; do { r = await supabaseClient.from('cm_pf_gps_player_data')
             .select('player_id, max_speed_kmh')
             .in('player_id', pids).eq('archived', false).not('max_speed_kmh', 'is', null)
-            .neq('session_id', cmPfSes2.ses.id);
+            .neq('session_id', cmPfSes2.ses.id).order('session_id').order('player_id').order('segment_name').range(desde, desde + 999); todas = todas.concat(r.data || []); desde += 1000; } while (r.data && r.data.length === 1000);
         cmPfSes2.vmaxRef = {};
-        (r.data || []).forEach(function (d) {
+        todas.forEach(function (d) {
             var v = parseFloat(d.max_speed_kmh);
-            if (!isNaN(v) && (!cmPfSes2.vmaxRef[d.player_id] || v > cmPfSes2.vmaxRef[d.player_id])) {
+            if (!isNaN(v) && v <= 45 && (!cmPfSes2.vmaxRef[d.player_id] || v > cmPfSes2.vmaxRef[d.player_id])) {
                 cmPfSes2.vmaxRef[d.player_id] = v;
             }
         });
