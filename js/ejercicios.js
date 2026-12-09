@@ -1453,7 +1453,7 @@ function ejProySvgAPng(svgStr) {
     });
 }
 
-async function ejProyPDF() {
+async function ejProyPDFAntiguo() {
     if (!ejProyActual || !ejProyItems.length) { ejToast('Abre un proyecto con fases primero', 'warning'); return; }
     ejToast('Generando PDF del proyecto...');
     const { jsPDF } = window.jspdf;
@@ -7806,4 +7806,120 @@ async function ejVideoExportar(formato) {
     var a = document.getElementById('ej-video-bajar');
     a.href = ejP._videoUrlLocal;
     a.click();
+}
+// =============================================
+// PROYECTOS · PDF CON MODELO DE IMPRESION (1, 2, 4 o 6 fases por pagina)
+// =============================================
+var EJ_PROY_PDF_MODELOS = {
+    '1': { nombre: '1 por página', nota: 'Horizontal · campo grande', orient: 'l', cols: 1, filas: 1 },
+    '2': { nombre: '2 por página', nota: 'Vertical', orient: 'p', cols: 1, filas: 2 },
+    '4': { nombre: '4 por página', nota: 'Horizontal', orient: 'l', cols: 2, filas: 2 },
+    '6': { nombre: '6 por página', nota: 'Horizontal · todo de un vistazo', orient: 'l', cols: 3, filas: 2 }
+};
+
+// Ventana para elegir el modelo. Recuerda el ultimo que se uso.
+function ejProyPDF() {
+    if (!ejProyActual || !ejProyItems.length) { ejToast('Abre un proyecto con fases primero', 'warning'); return; }
+    var previo = document.getElementById('ej-proy-pdf-modal');
+    if (previo) previo.remove();
+    var ultimo = '2';
+    try { ultimo = localStorage.getItem('tlc_proy_pdf_modelo') || '2'; } catch (e) {}
+    var n = ejProyItems.length;
+
+    var tarjetas = Object.keys(EJ_PROY_PDF_MODELOS).map(function(k) {
+        var m = EJ_PROY_PDF_MODELOS[k];
+        var hojaW = m.orient === 'l' ? 68 : 48, hojaH = m.orient === 'l' ? 48 : 68;
+        var campos = '';
+        for (var i = 0; i < m.cols * m.filas; i++) campos += '<span style="background:#16a34a;border-radius:2px"></span>';
+        var paginas = Math.ceil(n / (m.cols * m.filas));
+        return '<button type="button" onclick="ejProyPDFGenerar(\'' + k + '\')" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;background:#1e293b;border:2px solid ' + (k === ultimo ? '#7c3aed' : '#334155') + ';border-radius:10px;cursor:pointer;color:#e2e8f0;font-family:inherit">' +
+            '<span style="height:68px;display:flex;align-items:center"><span style="width:' + hojaW + 'px;height:' + hojaH + 'px;box-sizing:border-box;background:#f8fafc;border-radius:3px;padding:5px;display:grid;grid-template-columns:repeat(' + m.cols + ',1fr);grid-template-rows:repeat(' + m.filas + ',1fr);gap:3px">' + campos + '</span></span>' +
+            '<span style="font-size:13px;font-weight:700">' + m.nombre + '</span>' +
+            '<span style="font-size:11px;color:#94a3b8">' + m.nota + '</span>' +
+            '<span style="font-size:11px;color:#cbd5e1">' + paginas + (paginas === 1 ? ' página' : ' páginas') + '</span></button>';
+    }).join('');
+
+    var ov = document.createElement('div');
+    ov.id = 'ej-proy-pdf-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px';
+    ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+    ov.innerHTML = '<div style="background:#0f172a;border:1px solid #334155;border-radius:14px;padding:18px;max-width:560px;width:100%;color:#e2e8f0;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.6)">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><strong style="flex:1;font-size:15px">PDF del proyecto</strong>' +
+        '<button type="button" onclick="document.getElementById(\'ej-proy-pdf-modal\').remove()" title="Cerrar" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer">✕</button></div>' +
+        '<div style="font-size:12px;color:#94a3b8;margin-bottom:14px">' + n + (n === 1 ? ' fase' : ' fases') + ' · elige cuántas quieres en cada página</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px">' + tarjetas + '</div></div>';
+    document.body.appendChild(ov);
+}
+
+async function ejProyPDFGenerar(clave) {
+    var m = EJ_PROY_PDF_MODELOS[clave] || EJ_PROY_PDF_MODELOS['2'];
+    var ov = document.getElementById('ej-proy-pdf-modal');
+    if (ov) ov.remove();
+    if (!ejProyActual || !ejProyItems.length) { ejToast('Abre un proyecto con fases primero', 'warning'); return; }
+    try { localStorage.setItem('tlc_proy_pdf_modelo', String(clave)); } catch (e) {}
+    ejToast('Generando PDF del proyecto...');
+
+    var jsPDF = window.jspdf.jsPDF;
+    var horizontal = m.orient === 'l';
+    var doc = new jsPDF({ orientation: horizontal ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+    var W = horizontal ? 297 : 210, H = horizontal ? 210 : 297;
+    var margen = 10, cabecera = 14, hueco = 5;
+    var porPagina = m.cols * m.filas;
+    var paginas = Math.ceil(ejProyItems.length / porPagina);
+    var arriba = cabecera + 6, abajo = H - 8;
+    var anchoCelda = (W - 2 * margen - (m.cols - 1) * hueco) / m.cols;
+    var altoCelda = (abajo - arriba - (m.filas - 1) * hueco) / m.filas;
+    var altoEtiqueta = porPagina >= 4 ? 6 : 8;
+    var letra = porPagina >= 4 ? 8 : 10;
+    // El campo mantiene su proporcion (3:2) y se centra en su hueco
+    var anchoImg = Math.min(anchoCelda, (altoCelda - altoEtiqueta - 1.5) * 1.5);
+    var altoImg = anchoImg / 1.5;
+
+    var pintarCabecera = function(pag) {
+        doc.setFillColor(124, 58, 237);
+        doc.rect(0, 0, W, cabecera, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.text(String(ejProyActual.nombre || 'Proyecto'), W / 2, cabecera / 2 + 1.6, { align: 'center' });
+        if (paginas > 1) {
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text(pag + ' / ' + paginas, W - margen, cabecera / 2 + 1.2, { align: 'right' });
+        }
+    };
+
+    for (var i = 0; i < ejProyItems.length; i++) {
+        var enPagina = i % porPagina;
+        if (enPagina === 0) {
+            if (i > 0) doc.addPage();
+            pintarCabecera(Math.floor(i / porPagina) + 1);
+        }
+        var it = ejProyItems[i];
+        var nombre = it.nombre || (it.custom_exercises && it.custom_exercises.name) || ('Fase ' + (i + 1));
+        var svg = it.thumbnail_svg || (it.custom_exercises && it.custom_exercises.thumbnail_svg);
+        var col = enPagina % m.cols, fila = Math.floor(enPagina / m.cols);
+        var x = margen + col * (anchoCelda + hueco) + (anchoCelda - anchoImg) / 2;
+        var y = arriba + fila * (altoCelda + hueco);
+
+        doc.setFillColor(237, 233, 254);
+        doc.rect(x, y, anchoImg, altoEtiqueta, 'F');
+        doc.setTextColor(76, 29, 149);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(letra);
+        var titulo = doc.splitTextToSize((i + 1) + '. ' + nombre, anchoImg - 4)[0];
+        doc.text(titulo, x + 2, y + altoEtiqueta / 2 + letra * 0.12);
+
+        if (svg) {
+            try {
+                var png = await ejProySvgAPng(svg);
+                doc.addImage(png, 'PNG', x, y + altoEtiqueta + 1.5, anchoImg, altoImg);
+            } catch (e) {}
+        } else {
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(x, y + altoEtiqueta + 1.5, anchoImg, altoImg);
+        }
+    }
+    doc.save('proyecto-' + String(ejProyActual.nombre || 'proyecto').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.pdf');
+    ejToast('PDF del proyecto descargado');
 }
