@@ -400,7 +400,7 @@ function planGpsHtmlBuscador(c, mapa, obj, auto) {
     }
     return h + '</div>';
 }
-function planGpsToggleBusca() { planGps.buscaAbierto = !planGps.buscaAbierto; if (planGps.buscaAbierto) planGpsCargarBanco(); planGpsRender(); }
+function planGpsToggleBusca() { if (typeof gpsBuscadorAbrirPlanificador === 'function') { gpsBuscadorAbrirPlanificador(); return; } planGps.buscaAbierto = !planGps.buscaAbierto; if (planGps.buscaAbierto) planGpsCargarBanco(); planGpsRender(); }
 function planGpsSetBusca(campo, valor) { planGps[campo] = valor; if (campo === 'quiero' && planGps.evitar === valor) planGps.evitar = ''; planGpsRender(); }
 function planGpsToggleAltos() { planGps.verAltos = !planGps.verAltos; planGpsRender(); }
 

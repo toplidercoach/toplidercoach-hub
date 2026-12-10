@@ -352,7 +352,7 @@ function pdzPDRender() {
 
     ov.innerHTML = css + '<div class="pdzpd-modal">' + cab + kpis + aviso +
         '<div class="pdzpd-h">Ejercicios de la sesion</div><div style="overflow-x:auto">' + tabla + '</div>' +
-        '<div class="pdzpd-h">Buscar en el banco por carga</div><div style="overflow-x:auto">' + banco + '</div>' +
+        (typeof gpsBuscadorAbrirPlanDia === 'function' ? '<div class="pdzpd-h">Buscar ejercicios por cantidad</div><button class="pdzpd-btn" style="padding:9px 16px;font-size:13px" onclick="gpsBuscadorAbrirPlanDia()">Abrir el buscador por carga</button>' : '') + '<div class="pdzpd-h">Buscar en el banco por carga</div><div style="overflow-x:auto">' + banco + '</div>' +
         '<div style="font-size:10px;color:#64748b;margin-top:12px;line-height:1.5">Media por jugador: ritmo GPS medido del ejercicio x minutos. Los cambios se guardan al momento en la sesion (la misma que ves en el Planificador). No tengas esa sesion abierta a la vez en el Planificador: si la guardas alli despues, pisaria lo anadido aqui.</div>' +
     '</div>';
 }
