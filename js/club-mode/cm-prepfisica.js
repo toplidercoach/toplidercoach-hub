@@ -12,7 +12,7 @@ var cmPfGpsConfig=null,cmPfCsvData=null,cmPfCsvMapping={},cmPfCsvPlayerMapping={
 var cmPfInformeData=null,cmPfInformeFiltroTipo='',cmPfInformeFiltroPos='';
 var cmPfVistaActiva='jugadores',cmPfSesionesData=[],cmPfEjerciciosClub=[];
 
-async function cmPfInit(cid){var c=document.getElementById(cid);if(!c)return;if(!cmPfCatalogosReady)await cmPfCargarCatalogos();await cmPfCargarGpsConfig();await cmPfCargarEjercicios();cmPfRenderPanel(c);await cmPfCargarJugadores();}
+async function cmPfInit(cid){var c=document.getElementById(cid);if(!c)return;if(!cmPfCatalogosReady)await cmPfCargarCatalogos();await cmPfCargarGpsConfig();await cmPfCargarEjercicios();cmPfRenderPanel(c);await cmPfCargarJugadores();if(typeof cmPfPortInit==='function')cmPfCambiarVista('hoy');}
 async function cmPfCargarCatalogos(){try{var r=await supabaseClient.from('cm_pf_test_catalog').select('*').or('club_id.is.null,club_id.eq.'+clubId).eq('active',true).order('sort_order');cmPfCatalogoPruebas=r.data||[];}catch(e){cmPfCatalogoPruebas=[];}cmPfCatalogosReady=true;}
 async function cmPfCargarGpsConfig(){try{var r=await supabaseClient.from('cm_pf_gps_config').select('*').eq('club_id',clubId).maybeSingle();if(r.data){cmPfGpsConfig=r.data;}else{var i=await supabaseClient.from('cm_pf_gps_config').insert({club_id:clubId}).select().single();cmPfGpsConfig=i.data;}}catch(e){cmPfGpsConfig={zone_thresholds:[0,7,14.4,19.8,25.2],zone_names:["Parado","Trote","Carrera media","HSR","Sprint"],hsr_threshold_kmh:19.8,sprint_threshold_kmh:25.2,acc_threshold_high:3,hmld_threshold:25.5,acwr_chronic_weeks:4};}}
 function cmPfRenderPanel(container){
@@ -58,7 +58,8 @@ container.innerHTML=
 '</style>'+
 '<div class="cmpf-wrap"><div class="cmpf-panel">'+
 '<div class="cmpf-header"><h2>Preparacion Fisica</h2></div>'+
-'<div class="cmpf-vista-toggle"><button class="cmpf-vista-btn active" data-vista="jugadores" onclick="cmPfCambiarVista(\'jugadores\')">Jugadores</button><button class="cmpf-vista-btn" data-vista="sesiones" onclick="cmPfCambiarVista(\'sesiones\')">Sesiones GPS</button><button class="cmpf-vista-btn" data-vista="cargas" onclick="cmPfCambiarVista(\'cargas\')">Cargas RPE</button><button class="cmpf-vista-btn" data-vista="perfil" onclick="cmPfCambiarVista(\'perfil\')">Perfil partido</button></div>'+
+'<div class="cmpf-vista-toggle"><button class="cmpf-vista-btn" data-vista="hoy" onclick="cmPfCambiarVista(\'hoy\')">Hoy</button><button class="cmpf-vista-btn active" data-vista="jugadores" onclick="cmPfCambiarVista(\'jugadores\')">Jugadores</button><button class="cmpf-vista-btn" data-vista="sesiones" onclick="cmPfCambiarVista(\'sesiones\')">Sesiones GPS</button><button class="cmpf-vista-btn" data-vista="cargas" onclick="cmPfCambiarVista(\'cargas\')">Cargas RPE</button><button class="cmpf-vista-btn" data-vista="perfil" onclick="cmPfCambiarVista(\'perfil\')">Perfil partido</button></div>'+
+'<div id="cmpf-vista-hoy" style="display:none"><div id="cmpf-hoy-contenido"></div></div>'+
 '<div id="cmpf-vista-perfil" style="display:none"><div id="cmpf-perfil-contenido"></div></div>'+
 '<div id="cmpf-vista-cargas" style="display:none"><div style="background:#f1f5f9;border-radius:12px;padding:16px"><div id="cmpf-cargas-contenido"></div></div></div>'+
 '<div id="cmpf-vista-jugadores">'+
@@ -595,6 +596,9 @@ function cmPfCambiarVista(vista) {
     var vp = document.getElementById('cmpf-vista-perfil');
     if (vp) vp.style.display = vista === 'perfil' ? 'block' : 'none';
     if (vista === 'perfil') cmPfCargarPerfilPartido();
+    var vh = document.getElementById('cmpf-vista-hoy');
+    if (vh) vh.style.display = vista === 'hoy' ? 'block' : 'none';
+    if (vista === 'hoy' && typeof cmPfPortInit === 'function') cmPfPortInit();
     if (vista === 'cargas' && typeof cargarPanelCargas === 'function') {
         cargarPanelCargas('cmpf-cargas-contenido');
     }
