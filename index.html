@@ -259,7 +259,7 @@
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'calendario', this)">Calendario</button>
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'asistencia', this)"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg>Asistencia</button>
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'cargas', this)"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>Cargas</button>
-                <button class="sub-tab" onclick="cambiarSubTab('planificador', 'periodizacion', this)"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15h3"/></svg>Periodización</button>
+                <button class="sub-tab" onclick="cambiarSubTab('planificador', 'comparador', this)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Comparador</button><button class="sub-tab" onclick="cambiarSubTab('planificador', 'periodizacion', this)"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15h3"/></svg>Periodización</button>
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'enlaces-wellness', this)"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Enlaces wellness</button>
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'modelo-juego', this)"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="2.5"/></svg>Modelo de juego</button>
             </div>
@@ -565,7 +565,7 @@
                 </div>
             </div>
             <!-- Sub: Asistencia -->
-<div id="planificador-cargas" class="vista-contenido">
+<div id="planificador-comparador" class="vista-contenido"><div id="gps-comparador-root"></div></div><div id="planificador-cargas" class="vista-contenido">
     <div id="cargas-contenido"></div>
 </div>
 <div id="planificador-asistencia" class="vista-contenido">
@@ -2031,7 +2031,7 @@ document.getElementById('modal-tacticlip').addEventListener('click', function(e)
     <script src="js/analista-rivales.js"></script>
     <script src="js/ejercicios.js"></script>
     <script src="js/ej-tlc.js"></script>
-    <script src="js/plan-gps-objetivo.js"></script><script src="js/gps-buscador.js"></script>
+    <script src="js/plan-gps-objetivo.js"></script><script src="js/gps-comparador.js"></script>
     <script src="js/sesion-cierre.js"></script>
 
     <!-- Club Mode -->
