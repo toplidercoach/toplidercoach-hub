@@ -1,9 +1,9 @@
-// ========== CM-PF-HOY.JS (v1) - Portada "Hoy" del preparador fisico ==========
+// ========== CM-PF-HOY.JS (v1.1) - Portada "Hoy" del preparador fisico ==========
 // Primera pantalla de Preparacion Fisica: la sesion del dia paso a paso, lo que hay pendiente
 // y las ultimas sesiones con lo que le falta a cada una. Solo lee datos, no guarda nada.
 // Necesita cm-prepfisica.js (vista "hoy" y contenedor #cmpf-hoy-contenido).
 
-var cmPfPort = { datos: null, cargando: false, error: '', turno: 0 };
+var cmPfPort = { datos: null, cargando: false, error: '', turno: 0, ultimo: 0 };
 var CMPFHOY_DIAS = 30;   // dias hacia atras que se revisan
 
 function cmPfPortEsc(t) { return String(t === null || t === undefined ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -138,12 +138,31 @@ function cmPfPortCalcular(B) {
 }
 
 // ---------- Pintar ----------
-function cmPfPortInit() { cmPfPortCargar(); }
+function cmPfPortInit() { cmPfPortSync(); }
+
+// Muestra u oculta la portada segun la pestaña marcada. No depende de cmPfCambiarVista, porque otros
+// archivos de Preparacion Fisica la redefinen y no conocen la vista "hoy".
+function cmPfPortSync() {
+    var vh = document.getElementById('cmpf-vista-hoy');
+    if (!vh) return;
+    var b = document.querySelector('.cmpf-vista-btn.active');
+    var esHoy = !!b && b.getAttribute('data-vista') === 'hoy';
+    var visible = vh.style.display !== 'none';
+    if (esHoy && !visible) vh.style.display = 'block';
+    if (!esHoy && visible) vh.style.display = 'none';
+    var c = document.getElementById('cmpf-hoy-contenido');
+    if (esHoy && c && (!c.innerHTML || Date.now() - cmPfPort.ultimo > 120000) && !cmPfPort.cargando) cmPfPortCargar();
+}
+document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('.cmpf-vista-btn') : null;
+    if (t) setTimeout(cmPfPortSync, 0);
+}, true);
+setInterval(cmPfPortSync, 500);
 
 async function cmPfPortCargar() {
     if (typeof clubId === 'undefined' || !clubId || typeof supabaseClient === 'undefined') return;
     var turno = ++cmPfPort.turno;
-    cmPfPort.cargando = true; cmPfPort.error = '';
+    cmPfPort.cargando = true; cmPfPort.error = ''; cmPfPort.ultimo = Date.now();
     cmPfPortRender();
     try {
         var d = await cmPfPortLeer();
@@ -271,4 +290,4 @@ function cmPfPortRender() {
     c.innerHTML = css + h + '</div>';
 }
 
-console.log('[PF Hoy] cm-pf-hoy.js v1 cargado');
+console.log('[PF Hoy] cm-pf-hoy.js v1.1 cargado');
