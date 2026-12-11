@@ -13,7 +13,7 @@ let cgChartEquipo = null;
 let cgContenedorId = 'cargas-contenido';
 
 registrarSubTab('planificador', 'cargas', function() {
-    cargarPanelCargas('cargas-contenido');
+        cargarPanelCargas('cargas-contenido'); if (typeof gpsSemInit === 'function') gpsSemInit();
 });
 
 (function() {
