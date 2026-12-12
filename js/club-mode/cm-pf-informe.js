@@ -1,4 +1,4 @@
-// ========== CM-PF-INFORME.JS (v5) - Informe diario de sesion GPS en PDF ==========
+// ========== CM-PF-INFORME.JS (v6) - Informe diario de sesion GPS en PDF ==========
 // Boton "Informe PDF" de la ventana de sesion GPS (Prep. Fisica > Sesiones GPS).
 // Un unico PDF: portada · datos reales por tarea y jugador · los mismos datos por minuto · barras por tarea y jugador ·
 //          equipo (real contra plan en la semana, 2 paginas) · una ficha de 2 paginas por jugador · hoja semanal de plan y real (2 paginas, los ocho datos).
@@ -342,7 +342,7 @@ async function cmPfInfCargarSemana(ses, P) {
             id: s.id, fecha: s.session_date, titulo: s.title || 'Sesión', dur: cmPfInfNum(s.duration_min), md: md, actual: s.id === ses.id,
             conPlan: !!md && md !== 'MD' && !post, post: post, previoId: previo ? previo.id : null, filas: filas,
             tareas: Object.keys(tt).map(function (n) { return { nombre: n, min: cmPfInfMedia(tt[n]) }; }),
-            ref: { td: ref.td, hsr: ref.hsr, sprint: ref.sprint, accdec: refEq.accdec, hsr21: refEq.hsr21, nspr: refEq.nspr, acc4: refEq.acc4, dec4: refEq.dec4 }
+            ref: { td: ref.td, hsr: ref.hsr, sprint: ref.sprint, accdec: ref.accdec > 0 ? ref.accdec : refEq.accdec, hsr21: ref.hsr21 > 0 ? ref.hsr21 : refEq.hsr21, nspr: ref.nspr > 0 ? ref.nspr : refEq.nspr, acc4: ref.acc4 > 0 ? ref.acc4 : refEq.acc4, dec4: ref.dec4 > 0 ? ref.dec4 : refEq.dec4 }
         });
     });
     if (!dias.length) return null;
@@ -637,4 +637,4 @@ async function cmPfInformeSesion() {
     }
 }
 
-console.log('[PrepFisica] cm-pf-informe.js v5 cargado (informe diario de sesion en PDF)');
+console.log('[PrepFisica] cm-pf-informe.js v6 cargado (informe diario de sesion en PDF)');
