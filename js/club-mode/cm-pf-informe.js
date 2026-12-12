@@ -1,7 +1,7 @@
-// ========== CM-PF-INFORME.JS (v4) - Informe diario de sesion GPS en PDF ==========
+// ========== CM-PF-INFORME.JS (v5) - Informe diario de sesion GPS en PDF ==========
 // Boton "Informe PDF" de la ventana de sesion GPS (Prep. Fisica > Sesiones GPS).
 // Un unico PDF: portada · datos reales por tarea y jugador · los mismos datos por minuto · barras por tarea y jugador ·
-//          equipo (real contra plan en la semana, 2 paginas) · una ficha de 2 paginas por jugador · hoja semanal de plan y real.
+//          equipo (real contra plan en la semana, 2 paginas) · una ficha de 2 paginas por jugador · hoja semanal de plan y real (2 paginas, los ocho datos).
 // Usa los datos ya cargados de la sesion (cmPfSes2, en cm-prepfisica-sesion.js) y los objetivos del dia
 // (cmPfSesCargarObjetivos, en cm-prepfisica.js): 100% = partido medio a 90 min, plan = centro del objetivo.
 // No guarda nada en la base de datos. Cargar DESPUES de cm-prepfisica-sesion.js.
@@ -533,8 +533,9 @@ function cmPfInfAnalisis(doc, D, W, S, K, pag) {
 }
 
 // ---------- Hoja semanal: contenidos, plan y real de cada dia ----------
-function cmPfInfHoja(doc, D, W) {
-    doc.addPage(); cmPfInfCabecera(doc, D, 'Hoja semanal · plan y real del equipo');
+function cmPfInfHoja(doc, D, W, K, pag) {
+    K = K || CMPFINF_K;
+    doc.addPage(); cmPfInfCabecera(doc, D, 'Hoja semanal · plan y real del equipo' + (pag ? ' (' + pag + ' de 2)' : ''));
     var S = cmPfInfSujeto(W, null), O = W.O;
     var nombres = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'];
     var cols = [];
@@ -552,7 +553,7 @@ function cmPfInfHoja(doc, D, W) {
         ['CONTENIDOS\n(tareas medidas)'].concat(cols.map(function (c) { return c.dia ? (c.dia.tareas.length ? c.dia.tareas.map(function (t) { return t.nombre + (t.min ? ' ' + Math.round(t.min) + "'" : ''); }).join('\n') : 'Tareas sin cortar') : ''; })).concat(['']),
         ['TIEMPO TOTAL'].concat(cols.map(function (c) { return c.dia && c.dia.dur ? Math.round(c.dia.dur) + ' min' : ''; })).concat([String(Math.round(cols.reduce(function (a, c) { return a + (c.dia && c.dia.dur ? c.dia.dur : 0); }, 0))) + ' min'])
     ];
-    CMPFINF_K.forEach(function (b) {
+    K.forEach(function (b) {
         var k = b[0], dec = b[2], tPl = 0, tPp = 0, tRe = 0, tPr = 0;
         var plan = [b[3] + '\nPLAN'], real = [b[3] + '\nREAL'];
         cols.forEach(function (c, i) {
@@ -622,7 +623,8 @@ async function cmPfInformeSesion() {
             var fichas = function (S) { cmPfInfAnalisis(doc, D, W, S, CMPFINF_K, 1); if (hayK2) cmPfInfAnalisis(doc, D, W, S, CMPFINF_K2, 2); };
             fichas(cmPfInfSujeto(W, null));
             P.jugadores.forEach(function (j) { fichas(cmPfInfSujeto(W, j)); });
-            cmPfInfHoja(doc, D, W);
+            cmPfInfHoja(doc, D, W, CMPFINF_K, hayK2 ? 1 : 0);
+            if (hayK2) cmPfInfHoja(doc, D, W, CMPFINF_K2, 2);
         }
         var n = doc.internal.getNumberOfPages();
         for (var i = 2; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor.apply(doc, CMPFINF_GRIS); doc.text(i + ' / ' + n, 289, 207, { align: 'right' }); }
@@ -635,4 +637,4 @@ async function cmPfInformeSesion() {
     }
 }
 
-console.log('[PrepFisica] cm-pf-informe.js v4 cargado (informe diario de sesion en PDF)');
+console.log('[PrepFisica] cm-pf-informe.js v5 cargado (informe diario de sesion en PDF)');
