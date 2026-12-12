@@ -1,9 +1,10 @@
-// ========== CM-PF-MICROCICLO.JS (v2) - Informe de cierre de microciclo GPS en PDF ==========
+// ========== CM-PF-MICROCICLO.JS (v3) - Informe de cierre de microciclo GPS en PDF ==========
 // Boton "Informe microciclo" de la vista de sesion (cm-prepfisica-sesion.js). Necesita cm-pf-informe.js y cm-prepfisica.js.
 // El microciclo va del PARTIDO ANTERIOR a la vispera del partido siguiente (decision del 12 dic 2026):
 // el partido ya jugado es el que se recupera o compensa, y el siguiente todavia no tiene datos.
-// Hecho: portada, resumen, plan contra real, grupos por minutos jugados y carga interna (sRPE, monotonia, strain).
-// Pendiente: comparativa entre microciclos, curva de la temporada y ficha por jugador.
+// Hecho: portada, resumen, plan contra real, grupos por minutos jugados, carga interna (sRPE, monotonia, strain),
+// comparativa entre microciclos y curva de la temporada.
+// Pendiente: ficha por jugador.
 
 // clave, nombre, decimales, unidad, si un 0 cuenta en la media del equipo (igual que el informe diario)
 var CMPFMIC_MET = [['td', 'Distancia', 0, ' m', false], ['hsr', '> 19 km/h', 0, ' m', false], ['hsr21', '> 21 km/h', 0, ' m', true], ['sprint', '> 24 km/h', 0, ' m', false],
@@ -240,7 +241,7 @@ function cmPfMicPagInterna(doc, D, M, I) {
     });
     gris('Monotonía baja = días duros y suaves bien separados. Los días sin carga cuentan como 0. Son datos descriptivos, para comparar con otros microciclos: no hay un umbral validado en fútbol.', 176, 82, 7, null, 111);
 
-    doc.addPage(); cmPfInfCabecera(doc, D, 'Carga interna (2 de 2)');
+    doc.addPage();
     titulo('sRPE JUGADOR A JUGADOR', 10, 19);
     gris('En cada casilla: sRPE del día y, debajo, el RPE que marcó el jugador. "-": sin RPE ese día.', 70, 19);
     var head = ['Jugador'].concat(I.dias.map(function (d) { return cmPfMicDia(d.fecha) + (d.partido ? '\nPARTIDO' : ''); })).concat(['sRPE\nmicrociclo', 'Monotonía', 'Strain']);
@@ -261,6 +262,179 @@ function cmPfMicPagInterna(doc, D, M, I) {
         },
         didDrawPage: function () { cmPfInfCabecera(doc, D, 'Carga interna (2 de 2)'); }
     });
+}
+
+
+// ---------- Temporada: todos los microciclos (partido + entrenamientos hasta la vispera del siguiente) ----------
+async function cmPfMicEnTrozos(ids, crear) {
+    var out = [];
+    for (var i = 0; i < ids.length; i += 60) {
+        var trozo = ids.slice(i, i + 60);
+        out = out.concat(await cmPfInfTodo(function () { return crear(trozo); }));
+    }
+    return out;
+}
+async function cmPfMicTemporada(M) {
+    var O = M.O, ses = M.ses;
+    var d0 = new Date(M.ini + 'T12:00:00'), a0 = d0.getMonth() >= 6 ? d0.getFullYear() : d0.getFullYear() - 1, desde = a0 + '-07-01';
+    var mio = function (x) { return !x.team_id || !ses.team_id || x.team_id === ses.team_id; };
+    var rm = await supabaseClient.from('matches').select('id, match_date, team_id, opponent, result').eq('club_id', clubId).gte('match_date', desde).lte('match_date', cmPfMicMas(M.fin, 30)).order('match_date');
+    var partidos = (rm.data || []).filter(function (m) { return m.match_date && m.match_date >= desde && mio(m); }).sort(function (a, b) { return a.match_date < b.match_date ? -1 : 1; });
+    var micros = [];
+    partidos.forEach(function (m, i) {
+        if (m.match_date > M.ini) return;
+        var sig = null; for (var k = i + 1; k < partidos.length; k++) { if (partidos[k].match_date > m.match_date) { sig = partidos[k]; break; } }
+        micros.push({ partido: m, ini: m.match_date, fin: sig ? cmPfMicMas(sig.match_date, -1) : cmPfMicMas(m.match_date, 6), actual: m.match_date === M.ini });
+    });
+    if (!micros.length) return { micros: [] };
+    var fMin = micros[0].ini;
+    var r = await Promise.all([
+        supabaseClient.from('cm_pf_gps_sessions').select('id, session_date, session_type, team_id').eq('club_id', clubId).eq('archived', false).gte('session_date', fMin).lte('session_date', M.fin).order('session_date'),
+        supabaseClient.from('training_sessions').select('id, session_date, duration_minutes').eq('club_id', clubId).gte('session_date', fMin).lte('session_date', M.fin)
+    ]);
+    var sesiones = (r[0].data || []).filter(function (s) { return s.session_date >= fMin && s.session_date <= M.fin && mio(s); });
+    var ids = sesiones.map(function (s) { return s.id; });
+    var tot = ids.length ? await cmPfMicEnTrozos(ids, function (t) {
+        return supabaseClient.from('cm_pf_gps_player_data').select('session_id, player_id, duration_min, total_distance_m, hsr_distance_m, sprint_distance_m, sprint_count, accel_count, decel_count, extra_metrics')
+            .in('session_id', t).eq('segment_name', 'TOTAL').eq('archived', false).order('session_id').order('player_id');
+    }) : [];
+    var porSes = {};
+    tot.forEach(function (d) { if (!porSes[d.session_id]) porSes[d.session_id] = []; porSes[d.session_id].push(d); });
+
+    // Carga interna de toda la temporada
+    var ts = (r[1].data || []).filter(function (s) { return s.session_date >= fMin && s.session_date <= M.fin; }), tsMap = {};
+    ts.forEach(function (s) { tsMap[s.id] = s; });
+    var durGps = {}; sesiones.forEach(function (s) { if (s.session_type !== 'match') { var f = porSes[s.id] || []; var m = cmPfInfMedia(f.map(function (x) { return cmPfInfNum(x.duration_min); }), true); if (m) durGps[s.session_date] = m; } });
+    var interna = {};   // fecha -> { jugador -> sRPE }
+    var sumar = function (fecha, id, v) { if (!interna[fecha]) interna[fecha] = {}; interna[fecha][id] = (interna[fecha][id] || 0) + v; };
+    try {
+        var asis = ts.length ? await cmPfMicEnTrozos(ts.map(function (s) { return s.id; }), function (t) {
+            return supabaseClient.from('asistencia_sesiones').select('sesion_id, jugador_id, asistio, rpe, duracion_real').in('sesion_id', t).order('sesion_id').order('jugador_id');
+        }) : [];
+        asis.forEach(function (x) {
+            var s = tsMap[x.sesion_id]; if (!s || x.asistio === false || x.rpe === null || x.rpe === undefined) return;
+            var min = cmPfInfNum(x.duracion_real) || cmPfInfNum(s.duration_minutes) || durGps[s.session_date] || 0;
+            if (min > 0) sumar(s.session_date, x.jugador_id, cmPfInfNum(x.rpe) * min);
+        });
+        var idsP = micros.map(function (m) { return m.partido.id; }), fechaP = {}; micros.forEach(function (m) { fechaP[m.partido.id] = m.ini; });
+        var ap = await cmPfMicEnTrozos(idsP, function (t) { return supabaseClient.from('asistencia_partidos').select('partido_id, jugador_id, rpe, duracion_real').in('partido_id', t).order('partido_id').order('jugador_id'); });
+        var mp = await cmPfMicEnTrozos(idsP, function (t) { return supabaseClient.from('match_player_stats').select('match_id, player_id, minutes_played, rpe').in('match_id', t).order('match_id').order('player_id'); });
+        var mps = {}; mp.forEach(function (x) { mps[x.match_id + '|' + x.player_id] = x; });
+        var visto = {};
+        ap.forEach(function (x) {
+            if (!fechaP[x.partido_id]) return;
+            var st = mps[x.partido_id + '|' + x.jugador_id] || {}, rpe = (x.rpe !== null && x.rpe !== undefined) ? x.rpe : st.rpe;
+            if (rpe === null || rpe === undefined) return;
+            sumar(fechaP[x.partido_id], x.jugador_id, cmPfInfNum(rpe) * (cmPfInfNum(st.minutes_played) || cmPfInfNum(x.duracion_real) || 90)); visto[x.partido_id + '|' + x.jugador_id] = true;
+        });
+        mp.forEach(function (x) { if (!fechaP[x.match_id] || visto[x.match_id + '|' + x.player_id] || x.rpe === null || x.rpe === undefined) return; sumar(fechaP[x.match_id], x.player_id, cmPfInfNum(x.rpe) * (cmPfInfNum(x.minutes_played) || 90)); });
+    } catch (e) { console.warn('[Microciclo] Carga interna de la temporada no disponible:', e); }
+
+    micros.forEach(function (mc) {
+        var ss = sesiones.filter(function (s) { return s.session_date >= mc.ini && s.session_date <= mc.fin; });
+        var sp = ss.filter(function (s) { return s.session_type === 'match' && s.session_date === mc.ini; })[0];
+        var filasP = sp ? (porSes[sp.id] || []) : [];
+        var ent = ss.filter(function (s) { return s.session_type !== 'match' && (porSes[s.id] || []).length; });
+        var plantel = {}; filasP.forEach(function (f) { plantel[f.player_id] = 1; }); ent.forEach(function (s) { porSes[s.id].forEach(function (f) { plantel[f.player_id] = 1; }); });
+        var nJ = Object.keys(plantel).length, refIni = O.refDe(mc.ini);
+        mc.nEnt = ent.length; mc.gpsPartido = filasP.length; mc.v = {};
+        CMPFMIC_MET.forEach(function (m) {
+            var k = m[0], e = 0;
+            ent.forEach(function (s) { var v = cmPfInfMedia(porSes[s.id].map(function (f) { return cmPfInfVal(f, k); }), !m[4]), rf = O.refDe(s.session_date)[k] || 0; if (v !== null && rf > 0) e += v / rf; });
+            var pa = (filasP.length && nJ && refIni[k] > 0) ? filasP.reduce(function (a, f) { return a + (cmPfInfVal(f, k) || 0); }, 0) / nJ / refIni[k] : null;
+            mc.v[k] = (ent.length || filasP.length) ? { partido: pa, entrenos: e, total: (pa || 0) + e } : null;
+        });
+        if (mc.actual) CMPFMIC_MET.forEach(function (m) { var e = M.eq[m[0]]; mc.v[m[0]] = { partido: e.partido, entrenos: e.entrenos, total: (e.partido || 0) + e.entrenos }; });
+        var tI = 0, hayI = false, pI = 0;
+        for (var f = mc.ini; f <= mc.fin; f = cmPfMicMas(f, 1)) {
+            var dia = interna[f]; if (!dia) continue;
+            var vals = Object.keys(dia).map(function (id) { return dia[id]; }).filter(function (x) { return x > 0; });
+            if (!vals.length) continue;
+            var med = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length; tI += med; hayI = true; if (f === mc.ini) pI = med;
+        }
+        mc.v.srpe = hayI ? { partido: pI, entrenos: tI - pI, total: tI } : null;
+        var a = new Date(mc.ini + 'T12:00:00'), b = new Date(mc.fin + 'T12:00:00');
+        mc.etiqueta = a.getDate() + '/' + (a.getMonth() + 1) + ' - ' + b.getDate() + '/' + (b.getMonth() + 1);
+        mc.res = { win: 'G', draw: 'E', loss: 'P' }[String(mc.partido.result || '').toLowerCase()] || '';
+    });
+    return { micros: micros };
+}
+var CMPFMIC_FILAS = CMPFMIC_MET.map(function (m) { return [m[0], m[1], 2, '']; }).concat([['srpe', 'sRPE (carga interna)', 0, ' UA']]);
+
+// ---------- Comparativa con otros microciclos ----------
+function cmPfMicComparativa(doc, D, T) {
+    doc.addPage(); cmPfInfCabecera(doc, D, 'Comparativa');
+    var con = T.micros.filter(function (m) { return m.nEnt > 0 || m.gpsPartido > 0 || m.actual; });
+    var ult = con.slice(-6), iAct = con.length - 1;
+    var tabla = function (campo, titulo, y) {
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor.apply(doc, CMPFINF_MORADO); doc.text(titulo, 8, y);
+        var rojo = {};
+        var body = CMPFMIC_FILAS.map(function (fl, fila) {
+            var val = function (m) { return m.v[fl[0]] ? m.v[fl[0]][campo] : null; };
+            var prev = con.slice(Math.max(0, iAct - 4), iAct).map(val).filter(function (x) { return x !== null; });
+            var todos = con.map(val).filter(function (x) { return x !== null; });
+            var act = val(con[iAct]), m4 = prev.length ? prev.reduce(function (a, b) { return a + b; }, 0) / prev.length : null;
+            var dv = (act !== null && m4) ? (act - m4) / m4 * 100 : null;
+            if (dv !== null && Math.abs(dv) > 30) rojo[fila] = true;
+            return [fl[1]].concat(ult.map(function (m) { var v = val(m); return v === null ? '-' : cmPfInfFmt(v, fl[2]); }))
+                .concat([m4 === null ? '-' : cmPfInfFmt(m4, fl[2]), dv === null ? '-' : (dv > 0 ? '+' : (dv < 0 ? '-' : '')) + cmPfInfFmt(Math.abs(dv), 0) + ' %', todos.length ? cmPfInfFmt(todos.reduce(function (a, b) { return a + b; }, 0) / todos.length, fl[2]) : '-']);
+        });
+        doc.autoTable({
+            startY: y + 2, margin: { left: 8, right: 8 }, theme: 'grid',
+            head: [['Dato'].concat(ult.map(function (m) { return m.etiqueta + (m.res ? '\n' + m.res : '') + (m.actual ? '\nESTE' : ''); })).concat(['Media 4\nanteriores', 'Este vs\nmedia', 'Media\ntemporada'])], body: body,
+            styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 1.1, halign: 'center', valign: 'middle', textColor: CMPFINF_TXT, lineColor: [203, 213, 225], lineWidth: 0.15 },
+            headStyles: { fillColor: CMPFINF_MORADO, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
+            columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 42 } },
+            didParseCell: function (h) {
+                if (h.section !== 'body') return;
+                var i = h.column.index;
+                if (i === ult.length) { h.cell.styles.fillColor = [243, 232, 255]; h.cell.styles.fontStyle = 'bold'; }
+                if (i === ult.length + 2) { h.cell.styles.fontStyle = 'bold'; if (rojo[h.row.index]) h.cell.styles.textColor = [185, 28, 28]; }
+            }
+        });
+        return doc.lastAutoTable.finalY;
+    };
+    var y = tabla('total', 'MICROCICLO COMPLETO (PARTIDO + ENTRENAMIENTOS)', 19);
+    y = tabla('entrenos', 'SOLO ENTRENAMIENTOS', y + 8);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, CMPFINF_GRIS);
+    doc.text('Carga del equipo en partidos (1,00 = un partido medio); el sRPE, en unidades arbitrarias. Bajo cada microciclo, el resultado del partido que lo abre (G, E, P). "Este vs media" en rojo si se aparta más de un 30 %.', 8, y + 5);
+    doc.text('La comparación con los cuatro microciclos anteriores es descriptiva: dice cuánto más o menos se ha cargado, no predice lesiones. Los microciclos no duran lo mismo: uno más largo acumula más.', 8, y + 9);
+}
+
+// ---------- Curva de la temporada ----------
+function cmPfMicCurva(doc, D, T) {
+    doc.addPage(); cmPfInfCabecera(doc, D, 'Curva de la temporada');
+    var mic = T.micros, n = mic.length;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor.apply(doc, CMPFINF_GRIS);
+    doc.text('Cada punto es un microciclo (partido + entrenamientos hasta la víspera del siguiente). Línea morada: microciclo completo. Línea gris: solo entrenamientos. Línea dorada: media de la temporada. Punto grande: este microciclo.', 8, 17);
+    var w = 91, h = 50, gx = 4, gy = 9;
+    CMPFMIC_FILAS.forEach(function (fl, i) {
+        var x0 = 8 + (i % 3) * (w + gx), y0 = 22 + Math.floor(i / 3) * (h + gy), px = x0 + 9, pw = w - 13, py = y0 + 6, ph = h - 14;
+        doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.3); doc.roundedRect(x0, y0, w, h, 1.5, 1.5, 'S');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor.apply(doc, CMPFINF_MORADO); doc.text(fl[1], x0 + 3, y0 + 4.5);
+        var tot = mic.map(function (m) { return m.v[fl[0]] ? m.v[fl[0]].total : null; }), ent = mic.map(function (m) { return m.v[fl[0]] ? m.v[fl[0]].entrenos : null; });
+        var vals = tot.filter(function (v) { return v !== null; });
+        if (!vals.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, CMPFINF_GRIS); doc.text('Sin datos', x0 + w / 2, y0 + h / 2, { align: 'center' }); return; }
+        var mx = Math.max.apply(null, vals) * 1.1 || 1, media = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+        var X = function (k) { return n > 1 ? px + k * pw / (n - 1) : px + pw / 2; }, Y = function (v) { return py + ph - v / mx * ph; };
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(5.5); doc.setTextColor.apply(doc, CMPFINF_GRIS);
+        [0, 0.5, 1].forEach(function (t) { var v = mx * t; doc.setDrawColor(236, 240, 244); doc.setLineWidth(0.15); doc.line(px, Y(v), px + pw, Y(v)); doc.text(cmPfInfFmt(v, fl[2] ? 1 : 0), px - 1, Y(v) + 0.8, { align: 'right' }); });
+        doc.setDrawColor.apply(doc, CMPFINF_ORO); doc.setLineWidth(0.3); doc.setLineDashPattern([1, 1], 0); doc.line(px, Y(media), px + pw, Y(media)); doc.setLineDashPattern([], 0);
+        var linea = function (serie, color, grosor) {
+            doc.setDrawColor.apply(doc, color); doc.setLineWidth(grosor);
+            var ant = null; serie.forEach(function (v, k) { if (v === null) { ant = null; return; } if (ant) doc.line(ant[0], ant[1], X(k), Y(v)); ant = [X(k), Y(v)]; });
+        };
+        linea(ent, [148, 163, 184], 0.3); linea(tot, CMPFINF_MORADO, 0.6);
+        tot.forEach(function (v, k) { if (v === null) return; doc.setFillColor.apply(doc, CMPFINF_MORADO); doc.circle(X(k), Y(v), mic[k].actual ? 1.3 : 0.6, 'F'); });
+        mic.forEach(function (m, k) {
+            if (m.res) { doc.setFont('helvetica', 'bold'); doc.setFontSize(5); doc.setTextColor.apply(doc, m.res === 'G' ? [21, 128, 61] : (m.res === 'P' ? [185, 28, 28] : CMPFINF_GRIS)); doc.text(m.res, X(k), py + ph + 3, { align: 'center' }); }
+            if (k === 0 || k === n - 1 || (n > 8 && k % Math.ceil(n / 5) === 0 && k < n - 2)) { doc.setFont('helvetica', 'normal'); doc.setFontSize(5); doc.setTextColor.apply(doc, CMPFINF_GRIS); doc.text(m.etiqueta.split(' - ')[0], X(k), py + ph + 6, { align: k === 0 ? 'left' : (k === n - 1 ? 'right' : 'center') }); }
+        });
+        var act = tot[n - 1];
+        if (act !== null && act !== undefined) { doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor.apply(doc, CMPFINF_TXT); doc.text(cmPfInfFmt(act, fl[2]) + fl[3], x0 + w - 3, y0 + 4.5, { align: 'right' }); }
+    });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, CMPFINF_GRIS);
+    doc.text('Los ocho datos GPS, en partidos (1,00 = un partido medio del equipo); el sRPE, en unidades arbitrarias. Bajo cada punto, el resultado del partido que abre el microciclo (G, E, P) y, en algunos, la fecha de ese partido.', 8, 201);
 }
 
 // ---------- Pagina 2: resumen ----------
@@ -432,6 +606,9 @@ async function cmPfInformeMicrociclo() {
         var I = null;
         try { I = await cmPfMicInterna(M); } catch (eI) { console.warn('[Microciclo] Carga interna no disponible:', eI); I = { vacio: true }; }
         cmPfMicPagInterna(doc, D, M, I);
+        var T = null;
+        try { T = await cmPfMicTemporada(M); } catch (eT) { console.warn('[Microciclo] Temporada no disponible:', eT); }
+        if (T && T.micros.length) { cmPfMicComparativa(doc, D, T); cmPfMicCurva(doc, D, T); }
         var n = doc.internal.getNumberOfPages();
         for (var i = 2; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor.apply(doc, CMPFINF_GRIS); doc.text(i + ' / ' + n, 289, 207, { align: 'right' }); }
         doc.save('microciclo_' + M.ini + '_a_' + M.fin + '.pdf');
@@ -442,4 +619,4 @@ async function cmPfInformeMicrociclo() {
     }
 }
 
-console.log('[PrepFisica] cm-pf-microciclo.js v2 cargado (informe de cierre de microciclo, pasos 1 y 2)');
+console.log('[PrepFisica] cm-pf-microciclo.js v3 cargado (informe de cierre de microciclo, pasos 1 a 3)');
