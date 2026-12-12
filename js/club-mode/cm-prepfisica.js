@@ -59,7 +59,7 @@ container.innerHTML=
 '.cmpf-ses-row{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:border-color .2s}.cmpf-ses-row:hover{border-color:#14b8a6}.cmpf-ses-row.match{background:#221a3a;border-color:#6d28d9}.cmpf-ses-row.match:hover{border-color:#c084fc}'+
 '.cmpf-ses-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.cmpf-ses-md{background:#0f3d3e;color:#5eead4;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;min-width:44px;text-align:center}.cmpf-ses-md.vacio{background:#1e3a5f;color:#93c5fd}.cmpf-ses-row.match .cmpf-ses-md{background:#3b0764;color:#d8b4fe}'+
 '.cmpf-ses-dia{color:#e2e8f0;font-weight:700;font-size:14px}.cmpf-ses-tit{color:#cbd5e1;font-size:13px}.cmpf-ses-info{margin-left:auto;color:#94a3b8;font-size:12px}'+
-'.cmpf-ses-datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}.cmpf-ses-dato .l{color:#94a3b8;font-size:11px}.cmpf-ses-dato .v{color:#e2e8f0;font-size:17px;font-weight:700}.cmpf-ses-dato .v small{color:#94a3b8;font-size:11px;font-weight:400}.cmpf-ses-sindatos{color:#f59e0b;font-size:12px;margin-top:8px}.cmpf-ses-nota{color:#64748b;font-size:11px;margin-top:12px}'+
+'.cmpf-ses-datos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}.cmpf-ses-dato .l{color:#94a3b8;font-size:11px}.cmpf-ses-dato .v{color:#e2e8f0;font-size:17px;font-weight:700}.cmpf-ses-dato .v small{color:#94a3b8;font-size:11px;font-weight:400}.cmpf-ses-sindatos{color:#f59e0b;font-size:12px;margin-top:8px}.cmpf-ses-nota{color:#64748b;font-size:11px;margin-top:12px}'+
 '.cmpf-ses-menu{position:relative}.cmpf-ses-menu-btn{background:none;border:1px solid transparent;color:#94a3b8;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:16px;line-height:1.2}.cmpf-ses-menu-btn:hover{border-color:#334155;color:#e2e8f0}.cmpf-ses-menu-lista{position:absolute;right:0;top:100%;z-index:50;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:4px;min-width:150px}.cmpf-ses-menu-lista button{display:block;width:100%;text-align:left;background:none;border:none;color:#e2e8f0;font-size:13px;padding:7px 10px;border-radius:5px;cursor:pointer}.cmpf-ses-menu-lista button:hover{background:#1e293b}.cmpf-ses-menu-lista button.peligro{color:#fca5a5}'+
 '.cmpf-ses-info{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.cmpf-ses-chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap}.cmpf-ses-chip.ok{background:#052e16;color:#4ade80}.cmpf-ses-chip.ambar{background:#451a03;color:#fbbf24}.cmpf-ses-chip.rojo{background:#450a0a;color:#f87171}.cmpf-ses-chip.info{background:#1e3a5f;color:#93c5fd}'+
 '.cmpf-ses-dato .pct{font-size:13px;font-weight:700;margin-left:4px}.cmpf-ses-dato .obj{color:#94a3b8;font-size:11px;margin-top:3px}.cmpf-ses-barra{position:relative;height:8px;background:#0f172a;border-radius:4px;margin-top:5px;overflow:hidden;max-width:220px}.cmpf-ses-barra .zona{position:absolute;top:0;bottom:0;background:rgba(148,163,184,.35);border-left:1px solid #cbd5e1;border-right:1px solid #cbd5e1;box-sizing:border-box}.cmpf-ses-barra .real{position:absolute;left:0;top:2px;height:4px;border-radius:2px}'+
@@ -656,11 +656,36 @@ async function cmPfRemoveCustomMetric(idx){var mets=(cmPfGpsConfig&&cmPfGpsConfi
 // ---- Lista de sesiones GPS · rediseno paso 2 (semanas, dia + MD, datos contra el objetivo del dia) ----
 var CMPF_SES_DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 var CMPF_SES_MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+// Datos con objetivo del dia. val: valor del jugador en la sesion (null = el GPS no trae ese dato);
+// perfil: su partido medio a 90'; ceros: si un 0 cuenta en la media del equipo (igual que en el informe PDF)
+var cmPfSesN = function(x) { return (x === null || x === undefined || x === '' || isNaN(parseFloat(x))) ? null : parseFloat(x); };
+var cmPfSesX = function(j, k) { return cmPfSesN((j.extra_metrics || {})[k]); };
 var CMPF_SES_MET = [
-    { k: 'td', campo: 'total_distance_m', perfil: 'total_distance_90', nombre: 'Distancia', corto: 'Distancia corta', largo: 'Distancia por encima' },
-    { k: 'hsr', campo: 'hsr_distance_m', perfil: 'hsr_90', nombre: 'Alta velocidad', corto: 'Alta velocidad corta', largo: 'Alta velocidad por encima' },
-    { k: 'sprint', campo: 'sprint_distance_m', perfil: 'sprint_90', nombre: 'Sprint', corto: 'Sprint corto', largo: 'Sprint por encima' }
+    { k: 'td', nombre: 'Distancia', unidad: 'm', dec: 0, ceros: false, corto: 'Distancia corta', largo: 'Distancia por encima',
+      val: function(j) { return cmPfSesN(j.total_distance_m); }, perfil: function(p) { return parseFloat(p.total_distance_90) || 0; } },
+    { k: 'hsr', nombre: 'Alta velocidad >19', unidad: 'm', dec: 0, ceros: false, corto: 'Alta velocidad corta', largo: 'Alta velocidad por encima',
+      val: function(j) { return cmPfSesN(j.hsr_distance_m); }, perfil: function(p) { return parseFloat(p.hsr_90) || 0; } },
+    { k: 'hsr21', nombre: '>21 km/h', unidad: 'm', dec: 0, ceros: true, corto: '>21 km/h corto', largo: '>21 km/h por encima',
+      val: function(j) { return cmPfSesX(j, 'hid21_m'); }, perfil: function(p) { return parseFloat(p.hid21_90) || 0; } },
+    { k: 'sprint', nombre: 'Sprint >24', unidad: 'm', dec: 0, ceros: false, corto: 'Sprint corto', largo: 'Sprint por encima',
+      val: function(j) { return cmPfSesN(j.sprint_distance_m); }, perfil: function(p) { return parseFloat(p.sprint_90) || 0; } },
+    { k: 'nspr', nombre: 'N. de sprints', unidad: '', dec: 1, ceros: true, corto: 'Pocos sprints', largo: 'Sprints por encima',
+      val: function(j) { return cmPfSesN(j.sprint_count); }, perfil: function(p) { return parseFloat(p.sprint_count_90) || 0; } },
+    { k: 'accdec', nombre: 'Acel + fren >3', unidad: '', dec: 0, ceros: false, corto: 'Acel + fren >3 cortas', largo: 'Acel + fren >3 por encima',
+      val: function(j) { var a = cmPfSesN(j.accel_count), d = cmPfSesN(j.decel_count); return (a === null && d === null) ? null : (a || 0) + (d || 0); },
+      perfil: function(p) { return (parseFloat(p.accel_90) || 0) + (parseFloat(p.decel_90) || 0); } },
+    { k: 'acc4', nombre: 'Aceleraciones >4', unidad: '', dec: 1, ceros: true, corto: 'Acel >4 cortas', largo: 'Acel >4 por encima',
+      val: function(j) { return cmPfSesX(j, 'acc_40'); }, perfil: function(p) { return parseFloat(p.acc40_90) || 0; } },
+    { k: 'dec4', nombre: 'Frenadas >4', unidad: '', dec: 1, ceros: true, corto: 'Fren >4 cortas', largo: 'Fren >4 por encima',
+      val: function(j) { return cmPfSesX(j, 'dec_40'); }, perfil: function(p) { return parseFloat(p.dec40_90) || 0; } }
 ];
+// Media del equipo de un dato en una lista de filas de jugador. null si ninguno lo trae
+function cmPfSesMediaMet(mt, filas) {
+    var vals = filas.map(mt.val).filter(function(v) { return v !== null && (mt.ceros || v > 0); });
+    if (!vals.length) return filas.some(function(j) { return mt.val(j) !== null; }) ? 0 : null;
+    return vals.reduce(function(a, b) { return a + b; }, 0) / vals.length;
+}
+function cmPfSesNumD(v, dec) { return dec ? (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') : cmPfSesNum(v); }
 var CMPF_SES_COLOR = { ok: '#22c55e', ambar: '#f59e0b', rojo: '#ef4444' };
 function cmPfSesFecha(s) { return new Date(s + 'T12:00:00'); }
 function cmPfSesIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -698,7 +723,8 @@ function cmPfSesEstado(v, ref, banda, tol) {
     return 'rojo';
 }
 // Una casilla de dato. Si hay objetivo: % sobre el centro del objetivo, barra con la zona objetivo marcada y color
-function cmPfSesCasilla(nombre, v, unidad, banda, ref, tol) {
+function cmPfSesCasilla(nombre, v, unidad, banda, ref, tol, dec) {
+    var cmPfSesNum = function(x) { return cmPfSesNumD(x, dec); };
     var h = '<div class="cmpf-ses-dato"><div class="l">' + nombre + '</div>';
     var est = cmPfSesEstado(v, ref, banda, tol);
     if (!est) return h + '<div class="v">' + cmPfSesNum(v) + (unidad ? ' <small>' + unidad + '</small>' : '') + '</div></div>';
@@ -707,10 +733,10 @@ function cmPfSesCasilla(nombre, v, unidad, banda, ref, tol) {
     var col = CMPF_SES_COLOR[est];
     var escala = Math.max(o1 * 1.35, v * 1.05, 1);
     var p = function(x) { return Math.max(0, Math.min(100, x / escala * 100)).toFixed(1); };
-    var tit = 'Objetivo del dia: ' + cmPfSesNum(o0) + ' - ' + cmPfSesNum(o1) + ' ' + unidad + ' (' + banda[0] + '-' + banda[1] + '% del partido medio del equipo, ' + cmPfSesNum(ref) + ' ' + unidad + '). 100% = centro del objetivo (' + cmPfSesNum(centro) + ' ' + unidad + ').';
-    h += '<div class="v">' + cmPfSesNum(v) + ' <small>' + unidad + '</small> <span class="pct" style="color:' + col + '">' + pct + '%</span></div>';
+    var tit = 'Objetivo del dia: ' + cmPfSesNum(o0) + ' - ' + cmPfSesNum(o1) + (unidad ? ' ' + unidad : '') + ' (' + banda[0] + '-' + banda[1] + '% del partido medio del equipo, ' + cmPfSesNum(ref) + (unidad ? ' ' + unidad : '') + '). 100% = centro del objetivo (' + cmPfSesNum(centro) + (unidad ? ' ' + unidad : '') + ').';
+    h += '<div class="v">' + cmPfSesNum(v) + (unidad ? ' <small>' + unidad + '</small>' : '') + ' <span class="pct" style="color:' + col + '">' + pct + '%</span></div>';
     h += '<div class="cmpf-ses-barra" title="' + tit + '"><i class="zona" style="left:' + p(o0) + '%;width:' + (p(o1) - p(o0)).toFixed(1) + '%"></i><i class="real" style="width:' + p(v) + '%;background:' + col + '"></i></div>';
-    h += '<div class="obj" title="' + tit + '">objetivo ' + cmPfSesNum(o0) + '–' + cmPfSesNum(o1) + ' ' + unidad + '</div>';
+    h += '<div class="obj" title="' + tit + '">objetivo ' + cmPfSesNum(o0) + '–' + cmPfSesNum(o1) + (unidad ? ' ' + unidad : '') + '</div>';
     return h + '</div>';
 }
 function cmPfSesCerrarMenus() { document.querySelectorAll('.cmpf-ses-menu-lista').forEach(function(x) { x.style.display = 'none'; }); }
@@ -737,7 +763,7 @@ async function cmPfSesCargarObjetivos(fMin, fMax) {
     }
     var r = await Promise.all([
         supabaseClient.from('cm_pf_gps_config').select('md_bands, md_tolerancia, md_min_recuperacion').eq('club_id', clubId).maybeSingle(),
-        supabaseClient.from('cm_pf_perfil_partido').select('player_id, total_distance_90, hsr_90, sprint_90').eq('club_id', clubId),
+        supabaseClient.from('cm_pf_perfil_partido').select('*').eq('club_id', clubId),
         supabaseClient.from('club_players').select('id, name, legacy_player_id').eq('club_id', clubId),
         supabaseClient.from('training_periods').select('id, date_start, date_end, md_bands').eq('club_id', clubId).not('md_bands', 'is', null).lte('date_start', fMax).gte('date_end', fMin),
         idTemp ? supabaseClient.from('season_players').select('player_id, players(id, name, status, fecha_baja)').eq('season_id', idTemp) : Promise.resolve({ data: [] })
@@ -761,7 +787,9 @@ async function cmPfSesCargarObjetivos(fMin, fMax) {
     (r[1].data || []).forEach(function(p) {
         var hubId = enPlantilla[p.player_id] ? p.player_id : O.hub[p.player_id];
         if (!hubId) return;
-        O.perfiles.push({ baja: baja[hubId] || null, td: parseFloat(p.total_distance_90) || 0, hsr: parseFloat(p.hsr_90) || 0, sprint: parseFloat(p.sprint_90) || 0 });
+        var pf = { baja: baja[hubId] || null };
+        CMPF_SES_MET.forEach(function(mt) { pf[mt.k] = mt.perfil(p); });
+        O.perfiles.push(pf);
     });
     // Partido medio del equipo en una fecha (sin los jugadores que ya eran baja)
     var cache = {};
@@ -817,7 +845,7 @@ async function cmPfCargarSesiones() {
         // Datos TOTAL de cada jugador en cada sesion
         var sesIds = sesiones.map(function(s) { return s.id; });
         var pd = await supabaseClient.from('cm_pf_gps_player_data')
-            .select('session_id,player_id,total_distance_m,hsr_distance_m,sprint_distance_m,max_speed_kmh,player_load')
+            .select('session_id,player_id,total_distance_m,hsr_distance_m,sprint_distance_m,sprint_count,accel_count,decel_count,max_speed_kmh,player_load,extra_metrics')
             .in('session_id', sesIds).eq('segment_name', 'TOTAL').eq('archived', false);
         var playerData = pd.data || [];
         var porSesion = {};
@@ -852,6 +880,8 @@ async function cmPfCargarSesiones() {
                 var med = cmPfSesMedia(jugadores.map(function(j) { return parseFloat(j[k]) || 0; }));
                 if (med) s._media[k] = med;
             });
+            s._mk = {};
+            CMPF_SES_MET.forEach(function(mt) { s._mk[mt.k] = cmPfSesMediaMet(mt, jugadores); });
             s._esPartido = s.session_type === 'match';
             s._partidos = partidosDe(s);
             s._md = s._esPartido ? 'Partido' : cmPfSesEtiquetaMD(s.session_date, s._partidos.map(function(m) { return m.match_date; }));
@@ -903,9 +933,7 @@ async function cmPfCargarSesiones() {
             h += '<div class="cmpf-ses-semana"><span class="tit">Semana del ' + rango + '</span>';
             if (entrenos.length) {
                 h += '<span class="res" title="Suma de la media del equipo en cada entrenamiento de la semana">' + entrenos.length + (entrenos.length === 1 ? ' entrenamiento' : ' entrenamientos')
-                    + ' &middot; Distancia <b>' + cmPfSesNum(suma('total_distance_m')) + ' m</b>'
-                    + ' &middot; Alta velocidad <b>' + cmPfSesNum(suma('hsr_distance_m')) + ' m</b>'
-                    + ' &middot; Sprint <b>' + cmPfSesNum(suma('sprint_distance_m')) + ' m</b></span>';
+                    + CMPF_SES_MET.map(function(mt) { var tot = entrenos.reduce(function(a, s) { return a + (s._mk[mt.k] || 0); }, 0); return entrenos.some(function(s) { return s._mk[mt.k] !== null; }) ? ' &middot; ' + mt.nombre + ' <b>' + cmPfSesNumD(tot, mt.dec) + (mt.unidad ? ' ' + mt.unidad : '') + '</b>' : ''; }).join('') + '</span>';
             }
             h += '</div>';
 
@@ -923,11 +951,12 @@ async function cmPfCargarSesiones() {
                     var algunObjetivo = false, fuera = [];
                     cuerpo += '<div class="cmpf-ses-datos">';
                     CMPF_SES_MET.forEach(function(mt) {
-                        var v = m[mt.campo] || 0;
+                        var v = s._mk[mt.k];
+                        if (v === null) return;   // el GPS de esta sesion no trae ese dato
                         var banda = conObjetivo ? O.bandaDia(s.session_date, md, mt.k) : null;
                         var est = banda ? cmPfSesEstado(v, ref[mt.k], banda, O.tol) : null;
                         if (est) { algunObjetivo = true; if (est !== 'ok') fuera.push([v / ref[mt.k] * 100 < banda[0] ? mt.corto : mt.largo, est]); }
-                        if (v > 0 || est) cuerpo += cmPfSesCasilla(mt.nombre, v, 'm', est ? banda : null, est ? ref[mt.k] : 0, O ? O.tol : 10);
+                        if (v > 0 || est) cuerpo += cmPfSesCasilla(mt.nombre, v, mt.unidad, est ? banda : null, est ? ref[mt.k] : 0, O ? O.tol : 10, mt.dec);
                     });
                     if (m.max_speed_kmh) cuerpo += '<div class="cmpf-ses-dato"><div class="l">Vel. maxima</div><div class="v">' + String(Math.round(m.max_speed_kmh * 10) / 10).replace('.', ',') + ' <small>km/h</small></div></div>';
                     if (m.player_load) cuerpo += '<div class="cmpf-ses-dato"><div class="l">Player load</div><div class="v">' + cmPfSesNum(m.player_load) + '</div></div>';
@@ -935,7 +964,9 @@ async function cmPfCargarSesiones() {
                     if (algunObjetivo) {
                         hayBarras = true;
                         if (!fuera.length) chips.push(chip('En objetivo', 'ok'));
-                        fuera.forEach(function(x) { chips.push(chip(x[0], x[1])); });
+                        // Con muchos datos fuera, un solo aviso (el detalle esta en las barras)
+                        if (fuera.length > 3) chips.push(chip(fuera.length + ' datos fuera de objetivo', fuera.some(function(x) { return x[1] === 'rojo'; }) ? 'rojo' : 'ambar'));
+                        else fuera.forEach(function(x) { chips.push(chip(x[0], x[1])); });
                     }
 
                     // Dia post-partido: los que jugaron recuperan y el resto compensa, cada grupo contra su objetivo
@@ -956,11 +987,12 @@ async function cmPfCargarSesiones() {
                             hayGrupo = true; hayBarras = true;
                             cuerpo += '<div class="cmpf-ses-grupo">' + g[1] + ' &middot; ' + lista.length + (lista.length === 1 ? ' jugador' : ' jugadores') + ' <span>(' + g[2] + ')</span></div><div class="cmpf-ses-datos">';
                             CMPF_SES_MET.forEach(function(mt) {
-                                var v = cmPfSesMedia(lista.map(function(j) { return parseFloat(j[mt.campo]) || 0; }));
+                                var v = cmPfSesMediaMet(mt, lista);
+                                if (v === null) return;
                                 var banda = O.bandaPost(s.session_date, g[0], mt.k);
                                 var est = banda ? cmPfSesEstado(v, ref[mt.k], banda, O.tol) : null;
                                 if (est && est !== 'ok') { todoOk = false; chips.push(chip(g[1].substring(0, 5) + '.: ' + (v / ref[mt.k] * 100 < banda[0] ? mt.corto : mt.largo).toLowerCase(), est)); }
-                                cuerpo += cmPfSesCasilla(mt.nombre, v, 'm', est ? banda : null, est ? ref[mt.k] : 0, O.tol);
+                                cuerpo += cmPfSesCasilla(mt.nombre, v, mt.unidad, est ? banda : null, est ? ref[mt.k] : 0, O.tol, mt.dec);
                             });
                             cuerpo += '</div>';
                         });
