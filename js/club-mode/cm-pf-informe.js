@@ -1,7 +1,7 @@
-// ========== CM-PF-INFORME.JS (v3) - Informe diario de sesion GPS en PDF ==========
+// ========== CM-PF-INFORME.JS (v4) - Informe diario de sesion GPS en PDF ==========
 // Boton "Informe PDF" de la ventana de sesion GPS (Prep. Fisica > Sesiones GPS).
 // Un unico PDF: portada · datos reales por tarea y jugador · los mismos datos por minuto · barras por tarea y jugador ·
-//          equipo (real contra plan en la semana) · una ficha por jugador · hoja semanal de plan y real.
+//          equipo (real contra plan en la semana, 2 paginas) · una ficha de 2 paginas por jugador · hoja semanal de plan y real.
 // Usa los datos ya cargados de la sesion (cmPfSes2, en cm-prepfisica-sesion.js) y los objetivos del dia
 // (cmPfSesCargarObjetivos, en cm-prepfisica.js): 100% = partido medio a 90 min, plan = centro del objetivo.
 // No guarda nada en la base de datos. Cargar DESPUES de cm-prepfisica-sesion.js.
@@ -213,12 +213,17 @@ function cmPfInfBarras(doc, D, P) {
 
 // ---------- Datos de la semana, perfiles, fotos e historico ----------
 var CMPFINF_K = [['td', 'DISTANCIA TOTAL', 0, 'Distancia', ' m'], ['hsr', '> 19 KM/H', 0, '> 19 km/h', ' m'], ['sprint', '> 24 KM/H', 0, '> 24 km/h', ' m'], ['accdec', 'ACELERACIONES + FRENADAS > 3 M/S2', 1, 'Acel. + fren. > 3 m/s2', '']];
+// Segunda pagina de cada ficha: velocidad alta y aceleraciones / frenadas de mas de 4 m/s2, cada una con su objetivo
+var CMPFINF_K2 = [['hsr21', '> 21 KM/H', 0, '> 21 km/h', ' m'], ['nspr', 'Nº DE SPRINTS', 1, 'Nº sprints', ''], ['acc4', 'ACELERACIONES > 4 M/S2', 1, 'Acel. > 4 m/s2', ''], ['dec4', 'FRENADAS > 4 M/S2', 1, 'Fren. > 4 m/s2', '']];
 function cmPfInfVal(f, k) {
     if (k === 'td') return cmPfInfNum(f.total_distance_m);
     if (k === 'hsr') return cmPfInfNum(f.hsr_distance_m);
     if (k === 'sprint') return cmPfInfNum(f.sprint_distance_m);
     if (k === 'accdec') { var a = cmPfInfNum(f.accel_count), d = cmPfInfNum(f.decel_count); return (a === null && d === null) ? null : (a || 0) + (d || 0); }
     if (k === 'nspr') return cmPfInfNum(f.sprint_count);
+    if (k === 'hsr21') return cmPfInfNum((f.extra_metrics || {}).hid21_m);
+    if (k === 'acc4') return cmPfInfNum((f.extra_metrics || {}).acc_40);
+    if (k === 'dec4') return cmPfInfNum((f.extra_metrics || {}).dec_40);
     return cmPfInfNum((f.extra_metrics || {})[k]);
 }
 async function cmPfInfTodo(crear) {
@@ -280,7 +285,7 @@ async function cmPfInfCargarSemana(ses, P) {
         supabaseClient.from('cm_pf_gps_sessions').select('id, session_date, session_type, title, team_id, duration_min').eq('club_id', clubId).eq('archived', false).gte('session_date', fHist).lte('session_date', fMax).order('session_date'),
         supabaseClient.from('matches').select('id, match_date, team_id, opponent').eq('club_id', clubId).gte('match_date', cmPfInfIso(mas(lunes, -8))).lte('match_date', cmPfInfIso(mas(lunes, 14))).order('match_date'),
         cmPfSesCargarObjetivos(fMin, fMax),
-        supabaseClient.from('cm_pf_perfil_partido').select('player_id, total_distance_90, hsr_90, sprint_90, accel_90, decel_90').eq('club_id', clubId),
+        supabaseClient.from('cm_pf_perfil_partido').select('*').eq('club_id', clubId),
         supabaseClient.from('club_players').select('id, photo_url, positions_main, legacy_player_id').in('id', pids)
     ]);
     var O = r[2];
@@ -315,9 +320,14 @@ async function cmPfInfCargarSemana(ses, P) {
     // Perfil de partido a 90 min: propio de cada jugador y media del equipo
     var perfil = {};
     (r[3].data || []).forEach(function (p) {
-        perfil[p.player_id] = { td: cmPfInfNum(p.total_distance_90) || 0, hsr: cmPfInfNum(p.hsr_90) || 0, sprint: cmPfInfNum(p.sprint_90) || 0, accdec: (cmPfInfNum(p.accel_90) || 0) + (cmPfInfNum(p.decel_90) || 0) };
+        perfil[p.player_id] = { td: cmPfInfNum(p.total_distance_90) || 0, hsr: cmPfInfNum(p.hsr_90) || 0, sprint: cmPfInfNum(p.sprint_90) || 0, accdec: (cmPfInfNum(p.accel_90) || 0) + (cmPfInfNum(p.decel_90) || 0),
+            hsr21: cmPfInfNum(p.hid21_90) || 0, nspr: cmPfInfNum(p.sprint_count_90) || 0, acc4: cmPfInfNum(p.acc40_90) || 0, dec4: cmPfInfNum(p.dec40_90) || 0 };
     });
-    var refAccDec = cmPfInfMedia((r[3].data || []).filter(function (p) { return O.hub[p.player_id]; }).map(function (p) { return perfil[p.player_id].accdec; }), true) || 0;
+    // Referencia de equipo para lo que no da cmPfSesCargarObjetivos: media del perfil de los jugadores de la plantilla
+    var refEq = {};
+    ['accdec', 'hsr21', 'nspr', 'acc4', 'dec4'].forEach(function (k) {
+        refEq[k] = cmPfInfMedia((r[3].data || []).filter(function (p) { return O.hub[p.player_id]; }).map(function (p) { return perfil[p.player_id][k]; }), true) || 0;
+    });
 
     var dias = [], previos = {};
     semana.forEach(function (s) {
@@ -332,7 +342,7 @@ async function cmPfInfCargarSemana(ses, P) {
             id: s.id, fecha: s.session_date, titulo: s.title || 'Sesión', dur: cmPfInfNum(s.duration_min), md: md, actual: s.id === ses.id,
             conPlan: !!md && md !== 'MD' && !post, post: post, previoId: previo ? previo.id : null, filas: filas,
             tareas: Object.keys(tt).map(function (n) { return { nombre: n, min: cmPfInfMedia(tt[n]) }; }),
-            ref: { td: ref.td, hsr: ref.hsr, sprint: ref.sprint, accdec: refAccDec }
+            ref: { td: ref.td, hsr: ref.hsr, sprint: ref.sprint, accdec: refEq.accdec, hsr21: refEq.hsr21, nspr: refEq.nspr, acc4: refEq.acc4, dec4: refEq.dec4 }
         });
     });
     if (!dias.length) return null;
@@ -384,7 +394,7 @@ function cmPfInfSujeto(W, jug) {
     var propio = !!(p && p.td > 0);
     return {
         jug: jug, nombre: jug ? jug.nombre : 'Equipo', propio: !jug || propio,
-        ref: function (d, k) { return (jug && propio && p[k] > 0) ? p[k] : d.ref[k]; },
+        ref: function (d, k) { return (jug && propio && p[k] > 0) ? p[k] : (d.ref[k] || 0); },
         real: function (filas, k) {
             if (!jug) {
                 var vals = filas.map(function (f) { return cmPfInfVal(f, k); });
@@ -416,8 +426,9 @@ function cmPfInfEstado(pct, banda, tol) {
 var CMPFINF_FILL = { ok: [214, 240, 205], ambar: [253, 235, 190], rojo: [250, 210, 210] };
 
 // ---------- Pagina de analisis: equipo o jugador, real contra plan en la semana ----------
-function cmPfInfAnalisis(doc, D, W, S) {
-    doc.addPage(); cmPfInfCabecera(doc, D, S.jug ? 'Ficha del jugador · real contra plan' : 'Equipo · real contra plan en la semana');
+function cmPfInfAnalisis(doc, D, W, S, K, pag) {
+    K = K || CMPFINF_K;
+    doc.addPage(); cmPfInfCabecera(doc, D, (S.jug ? 'Ficha del jugador' : 'Equipo') + (pag === 2 ? ' · velocidad alta y aceleraciones (2 de 2)' : ' · real contra plan (1 de 2)'));
     var O = W.O, dias = W.dias, hoy = W.hoy, x0 = 8;
     if (S.jug) { var wf = cmPfInfPintar(doc, W.fotos[S.jug.id], 8, 12.5, 16, 14.5, false); if (wf) x0 = 8 + wf + 3; }
     else { var we = cmPfInfPintar(doc, D.escudo, 8, 12.5, 14, 14.5, false); if (we) x0 = 8 + we + 3; }
@@ -427,10 +438,10 @@ function cmPfInfAnalisis(doc, D, W, S) {
     var pos = S.jug && W.info[S.jug.id] && W.info[S.jug.id].positions_main ? (W.info[S.jug.id].positions_main[0] || '') : '';
     pos = pos.replace(/_/g, ' '); pos = pos.charAt(0).toUpperCase() + pos.slice(1);
     doc.text(S.jug ? ((pos ? pos + ' · ' : '') + (S.propio ? '100% = su partido medio a 90 min' : 'Sin perfil de partido propio: 100% = partido medio del equipo')) : '100% = partido medio del equipo a 90 min', x0, 24);
-    CMPFINF_K.forEach(function (b, i) {
+    K.forEach(function (b, i) {
         var x = 128 + i * 46;
         doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor.apply(doc, CMPFINF_GRIS); doc.text(b[3], x, 18, { align: 'center' });
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor.apply(doc, CMPFINF_TXT); doc.text(cmPfInfFmt(S.ref(hoy, b[0]), b[2]) + b[4], x, 23, { align: 'center' });
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor.apply(doc, CMPFINF_TXT); doc.text((S.ref(hoy, b[0]) > 0 ? cmPfInfFmt(S.ref(hoy, b[0]), b[2]) + b[4] : '-'), x, 23, { align: 'center' });
     });
     doc.setDrawColor(203, 213, 225); doc.setLineWidth(0.2); doc.line(8, 28, 289, 28);
 
@@ -441,7 +452,7 @@ function cmPfInfAnalisis(doc, D, W, S) {
     var estilo = { font: 'helvetica', fontSize: 6.5, cellPadding: 1, halign: 'center', valign: 'middle', textColor: CMPFINF_TXT, lineColor: [203, 213, 225], lineWidth: 0.15 };
     var estiloCab = { fillColor: [255, 255, 255], textColor: CMPFINF_TXT, fontStyle: 'bold', fontSize: 6.5 };
     var yFin = 0, yFila2 = 0;
-    CMPFINF_K.forEach(function (b, bi) {
+    K.forEach(function (b, bi) {
         var k = b[0], dec = b[2];
         var F = { pr: ['% real'], re: ['Real'], pp: ['% plan'], pl: ['Plan (centro del objetivo)'], ob: ['Objetivo (mín - máx)'], dp: ['Dif. %'], di: ['Dif.'], da: ['Dif. acumulada'] };
         var acum = 0, tRe = 0, tPr = 0, tPl = 0, tPp = 0, estado = {}, hayPlan = false;
@@ -492,7 +503,7 @@ function cmPfInfAnalisis(doc, D, W, S) {
         // Izquierda: historico de las 6 ultimas semanas (suma de entrenamientos en "partidos")
         doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor.apply(doc, CMPFINF_TXT);
         doc.text('CARGA SEMANAL DE ENTRENAMIENTOS (1,00 = UN PARTIDO)', 76.25, y - 1.8, { align: 'center' });
-        var cuerpoH = CMPFINF_K.map(function (b) {
+        var cuerpoH = K.map(function (b) {
             return [b[3]].concat(W.hist.map(function (w) {
                 var suma = 0, n = 0;
                 w.ses.forEach(function (filas) { var v = S.real(filas, b[0]); if (v !== null) { suma += v; n++; } });
@@ -514,20 +525,6 @@ function cmPfInfAnalisis(doc, D, W, S) {
                 if (W.hist[h.column.index - 1].actual) h.cell.styles.fontStyle = 'bold';
             }
         });
-        // Derecha: datos que el GPS mide pero que todavia no tienen objetivo
-        var extras = [['hid21_m', '> 21 km/h (m)', 0], ['nspr', 'Nº sprints', S.jug ? 0 : 1], ['acc_40', 'Acel. > 4 m/s2', S.jug ? 0 : 1], ['dec_40', 'Fren. > 4 m/s2', S.jug ? 0 : 1]]
-            .filter(function (e) { return dias.some(function (d) { return S.real(d.filas, e[0]) !== null; }); });
-        if (extras.length) {
-            doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor.apply(doc, CMPFINF_TXT);
-            doc.text('DATOS REALES SIN OBJETIVO DEFINIDO', 220.75, y - 1.8, { align: 'center' });
-            doc.autoTable({
-                startY: y, margin: { left: 152.5, right: 8 }, tableWidth: 136.5, pageBreak: 'avoid',
-                head: [cab.slice(0, cab.length - 1)],
-                body: extras.map(function (e) { return [e[1]].concat(dias.map(function (d) { return cmPfInfFmt(S.real(d.filas, e[0]), e[2]); })); }),
-                theme: 'grid', styles: estilo, headStyles: estiloCab, columnStyles: { 0: { halign: 'left', fontStyle: 'bold', fillColor: [248, 250, 252], cellWidth: 34 } },
-                didParseCell: function (h) { var i = h.column.index; if (i >= 1 && dias[i - 1] && dias[i - 1].actual) h.cell.styles.fillColor = [250, 245, 255]; }
-            });
-        }
     }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor.apply(doc, CMPFINF_GRIS);
     doc.text('Fila "Dif.": verde = dentro del objetivo del día; ámbar = hasta ' + O.tol + ' puntos fuera; rojo = más allá. Plan = centro del objetivo de Periodización (botón Objetivos). En morado claro, la sesión de este informe.', 8, 203);
@@ -620,8 +617,11 @@ async function cmPfInformeSesion() {
         doc.addPage(); cmPfInfTabla(doc, D, P, true);
         cmPfInfBarras(doc, D, P);
         if (W) {
-            cmPfInfAnalisis(doc, D, W, cmPfInfSujeto(W, null));
-            P.jugadores.forEach(function (j) { cmPfInfAnalisis(doc, D, W, cmPfInfSujeto(W, j)); });
+            // Segunda pagina solo si el GPS trae alguno de esos datos
+            var hayK2 = W.dias.some(function (d) { return d.filas.some(function (f) { return CMPFINF_K2.some(function (b) { return b[0] !== 'nspr' && cmPfInfVal(f, b[0]) !== null; }); }); });
+            var fichas = function (S) { cmPfInfAnalisis(doc, D, W, S, CMPFINF_K, 1); if (hayK2) cmPfInfAnalisis(doc, D, W, S, CMPFINF_K2, 2); };
+            fichas(cmPfInfSujeto(W, null));
+            P.jugadores.forEach(function (j) { fichas(cmPfInfSujeto(W, j)); });
             cmPfInfHoja(doc, D, W);
         }
         var n = doc.internal.getNumberOfPages();
@@ -635,4 +635,4 @@ async function cmPfInformeSesion() {
     }
 }
 
-console.log('[PrepFisica] cm-pf-informe.js v3 cargado (informe diario de sesion en PDF)');
+console.log('[PrepFisica] cm-pf-informe.js v4 cargado (informe diario de sesion en PDF)');

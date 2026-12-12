@@ -160,8 +160,8 @@ async function pdzCargaMicro(periodo) {
         // Entrega 3: perfil de rendimiento en partido (proyectado a 90') y bandas MD de la config
         var perfil = {}, perfilEquipo = null, bandas = null, tolerancia = 10, minRec = 45;
         try {
-            var { data: pf } = await supabaseClient.from('cm_pf_perfil_partido').select('player_id, n_partidos, n_reales, pct_real, total_distance_90, hsr_90, sprint_90, accel_90, decel_90, player_load_90').eq('club_id', clubId);
-            var acc = { td: [], hsr: [], sprint: [], accdec: [], pl: [] };
+            var { data: pf } = await supabaseClient.from('cm_pf_perfil_partido').select('*').eq('club_id', clubId);
+            var acc = { td: [], hsr: [], sprint: [], accdec: [], pl: [], hsr21: [], nspr: [], acc4: [], dec4: [] };
             (pf || []).forEach(function(p) {
                 var hubId = idsPlantilla[p.player_id] ? p.player_id : puente[p.player_id];
                 if (!hubId) return;
@@ -170,7 +170,7 @@ async function pdzCargaMicro(periodo) {
                     hsr: parseFloat(p.hsr_90) || 0,
                     sprint: parseFloat(p.sprint_90) || 0,
                     accdec: (parseFloat(p.accel_90) || 0) + (parseFloat(p.decel_90) || 0),
-                    pl: parseFloat(p.player_load_90) || 0,
+                    pl: parseFloat(p.player_load_90) || 0, hsr21: parseFloat(p.hid21_90) || 0, nspr: parseFloat(p.sprint_count_90) || 0, acc4: parseFloat(p.acc40_90) || 0, dec4: parseFloat(p.dec40_90) || 0,
                     n: p.n_partidos, nReales: p.n_reales, pctReal: parseFloat(p.pct_real) || 0
                 };
                 perfil[hubId] = fila;
@@ -827,7 +827,7 @@ function pdzCgRender() {
 // ---------- Objetivos por dia (editor) ----------
 // Filas: dias de entrenamiento del micro (el dia post-partido lleva dos: recuperacion y compensatorio).
 // "Guardar para esta semana" -> training_periods.md_bands (por fecha). "Guardar como valores del club" -> cm_pf_gps_config.md_bands (por etiqueta MD).
-var PDZ_CG_OBJ_MET = [['td', 'Distancia'], ['hsr', 'HSR'], ['sprint', 'Sprint'], ['accdec', 'Acel+Desacel'], ['pl', 'Player Load']];
+var PDZ_CG_OBJ_MET = [['td', 'Distancia'], ['hsr', 'HSR >19'], ['hsr21', '>21 km/h'], ['sprint', 'Sprint >24'], ['nspr', 'N. sprints'], ['accdec', 'Acel+Fren >3'], ['acc4', 'Acel >4'], ['dec4', 'Fren >4'], ['pl', 'Player Load']];
 
 function pdzCgObjFilas() {
     var D = pdzCg.datos, filas = [];
@@ -859,9 +859,9 @@ function pdzCgAbrirObjetivos() {
     if (prev) prev.remove();
     var filas = pdzCgObjFilas();
     pdzCg._obFilas = filas;
-    var inp = 'width:42px;padding:3px 4px;background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:5px;font-size:11px;text-align:center';
+    var inp = 'width:36px;padding:3px 2px;background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:5px;font-size:11px;text-align:center';
 
-    var h = '<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:14px;width:100%;max-width:940px;padding:20px;color:#e2e8f0">';
+    var h = '<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:14px;width:100%;max-width:1340px;padding:20px;color:#e2e8f0">';
     h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:16px;font-weight:700">Objetivos de carga por dia</div>';
     h += '<div style="font-size:11px;color:#94a3b8;margin-top:3px">En % del perfil de partido a 90 min (minimo - maximo). ' + (D.bandasDia ? '<span style="color:#38bdf8">Esta semana tiene objetivos propios.</span>' : 'Ahora se usan los valores generales del club.') + '</div></div>';
     h += '<button onclick="document.getElementById(\'pdzob-overlay\').remove()" style="background:#334155;border:none;color:#94a3b8;width:30px;height:30px;border-radius:50%;cursor:pointer">x</button></div>';
@@ -870,7 +870,7 @@ function pdzCgAbrirObjetivos() {
     h += '<th style="text-align:left;padding:6px 8px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155">Dia</th>';
     PDZ_CG_OBJ_MET.forEach(function(mm) {
         var ref = D.perfilEquipo ? D.perfilEquipo[mm[0]] : 0;
-        h += '<th style="padding:6px 6px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155;text-align:center;white-space:nowrap">' + mm[1] + '<div style="font-weight:400;color:#64748b;text-transform:none">' + (ref > 0 ? '100% = ' + pdzCgFmt(ref, 0) : 'sin perfil') + '</div></th>';
+        h += '<th style="padding:6px 6px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155;text-align:center;white-space:nowrap">' + mm[1] + '<div style="font-weight:400;color:#64748b;text-transform:none">' + (ref > 0 ? '100% = ' + pdzCgFmt(ref, ref < 100 ? 1 : 0) : 'sin perfil') + '</div></th>';
     });
     h += '</tr></thead><tbody>';
     filas.forEach(function(fl, i) {
@@ -883,7 +883,7 @@ function pdzCgAbrirObjetivos() {
         });
         h += '</tr>';
     });
-    if (!filas.length) h += '<tr><td colspan="6" style="padding:14px;color:#64748b;text-align:center">Este periodo no tiene dias de entrenamiento.</td></tr>';
+    if (!filas.length) h += '<tr><td colspan="10" style="padding:14px;color:#64748b;text-align:center">Este periodo no tiene dias de entrenamiento.</td></tr>';
     h += '</tbody></table></div>';
 
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center">';
