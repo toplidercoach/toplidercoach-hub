@@ -1,4 +1,4 @@
-// ========== CM-PF-INFORME.JS (v2) - Informe diario de sesion GPS en PDF ==========
+// ========== CM-PF-INFORME.JS (v3) - Informe diario de sesion GPS en PDF ==========
 // Boton "Informe PDF" de la ventana de sesion GPS (Prep. Fisica > Sesiones GPS).
 // Un unico PDF: portada · datos reales por tarea y jugador · los mismos datos por minuto · barras por tarea y jugador ·
 //          equipo (real contra plan en la semana) · una ficha por jugador · hoja semanal de plan y real.
@@ -101,17 +101,20 @@ function cmPfInfCabecera(doc, D, derecha) {
 // ---------- Pagina 1: portada ----------
 function cmPfInfPortada(doc, D) {
     doc.setFillColor.apply(doc, CMPFINF_MORADO); doc.rect(0, 0, 297, 210, 'F');
+    // Con escudo: a la izquierda, y el texto a la derecha (como el informe de referencia). Sin escudo: todo centrado
+    var hay = cmPfInfPintar(doc, D.escudo, 28, 45, 80, 105, true) > 0;
+    var cx = hay ? 198 : 148.5;
     var club = (typeof clubData !== 'undefined' && clubData && clubData.name) ? String(clubData.name) : '';
     doc.setFont('helvetica', 'bold'); doc.setTextColor(255, 255, 255); doc.setFontSize(20);
-    if (club) doc.text(club.toUpperCase(), 148.5, 42, { align: 'center' });
-    doc.setTextColor.apply(doc, CMPFINF_ORO); doc.setFontSize(54);
-    doc.text('TEMPORADA', 148.5, 82, { align: 'center' });
-    doc.text(D.temporada, 148.5, 106, { align: 'center' });
-    doc.setFontSize(24); doc.text(D.titulo.toUpperCase(), 148.5, 132, { align: 'center' });
+    if (club) doc.text(club.toUpperCase(), cx, 48, { align: 'center' });
+    doc.setTextColor.apply(doc, CMPFINF_ORO); doc.setFontSize(hay ? 48 : 54);
+    doc.text('TEMPORADA', cx, 84, { align: 'center' });
+    doc.text(D.temporada, cx, 106, { align: 'center' });
+    doc.setFontSize(22); doc.text(D.titulo.toUpperCase(), cx, 130, { align: 'center' });
     var wt = doc.getTextWidth(D.titulo.toUpperCase());
-    doc.setDrawColor.apply(doc, CMPFINF_ORO); doc.setLineWidth(0.6); doc.line(148.5 - wt / 2, 134.5, 148.5 + wt / 2, 134.5);
-    doc.setFont('helvetica', 'normal'); doc.setTextColor(255, 255, 255); doc.setFontSize(13);
-    doc.text(D.sub, 148.5, 148, { align: 'center' });
+    doc.setDrawColor.apply(doc, CMPFINF_ORO); doc.setLineWidth(0.6); doc.line(cx - wt / 2, 132.5, cx + wt / 2, 132.5);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(255, 255, 255); doc.setFontSize(hay ? 11 : 13);
+    doc.text(D.sub, cx, 145, { align: 'center' });
     doc.setFontSize(8); doc.text('Informe diario de sesión GPS · TopLiderCoach', 148.5, 200, { align: 'center' });
 }
 
@@ -223,18 +226,48 @@ async function cmPfInfTodo(crear) {
     do { r = await crear().range(desde, desde + 999); out = out.concat(r.data || []); desde += 1000; } while (r.data && r.data.length === 1000 && desde < 6000);
     return out;
 }
-function cmPfInfFoto(url) {
+// Carga una imagen (foto de la plantilla o escudo) y la reduce para que el PDF no pese: devuelve {data, w, h, fmt} o null
+function cmPfInfImagen(url, lado, png) {
     return new Promise(function (ok) {
         if (!url || !/^https?:/i.test(url)) { ok(null); return; }
-        var fin = false, t = setTimeout(function () { if (!fin) { fin = true; ok(null); } }, 5000);
+        var fin = false, cerrar = function (v) { if (!fin) { fin = true; clearTimeout(t); ok(v); } };
+        var t = setTimeout(function () { cerrar(null); }, 7000);
         fetch(url).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) {
-            if (!b || !/^image\/(png|jpe?g)/i.test(b.type)) throw new Error('formato');
-            var fr = new FileReader();
-            fr.onload = function () { if (!fin) { fin = true; clearTimeout(t); ok(fr.result); } };
-            fr.onerror = function () { if (!fin) { fin = true; clearTimeout(t); ok(null); } };
-            fr.readAsDataURL(b);
-        }).catch(function () { if (!fin) { fin = true; clearTimeout(t); ok(null); } });
+            if (!b) { cerrar(null); return; }
+            var u = URL.createObjectURL(b), img = new Image();
+            img.onload = function () {
+                try {
+                    var e = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+                    var c = document.createElement('canvas');
+                    c.width = Math.max(1, Math.round(img.naturalWidth * e)); c.height = Math.max(1, Math.round(img.naturalHeight * e));
+                    var x = c.getContext('2d');
+                    if (!png) { x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); }
+                    x.drawImage(img, 0, 0, c.width, c.height);
+                    cerrar({ data: c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.88), w: c.width, h: c.height, fmt: png ? 'PNG' : 'JPEG' });
+                } catch (err) { cerrar(null); }
+                URL.revokeObjectURL(u);
+            };
+            img.onerror = function () { URL.revokeObjectURL(u); cerrar(null); };
+            img.src = u;
+        }).catch(function () { cerrar(null); });
     });
+}
+// Dibuja una imagen dentro de una caja, sin deformarla. Devuelve el ancho usado (0 si no se pudo)
+function cmPfInfPintar(doc, im, x, y, maxW, maxH, centrar) {
+    if (!im) return 0;
+    try {
+        var e = Math.min(maxW / im.w, maxH / im.h), w = im.w * e, h = im.h * e;
+        doc.addImage(im.data, im.fmt, centrar ? x + (maxW - w) / 2 : x, y + (maxH - h) / 2, w, h);
+        return w;
+    } catch (err) { return 0; }
+}
+// Escudo del club: Mi Club > Datos del Club
+async function cmPfInfEscudo() {
+    try {
+        var url = (typeof clubData !== 'undefined' && clubData && clubData.logo_url) ? clubData.logo_url : null;
+        if (!url) { var r = await supabaseClient.from('clubs').select('logo_url').eq('id', clubId).maybeSingle(); url = r.data ? r.data.logo_url : null; }
+        return await cmPfInfImagen(url, 500, true);
+    } catch (e) { return null; }
 }
 
 async function cmPfInfCargarSemana(ses, P) {
@@ -248,7 +281,7 @@ async function cmPfInfCargarSemana(ses, P) {
         supabaseClient.from('matches').select('id, match_date, team_id, opponent').eq('club_id', clubId).gte('match_date', cmPfInfIso(mas(lunes, -8))).lte('match_date', cmPfInfIso(mas(lunes, 14))).order('match_date'),
         cmPfSesCargarObjetivos(fMin, fMax),
         supabaseClient.from('cm_pf_perfil_partido').select('player_id, total_distance_90, hsr_90, sprint_90, accel_90, decel_90').eq('club_id', clubId),
-        supabaseClient.from('club_players').select('id, photo_url, positions_main').in('id', pids)
+        supabaseClient.from('club_players').select('id, photo_url, positions_main, legacy_player_id').in('id', pids)
     ]);
     var O = r[2];
     if (!O || !O.bandas) return null;
@@ -323,14 +356,24 @@ async function cmPfInfCargarSemana(ses, P) {
             ses: entrenos.filter(function (s) { return s.session_date >= a && s.session_date <= b && (porSes[s.id] || []).length; }).map(function (s) { return porSes[s.id]; })
         });
     }
-    // Fotos (si alguna no carga, la ficha sale sin foto)
+    // Fotos: las de Mi Club > Plantilla (players.photo_url); si un jugador no tiene, la de su ficha de Club Mode.
+    // Si alguna no carga, la ficha sale sin foto.
     var info = {};
     (r[4].data || []).forEach(function (c) { info[c.id] = c; });
     var fotos = {};
     try {
-        var res = await Promise.all(pids.map(function (id) { return cmPfInfFoto(info[id] ? info[id].photo_url : null); }));
+        var legacy = pids.map(function (id) { return info[id] ? info[id].legacy_player_id : null; }).filter(function (x) { return !!x; });
+        var fotoPlantilla = {};
+        if (legacy.length) {
+            var pl = await supabaseClient.from('players').select('id, photo_url').in('id', legacy);
+            (pl.data || []).forEach(function (x) { if (x.photo_url) fotoPlantilla[x.id] = x.photo_url; });
+        }
+        var res = await Promise.all(pids.map(function (id) {
+            var c = info[id] || {};
+            return cmPfInfImagen(fotoPlantilla[c.legacy_player_id] || c.photo_url || null, 320, false);
+        }));
         pids.forEach(function (id, n) { fotos[id] = res[n]; });
-    } catch (e) {}
+    } catch (e) { console.warn('[Informe] Fotos:', e); }
     return { O: O, dias: dias, lunes: lunes, partidos: partidos, perfil: perfil, minutos: minutos, hist: hist, fotos: fotos, info: info,
         hoy: dias.filter(function (d) { return d.actual; })[0] || dias[dias.length - 1] };
 }
@@ -376,13 +419,13 @@ var CMPFINF_FILL = { ok: [214, 240, 205], ambar: [253, 235, 190], rojo: [250, 21
 function cmPfInfAnalisis(doc, D, W, S) {
     doc.addPage(); cmPfInfCabecera(doc, D, S.jug ? 'Ficha del jugador · real contra plan' : 'Equipo · real contra plan en la semana');
     var O = W.O, dias = W.dias, hoy = W.hoy, x0 = 8;
-    if (S.jug && W.fotos[S.jug.id]) {
-        try { doc.addImage(W.fotos[S.jug.id], /png/i.test(W.fotos[S.jug.id].substring(0, 20)) ? 'PNG' : 'JPEG', 8, 13, 13, 13); x0 = 24; } catch (e) { x0 = 8; }
-    }
+    if (S.jug) { var wf = cmPfInfPintar(doc, W.fotos[S.jug.id], 8, 12.5, 16, 14.5, false); if (wf) x0 = 8 + wf + 3; }
+    else { var we = cmPfInfPintar(doc, D.escudo, 8, 12.5, 14, 14.5, false); if (we) x0 = 8 + we + 3; }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor.apply(doc, CMPFINF_TXT);
     doc.text(S.nombre.toUpperCase(), x0, 19.5);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor.apply(doc, CMPFINF_GRIS);
     var pos = S.jug && W.info[S.jug.id] && W.info[S.jug.id].positions_main ? (W.info[S.jug.id].positions_main[0] || '') : '';
+    pos = pos.replace(/_/g, ' '); pos = pos.charAt(0).toUpperCase() + pos.slice(1);
     doc.text(S.jug ? ((pos ? pos + ' · ' : '') + (S.propio ? '100% = su partido medio a 90 min' : 'Sin perfil de partido propio: 100% = partido medio del equipo')) : '100% = partido medio del equipo a 90 min', x0, 24);
     CMPFINF_K.forEach(function (b, i) {
         var x = 128 + i * 46;
@@ -570,6 +613,7 @@ async function cmPfInformeSesion() {
             temporada: a0 + '-' + (a0 + 1),
             sub: cmPfInfFechaLarga(ses.session_date) + (hoy && hoy.actual && hoy.md ? ' · ' + hoy.md : '') + (ses.duration_min ? ' · ' + ses.duration_min + ' min' : '') + ' · ' + P.jugadores.length + ' jugadores'
         };
+        D.escudo = await cmPfInfEscudo();
         var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
         cmPfInfPortada(doc, D);
         doc.addPage(); cmPfInfTabla(doc, D, P, false);
@@ -591,4 +635,4 @@ async function cmPfInformeSesion() {
     }
 }
 
-console.log('[PrepFisica] cm-pf-informe.js v2 cargado (informe diario de sesion en PDF)');
+console.log('[PrepFisica] cm-pf-informe.js v3 cargado (informe diario de sesion en PDF)');
