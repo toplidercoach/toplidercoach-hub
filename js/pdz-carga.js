@@ -24,7 +24,7 @@ var PDZ_CG_METRICAS = {
 };
 
 // Datos con fila "Planificado" (los que tienen ritmo medido por ejercicio)
-var PDZ_CG_CON_PLAN = { td: 1, hsr: 1, sprint: 1, accdec: 1 };
+var PDZ_CG_CON_PLAN = { td: 1, hsr: 1, sprint: 1, accdec: 1, hsr21: 1, nspr: 1, acc4: 1, dec4: 1 };
 
 function pdzCgISO(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -391,12 +391,17 @@ async function pdzCgCalcularPlan(sesiones) {
     var plan = {};
     if (!sesiones || !sesiones.length) return plan;
     var r = await supabaseClient.from('cm_pf_ej_gps_resumen')
-        .select('activity_ref, td_min, hsr19_min, hsr24_min, acc30_min, dec30_min')
+        .select('*')
         .eq('club_id', clubId);
     if (r.error) throw r.error;
     var ritmo = {};
     (r.data || []).forEach(function(x) { ritmo[x.activity_ref] = x; });
     var num = function(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; };
+    // Ritmo por minuto de un dato: la columna de la vista y, si la vista aun no la trae, media del ejercicio / sus minutos medios
+    var ritmoDe = function(x, colMin, colTot) {
+        if (x[colMin] !== null && x[colMin] !== undefined) return num(x[colMin]);
+        return num(x.min_medios) > 0 ? num(x[colTot]) / num(x.min_medios) : 0;
+    };
     var lista = function(v) {
         if (!v) return [];
         if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { return []; } }
@@ -405,7 +410,7 @@ async function pdzCgCalcularPlan(sesiones) {
     sesiones.forEach(function(s) {
         var f = s.session_date;
         if (!f) return;
-        if (!plan[f]) plan[f] = { td: 0, hsr: 0, sprint: 0, accdec: 0, nCon: 0, nSin: 0, minCon: 0, minSin: 0 };
+        if (!plan[f]) plan[f] = { td: 0, hsr: 0, sprint: 0, accdec: 0, hsr21: 0, nspr: 0, acc4: 0, dec4: 0, nCon: 0, nSin: 0, minCon: 0, minSin: 0 };
         var p = plan[f];
         ['pre_field_work', 'warm_up', 'main_part', 'cool_down', 'post_field_work'].forEach(function(sec) {
             lista(s[sec]).forEach(function(ej) {
@@ -417,6 +422,10 @@ async function pdzCgCalcularPlan(sesiones) {
                     p.hsr += num(x.hsr19_min) * min;
                     p.sprint += num(x.hsr24_min) * min;
                     p.accdec += (num(x.acc30_min) + num(x.dec30_min)) * min;
+                    p.hsr21 += ritmoDe(x, 'hsr21_min', 'hsr21_m') * min;
+                    p.nspr += ritmoDe(x, 'sprints_min', 'sprints') * min;
+                    p.acc4 += ritmoDe(x, 'acc40_min', 'acc40') * min;
+                    p.dec4 += ritmoDe(x, 'dec40_min', 'dec40') * min;
                     p.nCon++; p.minCon += min;
                 } else {
                     p.nSin++; p.minSin += min;
