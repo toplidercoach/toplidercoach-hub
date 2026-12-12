@@ -1,9 +1,9 @@
-// ========== CM-PF-MICROCICLO.JS (v1) - Informe de cierre de microciclo GPS en PDF ==========
+// ========== CM-PF-MICROCICLO.JS (v2) - Informe de cierre de microciclo GPS en PDF ==========
 // Boton "Informe microciclo" de la vista de sesion (cm-prepfisica-sesion.js). Necesita cm-pf-informe.js y cm-prepfisica.js.
 // El microciclo va del PARTIDO ANTERIOR a la vispera del partido siguiente (decision del 12 dic 2026):
 // el partido ya jugado es el que se recupera o compensa, y el siguiente todavia no tiene datos.
-// Paso 1 (este archivo): portada, resumen, plan contra real y grupos por minutos jugados.
-// Pendiente: carga interna, comparativa entre microciclos, curva de la temporada y ficha por jugador.
+// Hecho: portada, resumen, plan contra real, grupos por minutos jugados y carga interna (sRPE, monotonia, strain).
+// Pendiente: comparativa entre microciclos, curva de la temporada y ficha por jugador.
 
 // clave, nombre, decimales, unidad, si un 0 cuenta en la media del equipo (igual que el informe diario)
 var CMPFMIC_MET = [['td', 'Distancia', 0, ' m', false], ['hsr', '> 19 km/h', 0, ' m', false], ['hsr21', '> 21 km/h', 0, ' m', true], ['sprint', '> 24 km/h', 0, ' m', false],
@@ -116,6 +116,151 @@ async function cmPfMicCargar(ses) {
     });
     return { ses: ses, prev: prev, next: next, ini: ini, fin: fin, O: O, dias: dias, partido: partido, jugadores: lista, eq: eq, minRec: (O && O.minRec) || 45, tol: (O && O.tol) || 10, hayMin: hayMin,
         minTotal: dias.reduce(function (a, d) { return a + d.dur; }, 0) };
+}
+
+
+// ---------- Portada ----------
+function cmPfMicPortada(doc, D) {
+    doc.setFillColor.apply(doc, CMPFINF_MORADO); doc.rect(0, 0, 297, 210, 'F');
+    var hay = cmPfInfPintar(doc, D.escudo, 28, 45, 80, 105, true) > 0;
+    var cx = hay ? 198 : 148.5;
+    var club = (typeof clubData !== 'undefined' && clubData && clubData.name) ? String(clubData.name) : '';
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(255, 255, 255); doc.setFontSize(20);
+    if (club) doc.text(club.toUpperCase(), cx, 48, { align: 'center' });
+    doc.setTextColor.apply(doc, CMPFINF_ORO); doc.setFontSize(hay ? 40 : 46);
+    doc.text('INFORME DE', cx, 82, { align: 'center' });
+    doc.text('MICROCICLO', cx, 102, { align: 'center' });
+    doc.setFontSize(22); var t = D.rango.toUpperCase(); doc.text(t, cx, 126, { align: 'center' });
+    var wt = doc.getTextWidth(t);
+    doc.setDrawColor.apply(doc, CMPFINF_ORO); doc.setLineWidth(0.6); doc.line(cx - wt / 2, 128.5, cx + wt / 2, 128.5);
+    doc.setFont('helvetica', 'normal'); doc.setTextColor(255, 255, 255); doc.setFontSize(hay ? 10 : 12);
+    doc.text('Temporada ' + D.temporada, cx, 139, { align: 'center' });
+    doc.text(doc.splitTextToSize(D.sub, hay ? 170 : 250), cx, 147, { align: 'center' });
+    doc.setFontSize(8); doc.text('Informe de cierre de microciclo GPS · TopLiderCoach', 148.5, 200, { align: 'center' });
+}
+
+// ---------- Carga interna: sRPE = RPE x minutos (mismas tablas y reglas que Periodizacion) ----------
+// Entrenamientos: asistencia_sesiones (RPE del jugador) x duracion_real; si falta, la duracion de la sesion.
+// Partido: RPE de asistencia_partidos (o el del staff en match_player_stats) x minutos jugados.
+async function cmPfMicInterna(M) {
+    var fechas = []; for (var f = M.ini; f <= M.fin; f = cmPfMicMas(f, 1)) fechas.push(f);
+    var r = await Promise.all([
+        supabaseClient.from('training_sessions').select('id, session_date, duration_minutes').eq('club_id', clubId).gte('session_date', M.ini).lte('session_date', M.fin),
+        supabaseClient.from('asistencia_partidos').select('partido_id, jugador_id, rpe, duracion_real').eq('partido_id', M.prev.id),
+        supabaseClient.from('match_player_stats').select('match_id, player_id, minutes_played, rpe').eq('match_id', M.prev.id)
+    ]);
+    var ts = (r[0].data || []).filter(function (s) { return s.session_date >= M.ini && s.session_date <= M.fin; });
+    var tsMap = {}; ts.forEach(function (s) { tsMap[s.id] = s; });
+    var asis = [];
+    if (ts.length) {
+        var a = await supabaseClient.from('asistencia_sesiones').select('sesion_id, jugador_id, asistio, rpe, duracion_real').in('sesion_id', ts.map(function (s) { return s.id; }));
+        asis = (a.data || []).filter(function (x) { return tsMap[x.sesion_id]; });
+    }
+    var durGps = {}; M.dias.forEach(function (d) { durGps[d.fecha] = d.dur; });
+    var jug = {}, de = function (id) { return jug[id] || (jug[id] = { id: id, dia: {}, rpe: {} }); };
+    var poner = function (id, fecha, rpe, min) { var j = de(id); j.dia[fecha] = (j.dia[fecha] || 0) + rpe * min; j.rpe[fecha] = rpe; j.min = j.min || {}; j.min[fecha] = (j.min[fecha] || 0) + min; };
+    asis.forEach(function (x) {
+        if (x.asistio === false || x.rpe === null || x.rpe === undefined) return;
+        var s = tsMap[x.sesion_id];
+        var min = cmPfInfNum(x.duracion_real) || cmPfInfNum(s.duration_minutes) || durGps[s.session_date] || 0;
+        if (min > 0) poner(x.jugador_id, s.session_date, cmPfInfNum(x.rpe), min);
+    });
+    var mps = {}; (r[2].data || []).forEach(function (x) { if (x.match_id === M.prev.id) mps[x.player_id] = x; });
+    var visto = {};
+    (r[1].data || []).forEach(function (x) {
+        if (x.partido_id !== M.prev.id) return;
+        var st = mps[x.jugador_id] || {}, rpe = (x.rpe !== null && x.rpe !== undefined) ? x.rpe : st.rpe;
+        if (rpe === null || rpe === undefined) return;
+        poner(x.jugador_id, M.ini, cmPfInfNum(rpe), cmPfInfNum(st.minutes_played) || cmPfInfNum(x.duracion_real) || 90); visto[x.jugador_id] = true;
+    });
+    Object.keys(mps).forEach(function (id) { var x = mps[id]; if (visto[id] || x.rpe === null || x.rpe === undefined) return; poner(id, M.ini, cmPfInfNum(x.rpe), cmPfInfNum(x.minutes_played) || 90); });
+
+    var ids = Object.keys(jug);
+    if (!ids.length) return { vacio: true, fechas: fechas };
+    var nombres = {};
+    M.jugadores.forEach(function (j) { nombres[j.hub] = j.nombre; });
+    var faltan = ids.filter(function (id) { return !nombres[id]; });
+    if (faltan.length) { try { var pl = await supabaseClient.from('players').select('id, name').in('id', faltan); (pl.data || []).forEach(function (x) { if (faltan.indexOf(x.id) >= 0) nombres[x.id] = x.name; }); } catch (e) {} }
+    // Monotonia = media diaria / desviacion tipica de los dias del microciclo (los dias sin carga cuentan 0). Strain = carga x monotonia
+    var indices = function (vals) {
+        var n = vals.length, tot = vals.reduce(function (a, b) { return a + b; }, 0), med = tot / n;
+        var sd = n > 1 ? Math.sqrt(vals.reduce(function (a, b) { return a + (b - med) * (b - med); }, 0) / (n - 1)) : 0;
+        var mon = sd > 0 ? med / sd : null;
+        return { total: tot, mon: mon, strain: mon === null ? null : tot * mon };
+    };
+    var lista = ids.map(function (id) {
+        var j = jug[id]; j.nombre = nombres[id] || 'Jugador';
+        j.ind = indices(fechas.map(function (f) { return j.dia[f] || 0; }));
+        return j;
+    }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre); });
+    var dias = fechas.map(function (f) {
+        var con = lista.filter(function (j) { return j.dia[f] > 0; });
+        return { fecha: f, n: con.length, partido: f === M.ini, srpe: con.length ? cmPfInfMedia(con.map(function (j) { return j.dia[f]; }), false) : 0,
+            rpe: con.length ? cmPfInfMedia(con.map(function (j) { return j.rpe[f]; }), false) : null, min: con.length ? cmPfInfMedia(con.map(function (j) { return j.min[f]; }), false) : null };
+    });
+    var eq = indices(dias.map(function (d) { return d.srpe; }));
+    var e = M.eq.td, dist = (e.partido || 0) * e.ref; M.dias.forEach(function (d) { dist += d.real.td || 0; });
+    return { fechas: fechas, dias: dias, jugadores: lista, eq: eq, porMetro: dist > 0 ? eq.total / dist : null, dist: dist };
+}
+
+function cmPfMicPagInterna(doc, D, M, I) {
+    doc.addPage(); cmPfInfCabecera(doc, D, 'Carga interna' + (I.vacio ? '' : ' (1 de 2)'));
+    var titulo = function (t, x, y) { doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor.apply(doc, CMPFINF_MORADO); doc.text(t, x, y); };
+    var gris = function (t, x, y, tam, op, ancho) { doc.setFont('helvetica', 'normal'); doc.setFontSize(tam || 7.5); doc.setTextColor.apply(doc, CMPFINF_GRIS); doc.text(ancho ? doc.splitTextToSize(t, ancho) : t, x, y, op || {}); };
+    if (I.vacio) {
+        titulo('CARGA INTERNA', 10, 22);
+        gris('Ningún jugador ha rellenado el RPE de este microciclo (ni de los entrenamientos ni del partido): no hay carga interna que mostrar.', 10, 29, 9);
+        return;
+    }
+    titulo('sRPE POR DÍA (MEDIA DEL EQUIPO)', 10, 20);
+    gris('sRPE = RPE del jugador x minutos. Media de los jugadores que rellenaron el RPE cada día. Dorado: el partido.', 10, 25);
+    var x0 = 14, base = 100, alto = 58, n = I.dias.length, paso = 150 / n, mx = Math.max.apply(null, I.dias.map(function (d) { return d.srpe; })) || 1;
+    doc.setDrawColor(203, 213, 225); doc.setLineWidth(0.2); doc.line(x0 - 2, base, x0 + 150, base);
+    I.dias.forEach(function (d, i) {
+        var x = x0 + i * paso + paso * 0.18, w = paso * 0.64, h = d.srpe / mx * alto;
+        if (d.srpe > 0) {
+            doc.setFillColor.apply(doc, d.partido ? CMPFINF_ORO : CMPFINF_MORADO); doc.rect(x, base - h, w, h, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor.apply(doc, CMPFINF_TXT); doc.text(cmPfInfFmt(d.srpe, 0), x + w / 2, base - h - 1.5, { align: 'center' });
+        }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor.apply(doc, CMPFINF_TXT); doc.text(cmPfMicDia(d.fecha) + (d.partido ? ' · partido' : ''), x + w / 2, base + 4.5, { align: 'center' });
+        gris(d.srpe > 0 ? 'RPE ' + cmPfInfFmt(d.rpe, 1) + ' · ' + cmPfInfFmt(d.min, 0) + ' min' : 'sin carga', x + w / 2, base + 8.5, 6.5, { align: 'center' });
+        if (d.srpe > 0) gris(d.n + (d.n === 1 ? ' respuesta' : ' respuestas'), x + w / 2, base + 12, 6.5, { align: 'center' });
+    });
+    titulo('ÍNDICES DEL MICROCICLO', 176, 20);
+    var part = I.dias[0].partido ? I.dias[0].srpe : 0;
+    [['sRPE del microciclo', cmPfInfFmt(I.eq.total, 0) + ' UA', 'partido ' + cmPfInfFmt(part, 0) + ' + entrenos ' + cmPfInfFmt(I.eq.total - part, 0)],
+     ['Monotonía', I.eq.mon === null ? '-' : cmPfInfFmt(I.eq.mon, 2), 'media diaria ÷ desviación típica (' + n + ' días)'],
+     ['Strain', I.eq.strain === null ? '-' : cmPfInfFmt(I.eq.strain, 0) + ' UA', 'sRPE del microciclo x monotonía'],
+     ['Interna / externa', I.porMetro === null ? '-' : cmPfInfFmt(I.porMetro * 1000, 0) + ' UA por km', 'sRPE ÷ distancia del microciclo (' + cmPfInfFmt(I.dist / 1000, 1) + ' km)']].forEach(function (c, i) {
+        var x = 176 + (i % 2) * 57, y = 24 + Math.floor(i / 2) * 26;
+        doc.setDrawColor(226, 232, 240); doc.setLineWidth(0.3); doc.roundedRect(x, y, 54, 23, 1.5, 1.5, 'S');
+        gris(c[0], x + 3, y + 5.5);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor.apply(doc, CMPFINF_TXT); doc.text(c[1], x + 3, y + 13);
+        gris(c[2], x + 3, y + 17.5, 6, null, 48);
+    });
+    gris('Monotonía baja = días duros y suaves bien separados. Los días sin carga cuentan como 0. Son datos descriptivos, para comparar con otros microciclos: no hay un umbral validado en fútbol.', 176, 82, 7, null, 111);
+
+    doc.addPage(); cmPfInfCabecera(doc, D, 'Carga interna (2 de 2)');
+    titulo('sRPE JUGADOR A JUGADOR', 10, 19);
+    gris('En cada casilla: sRPE del día y, debajo, el RPE que marcó el jugador. "-": sin RPE ese día.', 70, 19);
+    var head = ['Jugador'].concat(I.dias.map(function (d) { return cmPfMicDia(d.fecha) + (d.partido ? '\nPARTIDO' : ''); })).concat(['sRPE\nmicrociclo', 'Monotonía', 'Strain']);
+    var body = I.jugadores.map(function (j) {
+        return [String(j.nombre).toUpperCase()].concat(I.fechas.map(function (f) { return j.dia[f] > 0 ? cmPfInfFmt(j.dia[f], 0) + '\nRPE ' + cmPfInfFmt(j.rpe[f], 0) : '-'; }))
+            .concat([cmPfInfFmt(j.ind.total, 0), j.ind.mon === null ? '-' : cmPfInfFmt(j.ind.mon, 2), j.ind.strain === null ? '-' : cmPfInfFmt(j.ind.strain, 0)]);
+    });
+    doc.autoTable({
+        startY: 22, margin: { left: 8, right: 8, top: 16, bottom: 12 }, head: [head], body: body, theme: 'grid', rowPageBreak: 'avoid',
+        styles: { font: 'helvetica', fontSize: 7, cellPadding: 0.7, halign: 'center', valign: 'middle', textColor: CMPFINF_TXT, lineColor: [203, 213, 225], lineWidth: 0.15 },
+        headStyles: { fillColor: CMPFINF_MORADO, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
+        columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 46 } },
+        didParseCell: function (h) {
+            if (h.section !== 'body') return;
+            var i = h.column.index;
+            if (i === 1 && I.dias[0].partido) h.cell.styles.fillColor = CMPFMIC_PARTIDO;
+            if (i === n + 1) { h.cell.styles.fontStyle = 'bold'; h.cell.styles.fillColor = [243, 232, 255]; }
+        },
+        didDrawPage: function () { cmPfInfCabecera(doc, D, 'Carga interna (2 de 2)'); }
+    });
 }
 
 // ---------- Pagina 2: resumen ----------
@@ -279,13 +424,14 @@ async function cmPfInformeMicrociclo() {
         };
         D.escudo = await cmPfInfEscudo();
         var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-        cmPfInfPortada(doc, D);
-        doc.setFillColor.apply(doc, CMPFINF_MORADO); doc.rect(60, 194, 180, 10, 'F');
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(255, 255, 255);
-        doc.text('Informe de cierre de microciclo GPS · TopLiderCoach', 148.5, 200, { align: 'center' });
+        D.rango = rango;
+        cmPfMicPortada(doc, D);
         cmPfMicResumen(doc, D, M);
         cmPfMicPlan(doc, D, M);
         cmPfMicMinutos(doc, D, M);
+        var I = null;
+        try { I = await cmPfMicInterna(M); } catch (eI) { console.warn('[Microciclo] Carga interna no disponible:', eI); I = { vacio: true }; }
+        cmPfMicPagInterna(doc, D, M, I);
         var n = doc.internal.getNumberOfPages();
         for (var i = 2; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(6); doc.setTextColor.apply(doc, CMPFINF_GRIS); doc.text(i + ' / ' + n, 289, 207, { align: 'right' }); }
         doc.save('microciclo_' + M.ini + '_a_' + M.fin + '.pdf');
@@ -296,4 +442,4 @@ async function cmPfInformeMicrociclo() {
     }
 }
 
-console.log('[PrepFisica] cm-pf-microciclo.js v1 cargado (informe de cierre de microciclo, paso 1)');
+console.log('[PrepFisica] cm-pf-microciclo.js v2 cargado (informe de cierre de microciclo, pasos 1 y 2)');
