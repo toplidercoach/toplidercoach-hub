@@ -13,11 +13,18 @@ var pdzCg = { periodo: null, datos: null, metrica: 'srpe' };
 var PDZ_CG_METRICAS = {
     srpe:   { label: 'sRPE (UA)',        tipo: 'interna', color: '#f59e0b', dec: 0 },
     td:     { label: 'Distancia (m)',    tipo: 'externa', color: '#3b82f6', dec: 0 },
-    hsr:    { label: 'HSR (m)',          tipo: 'externa', color: '#06b6d4', dec: 0 },
-    sprint: { label: 'Sprint (m)',       tipo: 'externa', color: '#a855f7', dec: 0 },
-    accdec: { label: 'Acel + Desacel',   tipo: 'externa', color: '#ec4899', dec: 0 },
+    hsr:    { label: 'HSR >19 (m)',      tipo: 'externa', color: '#06b6d4', dec: 0 },
+    hsr21:  { label: '>21 km/h (m)',     tipo: 'externa', color: '#0ea5e9', dec: 0 },
+    sprint: { label: 'Sprint >24 (m)',   tipo: 'externa', color: '#a855f7', dec: 0 },
+    nspr:   { label: 'N. sprints',       tipo: 'externa', color: '#8b5cf6', dec: 1 },
+    accdec: { label: 'Acel + Fren >3',   tipo: 'externa', color: '#ec4899', dec: 0 },
+    acc4:   { label: 'Acel >4',          tipo: 'externa', color: '#f97316', dec: 0 },
+    dec4:   { label: 'Fren >4',          tipo: 'externa', color: '#ef4444', dec: 0 },
     pl:     { label: 'Player Load',      tipo: 'externa', color: '#10b981', dec: 0 }
 };
+
+// Datos con fila "Planificado" (los que tienen ritmo medido por ejercicio)
+var PDZ_CG_CON_PLAN = { td: 1, hsr: 1, sprint: 1, accdec: 1 };
 
 function pdzCgISO(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -127,7 +134,7 @@ async function pdzCargaMicro(periodo) {
                 gpsSes = g1;
                 var { data: g2 } = await supabaseClient
                     .from('cm_pf_gps_player_data')
-                    .select('session_id, player_id, segment_name, total_distance_m, hsr_distance_m, sprint_distance_m, accel_count, decel_count, player_load')
+                    .select('session_id, player_id, segment_name, total_distance_m, hsr_distance_m, sprint_distance_m, sprint_count, accel_count, decel_count, player_load, extra_metrics')
                     .in('session_id', gpsSes.map(function(s) { return s.id; }))
                     .or('archived.is.null,archived.eq.false');
                 gpsRows = g2 || [];
@@ -239,7 +246,7 @@ async function pdzCargaMicro(periodo) {
         var datos = {};
         function celda(jid, fecha) {
             if (!datos[jid]) datos[jid] = {};
-            if (!datos[jid][fecha]) datos[jid][fecha] = { srpe: 0, td: 0, hsr: 0, sprint: 0, accdec: 0, pl: 0, gpsReal: false, rpe: null };
+            if (!datos[jid][fecha]) datos[jid][fecha] = { srpe: 0, td: 0, hsr: 0, sprint: 0, accdec: 0, pl: 0, hsr21: 0, nspr: 0, acc4: 0, dec4: 0, gpsReal: false, rpe: null };
             return datos[jid][fecha];
         }
 
@@ -297,6 +304,11 @@ async function pdzCargaMicro(periodo) {
                 c.sprint += r.sprint_distance_m || 0;
                 c.accdec += (r.accel_count || 0) + (r.decel_count || 0);
                 c.pl += parseFloat(r.player_load) || 0;
+                var xm = r.extra_metrics || {};
+                c.hsr21 += parseFloat(xm.hid21_m) || 0;
+                c.nspr += r.sprint_count || 0;
+                c.acc4 += parseFloat(xm.acc_40) || 0;
+                c.dec4 += parseFloat(xm.dec_40) || 0;
             });
             c.gpsReal = true;
         });
@@ -663,7 +675,7 @@ function pdzCgRender() {
     }
 
     // Fila de carga planificada (ejercicios de la sesion x ritmo GPS medido de cada ejercicio)
-    if (esExterna && D.plan && m !== 'pl') {
+    if (esExterna && D.plan && PDZ_CG_CON_PLAN[m]) {
         var hayPlan = D.dias.some(function(f) { return !!D.plan[f]; });
         var puedePlanificar = typeof pdzPlanDiaAbrir === 'function';
         if (hayPlan) {
@@ -818,7 +830,7 @@ function pdzCgRender() {
     }
     if (hayIE) leyenda += '<br>Esquina de la celda (carga interna/externa): <span style="color:#f87171">⚠</span> posible fatiga &middot; <span style="color:#60a5fa">⚡</span> va sobrado &middot; <span style="color:#4ade80">✓</span> concuerdan &middot; <span style="color:#475569">·</span> sin linea base. Compara el UA/km (sRPE por km) del dia con la media del propio jugador en sus entrenos con GPS y RPE de los 28 dias previos (minimo 3). Pasa el raton por el icono para ver el calculo.';
     if (esExterna && bandas) leyenda += '<br>El objetivo de la SEMANA es la suma de los objetivos de los dias con sesion.' + (D.bandasDia ? ' <span style="color:#38bdf8">Esta semana tiene objetivos propios</span> (boton Objetivos).' : ' Con el boton Objetivos puedes ajustarlos para esta semana.');
-    if (esExterna && D.plan && m !== 'pl') leyenda += '<br><span style="color:#4ade80">Planificado</span>: suma de los ejercicios de la sesion de cada dia (ritmo GPS medido de cada ejercicio x sus minutos), media por jugador. <span style="color:#fbbf24">*</span> = hay ejercicios sin datos GPS que no cuentan (pasa el raton para ver cuantos). No incluye pausas ni desplazamientos entre tareas. Pulsa la celda de un dia para ver sus ejercicios y anadir otros del banco.';
+    if (esExterna && D.plan && PDZ_CG_CON_PLAN[m]) leyenda += '<br><span style="color:#4ade80">Planificado</span>: suma de los ejercicios de la sesion de cada dia (ritmo GPS medido de cada ejercicio x sus minutos), media por jugador. <span style="color:#fbbf24">*</span> = hay ejercicios sin datos GPS que no cuentan (pasa el raton para ver cuantos). No incluye pausas ni desplazamientos entre tareas. Pulsa la celda de un dia para ver sus ejercicios y anadir otros del banco.';
     html += '<div style="font-size:10px;color:#64748b;margin-top:6px;line-height:1.5">' + leyenda + '</div>';
 
     cont.innerHTML = html;
