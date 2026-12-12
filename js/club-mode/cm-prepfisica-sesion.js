@@ -729,7 +729,7 @@ function cmPfSes2Render() {
             '<div style="display:flex;gap:6px;margin-left:auto">' +
                 (conPorteros ? '<button class="cmpfses2-vbtn" onclick="cmPfSes2PorterosAbrir()" title="Meter o corregir a mano los datos de los porteros que llevan el GPS UBIKO">+ Porteros</button>' : '') +
                 '<button class="cmpfses2-vbtn" onclick="cmPfSes2SincronizarMinutos(cmPfSes2.ses.id,false)" title="Copiar los minutos del GPS de cada jugador a su ficha de asistencia (duracion real)">Sync min.</button>' +
-                '<button class="cmpfses2-vbtn" onclick="cmPfSes2ExportPdf()">PDF</button>' + '<button class="cmpfses2-vbtn act" onclick="cmPfInformeSesion()" title="Informe diario completo: portada, datos por tarea, barras, real contra plan, fichas por jugador y hoja semanal">Informe PDF</button>' +
+                '<button class="cmpfses2-vbtn" onclick="cmPfSes2ExportPdf()">PDF</button>' + '<button class="cmpfses2-vbtn act" onclick="cmPfInformeSesion()" title="Informe diario completo: portada, datos por tarea, barras, real contra plan, fichas por jugador y hoja semanal">Informe PDF</button>' + '<button class="cmpfses2-vbtn act" onclick="cmPfInformeMicrociclo()" title="Informe del microciclo: partido anterior + entrenamientos hasta la víspera del siguiente">Informe microciclo</button>' +
                 '<button class="cmpfses2-vbtn" onclick="cmPfSes2ExportCsv()">CSV</button>' +
             '</div>' +
         '</div>' +
