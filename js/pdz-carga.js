@@ -900,12 +900,12 @@ function pdzCgAbrirObjetivos() {
             (fl.haySesion ? '' : '<div style="font-size:9px;color:#64748b">sin sesion</div>') + '</td>';
         PDZ_CG_OBJ_MET.forEach(function(mm) {
             var b = fl.val[mm[0]] || ['', ''];
-            h += '<td style="padding:5px 6px;text-align:center;white-space:nowrap"><input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-0" value="' + b[0] + '" style="' + inp + '"> - <input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-1" value="' + b[1] + '" style="' + inp + '"></td>';
+            h += '<td style="padding:5px 6px;text-align:center;white-space:nowrap"><input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-0" value="' + b[0] + '" oninput="pdzCgObjProy()" style="' + inp + '"> - <input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-1" value="' + b[1] + '" oninput="pdzCgObjProy()" style="' + inp + '"><div id="pdzob-eq-' + i + '-' + mm[0] + '" style="font-size:9px;color:#64748b;line-height:1.35;margin-top:2px;min-height:24px"></div></td>';
         });
         h += '</tr>';
     });
     if (!filas.length) h += '<tr><td colspan="10" style="padding:14px;color:#64748b;text-align:center">Este periodo no tiene dias de entrenamiento.</td></tr>';
-    h += '</tbody></table></div>';
+    h += '</tbody><tfoot id="pdzob-proy"></tfoot></table></div>';
 
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center">';
     h += '<button onclick="pdzCgGuardarObjetivos(\'semana\')" style="padding:8px 14px;border-radius:8px;border:none;background:#0ea5e9;color:#fff;font-weight:700;font-size:12px;cursor:pointer">Guardar para esta semana</button>';
@@ -921,6 +921,213 @@ function pdzCgAbrirObjetivos() {
     ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
     ov.innerHTML = h;
     document.body.appendChild(ov);
+    pdzCgObjProy();
+    pdzCgObjHist();
+}
+
+// ---------- Proyeccion de la semana (pie del editor de objetivos) ----------
+// Suma los objetivos de los dias y los expresa "en partidos" (1,00 = un partido de 90 min del perfil).
+// Solo entrenamientos: el partido no se suma. Se recalcula al escribir.
+var PDZ_CG_OBJ_UNI = { td: ' m', hsr: ' m', hsr21: ' m', sprint: ' m' };
+var PDZ_CG_OBJ_CEROS = { hsr21: 1, nspr: 1, acc4: 1, dec4: 1 };   // medias de equipo que cuentan los ceros
+
+function pdzCgObjNum(v, dec) {
+    var p = Number(v).toFixed(dec).split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return p.join(',');
+}
+
+// Suma de la columna k para las filas que cumplen incluir(fila). Devuelve { lo, hi, n } en % o null.
+function pdzCgObjSuma(k, incluir) {
+    var filas = pdzCg._obFilas || [], lo = 0, hi = 0, n = 0;
+    filas.forEach(function(fl, i) {
+        if (!incluir(fl)) return;
+        var a = document.getElementById('pdzob-' + i + '-' + k + '-0'), b = document.getElementById('pdzob-' + i + '-' + k + '-1');
+        var va = a ? parseFloat(a.value) : NaN, vb = b ? parseFloat(b.value) : NaN;
+        if (isNaN(va) || isNaN(vb)) return;
+        lo += va; hi += vb; n++;
+    });
+    return n ? { lo: lo, hi: hi, n: n } : null;
+}
+
+// Bajo cada casilla: lo que supone la horquilla en valor real y en partidos (media del equipo; cada jugador usa su propio perfil).
+function pdzCgObjEquiv() {
+    var D = pdzCg.datos, filas = pdzCg._obFilas || [];
+    if (!D) return;
+    filas.forEach(function(fl, i) {
+        PDZ_CG_OBJ_MET.forEach(function(mm) {
+            var k = mm[0], el = document.getElementById('pdzob-eq-' + i + '-' + k);
+            if (!el) return;
+            var a = document.getElementById('pdzob-' + i + '-' + k + '-0'), b = document.getElementById('pdzob-' + i + '-' + k + '-1');
+            var va = a ? parseFloat(a.value) : NaN, vb = b ? parseFloat(b.value) : NaN;
+            if (isNaN(va) || isNaN(vb)) { el.innerHTML = ''; return; }
+            var ref = D.perfilEquipo ? D.perfilEquipo[k] : 0, h = '';
+            if (ref > 0) {
+                var dec = (vb * ref / 100) < 100 ? 1 : 0;
+                h += '<div style="color:#94a3b8">' + pdzCgObjNum(va * ref / 100, dec) + ' - ' + pdzCgObjNum(vb * ref / 100, dec) + (PDZ_CG_OBJ_UNI[k] || '') + '</div>';
+            }
+            h += '<div>' + pdzCgObjNum(va / 100, 2) + ' - ' + pdzCgObjNum(vb / 100, 2) + ' part.</div>';
+            el.innerHTML = h;
+        });
+    });
+}
+
+function pdzCgObjProy() {
+    pdzCgObjEquiv();
+    var pie = document.getElementById('pdzob-proy');
+    var D = pdzCg.datos, filas = pdzCg._obFilas || [];
+    if (!pie || !D || !filas.length) return;
+    var hayPost = filas.some(function(fl) { return fl.tipo === 'Compensatorio'; });
+    var minRec = D.minRec || 45;
+    var grupos = hayPost
+        ? [{ nombre: 'Semana proyectada', sub: 'jugo ' + minRec + '\' o mas', inc: function(fl) { return fl.tipo !== 'Compensatorio'; } },
+           { nombre: 'Semana proyectada', sub: 'jugo menos de ' + minRec + '\'', inc: function(fl) { return fl.tipo !== 'Recuperacion'; } }]
+        : [{ nombre: 'Semana proyectada', sub: 'solo entrenamientos', inc: function() { return true; } }];
+    var td0 = 'padding:7px 6px;text-align:center;white-space:nowrap;vertical-align:top';
+    var corta2 = function(f) { var p = String(f).split('-'); return parseInt(p[2], 10) + '/' + parseInt(p[1], 10); };
+    var h = '', centro0 = {}, porSes0 = {};
+
+    grupos.forEach(function(g, gi) {
+        var nDias = 0; PDZ_CG_OBJ_MET.forEach(function(mm) { var sx = pdzCgObjSuma(mm[0], g.inc); if (sx && sx.n > nDias) nDias = sx.n; });
+        h += '<tr style="background:#0c1f33;border-top:' + (gi === 0 ? '2px solid #38bdf8' : '1px solid #1e293b') + '"><td style="padding:7px 8px;white-space:nowrap;vertical-align:top"><b style="color:#38bdf8">' + g.nombre + '</b><div style="font-size:10px;color:#94a3b8">' + g.sub + '</div><div style="font-size:10px;color:#e2e8f0;font-weight:700">' + nDias + (nDias === 1 ? ' sesion' : ' sesiones') + '</div></td>';
+        PDZ_CG_OBJ_MET.forEach(function(mm) {
+            var k = mm[0], s = pdzCgObjSuma(k, g.inc);
+            if (!s) { h += '<td style="' + td0 + ';color:#475569">-</td>'; return; }
+            var c = (s.lo + s.hi) / 200;
+            if (gi === 0) { centro0[k] = c; porSes0[k] = c / s.n; }
+            var ref = D.perfilEquipo ? D.perfilEquipo[k] : 0;
+            var abs = ref > 0 ? c * ref : 0;
+            h += '<td style="' + td0 + '" title="Suma de ' + s.n + ' dias: ' + Math.round(s.lo) + '-' + Math.round(s.hi) + '% del partido">' +
+                '<div style="font-size:15px;font-weight:700;color:#e2e8f0">' + pdzCgObjNum(c, 2) + '</div>' +
+                '<div style="font-size:10px;color:#94a3b8">' + pdzCgObjNum(s.lo / 100, 2) + ' - ' + pdzCgObjNum(s.hi / 100, 2) + '</div>' +
+                (abs > 0 ? '<div style="font-size:10px;color:#64748b">= ' + pdzCgObjNum(abs, abs < 100 ? 1 : 0) + (PDZ_CG_OBJ_UNI[k] || '') + '</div>' : '') +
+                '<div style="font-size:10px;color:#38bdf8">por sesion ' + pdzCgObjNum(c / s.n, 2) + '</div></td>';
+        });
+        h += '</tr>';
+    });
+
+    // Media real de las semanas anteriores (se carga aparte)
+    var H = pdzCg._obHist;
+    var pid = pdzCg.periodo ? pdzCg.periodo.id : null;
+    if (H && H.pid === pid && H.semanas && H.semanas.length) {
+        var ns = H.semanas.length;
+        var detalle = H.semanas.map(function(w) { return w.desde + ' a ' + w.hasta + ' (' + w.n + ' ses.)'; }).join(' | ');
+        var medias = {}, mediasSes = {};
+        var totSes = H.semanas.reduce(function(a, w) { return a + w.n; }, 0);
+        var lista = H.semanas.map(function(w) { return w.n; }).join(', ');
+        var rango = H.semanas[ns - 1].desde + ' al ' + H.semanas[0].hasta;
+        h += '<tr style="background:#0f172a;border-top:1px solid #1e293b"><td style="padding:7px 8px;white-space:nowrap;vertical-align:top" title="' + detalle + '"><b style="color:#cbd5e1">Real, media de ' + ns + (ns === 1 ? ' semana' : ' semanas') + '</b><div style="font-size:10px;color:#94a3b8">completas, solo entrenamientos</div><div style="font-size:10px;color:#94a3b8">(' + rango + ')</div><div style="font-size:10px;color:#e2e8f0;font-weight:700">' + pdzCgObjNum(totSes / ns, 1) + ' sesiones de media</div><div style="font-size:10px;color:#64748b">por semana: ' + lista + '</div></td>';
+        PDZ_CG_OBJ_MET.forEach(function(mm) {
+            var k = mm[0], vs = H.semanas.map(function(w) { return w.v[k]; }).filter(function(x) { return x !== null && x !== undefined; });
+            if (!vs.length) { h += '<td style="' + td0 + ';color:#475569">-</td>'; return; }
+            var med = vs.reduce(function(a, b) { return a + b; }, 0) / vs.length;
+            medias[k] = med;
+            var sumV = 0, sumN = 0;
+            H.semanas.forEach(function(w) { if (w.v[k] !== null && w.v[k] !== undefined) { sumV += w.v[k]; sumN += w.n; } });
+            mediasSes[k] = sumN ? sumV / sumN : 0;
+            h += '<td style="' + td0 + '"><div style="font-size:13px;font-weight:700;color:#cbd5e1">' + pdzCgObjNum(med, 2) + '</div>' +
+                '<div style="font-size:10px;color:#64748b">' + pdzCgObjNum(Math.min.apply(null, vs), 2) + ' - ' + pdzCgObjNum(Math.max.apply(null, vs), 2) + '</div>' +
+                '<div style="font-size:10px;color:#38bdf8">por sesion ' + pdzCgObjNum(mediasSes[k], 2) + '</div></td>';
+        });
+        h += '</tr>';
+        h += '<tr style="background:#0f172a"><td style="padding:5px 8px 8px;white-space:nowrap;font-size:11px;color:#94a3b8;vertical-align:top">Proyectado frente a esa media<div style="font-size:10px;color:#64748b">la semana entera / por sesion</div></td>';
+        PDZ_CG_OBJ_MET.forEach(function(mm) {
+            var k = mm[0];
+            if (centro0[k] === undefined || !(medias[k] > 0)) { h += '<td style="' + td0 + ';color:#475569">-</td>'; return; }
+            var d = (centro0[k] - medias[k]) / medias[k] * 100;
+            var col = d > 30 ? '#ef4444' : (d < -30 ? '#f59e0b' : '#94a3b8');
+            var ds = mediasSes[k] > 0 ? (porSes0[k] - mediasSes[k]) / mediasSes[k] * 100 : null;
+            var colS = ds === null ? '#475569' : (ds > 30 ? '#ef4444' : (ds < -30 ? '#f59e0b' : '#22c55e'));
+            h += '<td style="' + td0 + '"><div style="font-size:12px;font-weight:700;color:' + col + '">' + (d >= 0 ? '+' : '') + Math.round(d) + ' %</div>' +
+                '<div style="font-size:10px;font-weight:700;color:' + colS + '">por sesion ' + (ds === null ? '-' : (ds >= 0 ? '+' : '') + Math.round(ds) + ' %') + '</div></td>';
+        });
+        h += '</tr>';
+    } else if (H && H.pid === pid && H.cargando) {
+        h += '<tr style="background:#0f172a"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#64748b">Cargando la media real de las semanas anteriores...</td></tr>';
+    } else if (H && H.pid === pid) {
+        h += '<tr style="background:#0f172a"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#64748b">No hay semanas anteriores con el GPS completo para comparar.</td></tr>';
+    }
+    if (H && H.pid === pid && H.descartadas && H.descartadas.length) {
+        h += '<tr style="background:#0f172a"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#fbbf24;line-height:1.6;border-top:1px solid #1e293b"><b>Semanas que no cuentan porque les falta GPS:</b> ' +
+            H.descartadas.map(function(x) { return corta2(x.desde) + ' al ' + corta2(x.hasta) + ' (' + x.gps + ' de ' + x.total + ' sesiones; falta ' + x.faltan.join(', ') + ')'; }).join(' &middot; ') +
+            '. <span style="color:#94a3b8">Si cargas esos dias, entran solas en la media.</span></td></tr>';
+    }
+    h += '<tr><td colspan="10" style="padding:7px 8px 0;font-size:10px;color:#64748b;line-height:1.5">En partidos: 1,00 = un partido de 90 minutos. Numero grande = centro de la horquilla; debajo, minimo - maximo y su equivalente en valor real. No incluye el partido: quien juegue 90 minutos suma 1,00 mas. La media real solo usa semanas con GPS en todas las sesiones del planificador. En rojo si lo proyectado supera en mas de un 30 % esa media. Si la semana sale en rojo y "por sesion" en verde, la diferencia viene del numero de sesiones, no de los porcentajes. Bajo cada casilla: lo que supone esa horquilla para la media del equipo; cada jugador se mide con su propio perfil.</td></tr>';
+    pie.innerHTML = h;
+}
+
+// Carga la carga real (GPS, media del equipo) de las 4 semanas anteriores con datos, solo entrenamientos.
+// Semana = sesiones entre dos partidos consecutivos. Cada sesion: media del equipo / perfil del equipo.
+async function pdzCgObjHist() {
+    var D = pdzCg.datos, filas = pdzCg._obFilas || [];
+    var pid = pdzCg.periodo ? pdzCg.periodo.id : null;
+    if (!D || !filas.length || !D.perfilEquipo || !pid) return;
+    if (pdzCg._obHist && pdzCg._obHist.pid === pid && !pdzCg._obHist.cargando) return;
+    pdzCg._obHist = { pid: pid, cargando: true };
+    pdzCgObjProy();
+    var semanas = [], descartadas = [];
+    var corta = function(f) { var p = String(f).split('-'); return parseInt(p[2], 10) + '/' + parseInt(p[1], 10); };
+    try {
+        var primer = String(filas[0].key).split('#')[0];
+        var rM = await supabaseClient.from('matches').select('match_date').eq('club_id', clubId).lt('match_date', primer).order('match_date', { ascending: false }).limit(16);
+        var ms = (rM.data || []).map(function(x) { return x.match_date; });
+        if (ms.length >= 2) {
+            var rS = await supabaseClient.from('cm_pf_gps_sessions').select('id, session_date').eq('club_id', clubId).eq('session_type', 'training').gt('session_date', ms[ms.length - 1]).lt('session_date', ms[0]).or('archived.is.null,archived.eq.false');
+            var ses = rS.data || [], porSes = {};
+            // Sesiones entrenadas segun el planificador: sirven para saber si a una semana le falta GPS
+            var plani = [];
+            try {
+                var rT = await supabaseClient.from('training_sessions').select('session_date').eq('club_id', clubId).gt('session_date', ms[ms.length - 1]).lt('session_date', ms[0]);
+                plani = (rT.data || []).map(function(t) { return t.session_date; });
+            } catch (eT) {}
+            for (var i = 0; i < ses.length; i += 20) {
+                var ids = ses.slice(i, i + 20).map(function(s) { return s.id; });
+                var rD = await supabaseClient.from('cm_pf_gps_player_data').select('session_id, total_distance_m, hsr_distance_m, sprint_distance_m, sprint_count, accel_count, decel_count, player_load, extra_metrics').in('session_id', ids).eq('segment_name', 'TOTAL').or('archived.is.null,archived.eq.false');
+                (rD.data || []).forEach(function(r) { (porSes[r.session_id] = porSes[r.session_id] || []).push(r); });
+            }
+            var valDe = function(r, k) {
+                var xm = r.extra_metrics || {};
+                if (k === 'td') return r.total_distance_m || 0;
+                if (k === 'hsr') return r.hsr_distance_m || 0;
+                if (k === 'sprint') return r.sprint_distance_m || 0;
+                if (k === 'accdec') return (r.accel_count || 0) + (r.decel_count || 0);
+                if (k === 'pl') return parseFloat(r.player_load) || 0;
+                if (k === 'hsr21') return parseFloat(xm.hid21_m) || 0;
+                if (k === 'nspr') return r.sprint_count || 0;
+                if (k === 'acc4') return parseFloat(xm.acc_40) || 0;
+                if (k === 'dec4') return parseFloat(xm.dec_40) || 0;
+                return 0;
+            };
+            for (var w = 0; w < ms.length - 1 && semanas.length < 4; w++) {
+                var hasta = ms[w], desde = ms[w + 1];
+                var sw = ses.filter(function(s) { return s.session_date > desde && s.session_date < hasta && porSes[s.id]; });
+                var conGps = {}; sw.forEach(function(s) { conGps[s.session_date] = 1; });
+                var entrenadas = {}; plani.forEach(function(f) { if (f > desde && f < hasta) entrenadas[f] = 1; });
+                var faltan = Object.keys(entrenadas).filter(function(f) { return !conGps[f]; }).sort();
+                if (faltan.length) {
+                    descartadas.push({ desde: desde, hasta: hasta, gps: Object.keys(entrenadas).length - faltan.length, total: Object.keys(entrenadas).length, faltan: faltan.map(corta) });
+                    continue;
+                }
+                if (!sw.length) continue;
+                var v = {};
+                PDZ_CG_OBJ_MET.forEach(function(mm) {
+                    var k = mm[0], ref = D.perfilEquipo[k], tot = 0, hay = false;
+                    if (!(ref > 0)) { v[k] = null; return; }
+                    sw.forEach(function(s) {
+                        var filasS = porSes[s.id].filter(function(r) { return (r.total_distance_m || 0) > 0; });
+                        var xs = filasS.map(function(r) { return valDe(r, k); });
+                        if (!PDZ_CG_OBJ_CEROS[k]) xs = xs.filter(function(x) { return x > 0; });
+                        if (!xs.length) return;
+                        tot += xs.reduce(function(a, b) { return a + b; }, 0) / xs.length; hay = true;
+                    });
+                    v[k] = hay ? tot / ref : null;
+                });
+                semanas.push({ desde: corta(desde), hasta: corta(hasta), n: Object.keys(conGps).length, v: v });
+            }
+        }
+    } catch (e) { console.warn('Media de semanas anteriores no disponible:', e); }
+    pdzCg._obHist = { pid: pid, semanas: semanas, descartadas: descartadas };
+    pdzCgObjProy();
 }
 
 // Lee la tabla del editor: { key: { td:[min,max], ... } }. Devuelve null si hay un minimo mayor que su maximo.
