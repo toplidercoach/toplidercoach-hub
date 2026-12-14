@@ -1,4 +1,4 @@
-// ========== PDZ-PLAN-DIA.JS (v5) - Planificar la carga de un dia desde Periodizacion ==========
+// ========== PDZ-PLAN-DIA.JS (v6) - Planificar la carga de un dia desde Periodizacion ==========
 // Se abre al pulsar una celda de la fila "Planificado" del panel de carga del microciclo
 // (pdz-carga.js). Muestra la sesion de ese dia con lo que aporta cada ejercicio (ritmo GPS
 // medido x minutos), el objetivo del dia por parametro (bandas MD x perfil de partido) y
@@ -6,9 +6,10 @@
 // cambiar minutos o quitar ejercicios. Escribe directamente en training_sessions (solo la
 // columna de la parte afectada), releyendo antes la sesion para no pisar cambios.
 // v5: los 8 datos de carga (antes 4), su equivalente en partidos y como queda la SEMANA con esta sesion.
+// v6: en la primera sesion tras el partido cada ejercicio dice quien lo hace (todos / jugaron / compensan) y hay un total por grupo.
 // Cargar DESPUES de pdz-carga.js.
 
-var pdzPD = { fecha: null, sesiones: [], idx: 0, ritmo: {}, banco: [], filtro: '', sucio: false, ocupado: false, quiero: null, evitar: null, verAltos: false, sesFiltro: '', sesGps: [], orden: null };
+var pdzPD = { fecha: null, sesiones: [], idx: 0, ritmo: {}, banco: [], filtro: '', sucio: false, ocupado: false, quiero: null, evitar: null, verAltos: false, sesFiltro: '', sesGps: [], orden: null, grupoVer: 'J' };
 
 var PDZPD_SEC = [
     { col: 'pre_field_work',  lbl: 'Trabajo previo' },
@@ -52,14 +53,29 @@ function pdzPDLista(v) {
 function pdzPDAviso(msg, tipo) { if (typeof showToast === 'function') showToast(msg, tipo || 'success'); else if (tipo === 'error') alert(msg); }
 
 // Objetivo del dia [min, max] para una metrica: banda MD del dia x perfil de partido del equipo
-function pdzPDObjetivo(fecha, k) {
+// Es la primera sesion tras el partido? (ese dia hay dos grupos: los que jugaron y los que compensan)
+function pdzPDEsPost(fecha) {
+    var D = (typeof pdzCg !== 'undefined') ? pdzCg.datos : null;
+    return !!(D && typeof pdzCgDiaPost === 'function' && pdzCgDiaPost(D) === fecha);
+}
+// Banda [min,max] en % del grupo que compensa ese dia: la propia de la semana o la del club
+function pdzPDBandaComp(fecha, k) {
+    var D = (typeof pdzCg !== 'undefined') ? pdzCg.datos : null;
+    if (!D) return null;
+    var ov = D.bandasDia || {}, kc = fecha + '#C';
+    if (ov[kc] && ov[kc][k]) return ov[kc][k];
+    return (D.bandas && D.bandas['MD+1C'] && D.bandas['MD+1C'][k]) ? D.bandas['MD+1C'][k] : null;
+}
+function pdzPDObjetivo(fecha, k, grupo) {
     var D = (typeof pdzCg !== 'undefined') ? pdzCg.datos : null;
     if (!D || !D.bandas || !D.perfilEquipo || !D.mdLabel) return null;
     var ref = pdzPDNum(D.perfilEquipo[k]);
     if (!(ref > 0)) return null;
     var banda = null;
     var ov = D.bandasDia || {};
-    if (ov[fecha] && ov[fecha][k]) banda = ov[fecha][k];          // objetivo propio de esta semana
+    if (grupo === 'C' && pdzPDEsPost(fecha)) { banda = pdzPDBandaComp(fecha, k); }
+    else if (ov[fecha] && ov[fecha][k]) banda = ov[fecha][k];          // objetivo propio de esta semana
+    else if (pdzPDEsPost(fecha) && typeof pdzCgClavePost === 'function') { var bp = D.bandas[pdzCgClavePost(D, fecha)]; banda = (bp && bp[k]) ? bp[k] : null; }
     else {
         var lab = D.mdLabel[fecha] || '';
         if (!lab || lab === 'MD' || lab.indexOf('MD+') === 0) return null;
@@ -74,7 +90,7 @@ function pdzPDObjetivo(fecha, k) {
 // Suma lo planificado en las sesiones de todos los dias (este dia, con lo que hay ahora en pantalla) y el
 // objetivo de la semana (suma de las horquillas de los dias con sesion; el dia post-partido, la de recuperacion).
 // Devuelve { plan, lo, hi, dias, conPlan } o null.
-function pdzPDSemana(k, totHoy) {
+function pdzPDSemana(k, totHoy, grupo) {
     var D = (typeof pdzCg !== 'undefined') ? pdzCg.datos : null;
     if (!D || !D.plan || !D.dias || !D.perfilEquipo) return null;
     var ref = pdzPDNum(D.perfilEquipo[k]);
@@ -88,10 +104,12 @@ function pdzPDSemana(k, totHoy) {
         var p = D.plan[f];
         if (!p && f !== pdzPD.fecha) return;            // solo dias con sesion creada
         dias++;
-        var v = (f === pdzPD.fecha) ? totHoy : pdzPDNum(p[k]);
+        var esPostF = (typeof pdzCgDiaPost === 'function' && pdzCgDiaPost(D) === f);
+        var v = (f === pdzPD.fecha) ? totHoy : ((grupo === 'C' && esPostF && p.comp) ? pdzPDNum(p.comp[k]) : pdzPDNum(p[k]));
         if (v > 0) conPlan++;
         plan += v;
-        var b = (ov[f] && ov[f][k]) ? ov[f][k] : null;
+        var b = (grupo === 'C' && esPostF) ? pdzPDBandaComp(f, k) : ((ov[f] && ov[f][k]) ? ov[f][k] : null);
+        if (!b && esPostF && grupo !== 'C' && typeof pdzCgClavePost === 'function') { var bpS = club[pdzCgClavePost(D, f)]; b = (bpS && bpS[k]) ? bpS[k] : null; }
         if (!b) {
             var clave = (lab === 'MD+1' || lab === 'MD+2') ? 'MD+1' : lab;
             b = (clave && club[clave] && club[clave][k]) ? club[clave][k] : null;
@@ -189,15 +207,20 @@ async function pdzPDCargar() {
 
 // ---------- Calculo de la sesion activa ----------
 function pdzPDCalc(ses) {
-    var out = { tot: {}, nSin: 0, minSin: 0, minTotal: 0, secciones: [] };
-    PDZPD_MET.forEach(function (m) { out.tot[m.k] = 0; });
+    // tot = grupo que jugo (ejercicios de "todos" + los suyos); totC = grupo que compensa (los de "todos" + los suyos)
+    var out = { tot: {}, totC: {}, nSin: 0, minSin: 0, minTotal: 0, minJ: 0, minC: 0, hayGrupos: false, secciones: [] };
+    PDZPD_MET.forEach(function (m) { out.tot[m.k] = 0; out.totC[m.k] = 0; });
     PDZPD_SEC.forEach(function (sec) {
         var items = pdzPDLista(ses ? ses[sec.col] : null).map(function (ej, i) {
             var min = pdzPDNum(ej && ej.duracion);
             var x = (ej && ej.id !== null && ej.id !== undefined) ? pdzPD.ritmo[String(ej.id)] : null;
-            var it = { i: i, id: ej ? ej.id : null, titulo: (ej && ej.titulo) || 'Ejercicio', min: min, datos: !!x, v: {} };
+            var g = (ej && (ej.grupo === 'jugo' || ej.grupo === 'comp')) ? ej.grupo : 'todos';
+            if (g !== 'todos') out.hayGrupos = true;
+            var it = { i: i, id: ej ? ej.id : null, titulo: (ej && ej.titulo) || 'Ejercicio', min: min, datos: !!x, v: {}, grupo: g };
             out.minTotal += min;
-            if (x) PDZPD_MET.forEach(function (m) { it.v[m.k] = m.ritmo(x) * min; out.tot[m.k] += it.v[m.k]; });
+            if (g !== 'comp') out.minJ += min;
+            if (g !== 'jugo') out.minC += min;
+            if (x) PDZPD_MET.forEach(function (m) { it.v[m.k] = m.ritmo(x) * min; if (g !== 'comp') out.tot[m.k] += it.v[m.k]; if (g !== 'jugo') out.totC[m.k] += it.v[m.k]; });
             else { out.nSin++; out.minSin += min; }
             return it;
         });
@@ -247,17 +270,30 @@ function pdzPDRender() {
     cab += '<div style="color:#94a3b8;font-size:12px;margin-top:3px">' + (selSes || pdzPDEsc(ses.name || 'Sesion')) + '</div></div>' + cierre + '</div>';
 
     var c = pdzPDCalc(ses);
+    var esPost = pdzPDEsPost(f);
+    var gVer = (esPost && pdzPD.grupoVer === 'C') ? 'C' : 'J';
+    var totVer = gVer === 'C' ? c.totC : c.tot;
     // Total del dia sumando todas sus sesiones (para la semana); lo normal es que haya una
     var totDia = {};
     PDZPD_MET.forEach(function (m) { totDia[m.k] = 0; });
-    pdzPD.sesiones.forEach(function (sx, ix) { var cx = (ix === pdzPD.idx) ? c : pdzPDCalc(sx); PDZPD_MET.forEach(function (m) { totDia[m.k] += cx.tot[m.k]; }); });
+    pdzPD.sesiones.forEach(function (sx, ix) { var cx = (ix === pdzPD.idx) ? c : pdzPDCalc(sx); PDZPD_MET.forEach(function (m) { totDia[m.k] += (gVer === 'C' ? cx.totC[m.k] : cx.tot[m.k]); }); });
     var Dcg = (typeof pdzCg !== 'undefined') ? pdzCg.datos : null;
     var infoSem = null;
 
     // Tarjetas de objetivo por parametro
-    var kpis = '<div class="pdzpd-kpis">';
+    var kpis = '';
+    if (esPost) {
+        var minRecP = (Dcg && Dcg.minRec) || 45, Gp = (typeof pdzCgGrupos === 'function' && Dcg) ? pdzCgGrupos(Dcg) : null;
+        var pest = function (g, txt, n, min, col) {
+            var on = gVer === g;
+            return '<button onclick="pdzPDVerGrupo(\'' + g + '\')" style="padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid ' + col + ';background:' + (on ? col : 'transparent') + ';color:' + (on ? '#0f172a' : col) + '">' + txt + (n !== null ? ' (' + n + ')' : '') + ' &middot; ' + pdzPDFmt(min, 0) + ' min</button>';
+        };
+        kpis += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><span style="font-size:11px;color:#94a3b8">Primera sesion tras el partido. Ver la carga de:</span>' +
+            pest('J', 'Jugaron ' + minRecP + '\' o mas', Gp ? Gp.jugo : null, c.minJ, '#38bdf8') + pest('C', 'Compensan', Gp ? Gp.comp : null, c.minC, '#fbbf24') + '</div>';
+    }
+    kpis += '<div class="pdzpd-kpis">';
     PDZPD_MET.forEach(function (m) {
-        var v = c.tot[m.k], obj = pdzPDObjetivo(f, m.k);
+        var v = totVer[m.k], obj = pdzPDObjetivo(f, m.k, gVer);
         var color = '#e2e8f0', nota = 'sin objetivo para este dia', pct = 0;
         if (obj) {
             pct = Math.min(100, v / obj[1] * 100);
@@ -268,7 +304,7 @@ function pdzPDRender() {
         }
         var refK = (Dcg && Dcg.perfilEquipo) ? pdzPDNum(Dcg.perfilEquipo[m.k]) : 0;
         var enPart = refK > 0 ? ' <span style="font-size:11px;font-weight:400;color:#94a3b8">= ' + pdzPDDec2(v / refK) + ' part.</span>' : '';
-        var sem = pdzPDSemana(m.k, totDia[m.k]), semHtml = '';
+        var sem = pdzPDSemana(m.k, totDia[m.k], gVer), semHtml = '';
         if (sem) {
             if (!infoSem) infoSem = sem;
             var colS = '#94a3b8', notaS = '';
@@ -292,23 +328,31 @@ function pdzPDRender() {
     var aviso = c.nSin ? '<div style="font-size:11px;color:#fcd34d;background:#422006;border-radius:6px;padding:6px 10px;margin-top:10px">' + c.nSin + (c.nSin === 1 ? ' ejercicio' : ' ejercicios') + ' de la sesion sin datos GPS (' + pdzPDFmt(c.minSin, 0) + ' min): no cuentan en la suma, asi que el planificado real sera mayor.</div>' : '';
 
     // Ejercicios de la sesion
-    var tabla = '<table class="pdzpd-t"><thead><tr><th>Ejercicio</th><th>Min</th>' + PDZPD_MET.map(function (m) { return '<th>' + pdzPDEsc(m.lbl) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>';
+    var tabla = '<table class="pdzpd-t"><thead><tr><th>Ejercicio</th>' + (esPost ? '<th>Quien lo hace</th>' : '') + '<th>Min</th>' + PDZPD_MET.map(function (m) { return '<th>' + pdzPDEsc(m.lbl) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>';
+    var nColT = PDZPD_MET.length + 3 + (esPost ? 1 : 0);
     var hayEj = false;
     c.secciones.forEach(function (sec) {
         if (!sec.items.length) return;
         hayEj = true;
-        tabla += '<tr><td colspan="' + (PDZPD_MET.length + 3) + '" style="color:#38bdf8;font-size:10px;font-weight:700;text-transform:uppercase;padding-top:9px">' + sec.lbl + '</td></tr>';
+        tabla += '<tr><td colspan="' + nColT + '" style="color:#38bdf8;font-size:10px;font-weight:700;text-transform:uppercase;padding-top:9px">' + sec.lbl + '</td></tr>';
         sec.items.forEach(function (it) {
-            var cel = function (k, dec) { return '<td style="color:' + (it.datos ? '#e2e8f0' : '#475569') + '">' + (it.datos ? pdzPDFmt(it.v[k], dec) : '-') + '</td>'; };
-            tabla += '<tr><td style="color:' + (it.datos ? '#e2e8f0' : '#94a3b8') + '">' + pdzPDEsc(it.titulo) + (it.datos ? '' : ' <span style="color:#64748b;font-size:10px">(sin datos GPS)</span>') + '</td>' +
+            var fuera = esPost && ((gVer === 'J' && it.grupo === 'comp') || (gVer === 'C' && it.grupo === 'jugo'));   // no lo hace el grupo que se esta viendo
+            var cel = function (k, dec) { return '<td style="color:' + (fuera ? '#475569' : (it.datos ? '#e2e8f0' : '#475569')) + (fuera ? ';text-decoration:line-through' : '') + '">' + (it.datos ? pdzPDFmt(it.v[k], dec) : '-') + '</td>'; };
+            var selG = esPost ? '<td><select class="pdzpd-inp" style="font-size:11px;color:' + (it.grupo === 'comp' ? '#fbbf24' : (it.grupo === 'jugo' ? '#38bdf8' : '#e2e8f0')) + '" onchange="pdzPDCambiarGrupo(\'' + sec.col + '\',' + it.i + ',this.value)">' +
+                '<option value="todos"' + (it.grupo === 'todos' ? ' selected' : '') + '>Todos</option><option value="jugo"' + (it.grupo === 'jugo' ? ' selected' : '') + '>Solo los que jugaron</option><option value="comp"' + (it.grupo === 'comp' ? ' selected' : '') + '>Solo los que compensan</option></select></td>' : '';
+            tabla += '<tr><td style="color:' + (it.datos ? '#e2e8f0' : '#94a3b8') + '">' + pdzPDEsc(it.titulo) + (it.datos ? '' : ' <span style="color:#64748b;font-size:10px">(sin datos GPS)</span>') + '</td>' + selG +
                 '<td><input type="number" min="1" max="180" class="pdzpd-inp" style="width:58px;text-align:right" value="' + it.min + '" onchange="pdzPDCambiarMin(\'' + sec.col + '\',' + it.i + ',this.value)"></td>' +
                 PDZPD_MET.map(function (m) { return cel(m.k, m.dec); }).join('') +
                 '<td><button class="pdzpd-x" onclick="pdzPDQuitar(\'' + sec.col + '\',' + it.i + ')">Quitar</button></td></tr>';
         });
     });
-    if (!hayEj) tabla += '<tr><td colspan="' + (PDZPD_MET.length + 3) + '" style="color:#64748b;text-align:center;padding:14px">La sesion todavia no tiene ejercicios.</td></tr>';
-    tabla += '<tr><td style="font-weight:700;color:#4ade80;border-top:1px solid #334155">TOTAL PLANIFICADO</td><td style="font-weight:700;border-top:1px solid #334155">' + pdzPDFmt(c.minTotal, 0) + '</td>' +
-        PDZPD_MET.map(function (m) { return '<td style="font-weight:700;color:#4ade80;border-top:1px solid #334155">' + pdzPDFmt(c.tot[m.k], m.dec) + '</td>'; }).join('') + '<td style="border-top:1px solid #334155"></td></tr>';
+    if (!hayEj) tabla += '<tr><td colspan="' + nColT + '" style="color:#64748b;text-align:center;padding:14px">La sesion todavia no tiene ejercicios.</td></tr>';
+    var filaTot = function (txt, min, tot, col) {
+        return '<tr><td style="font-weight:700;color:' + col + ';border-top:1px solid #334155">' + txt + '</td>' + (esPost ? '<td style="border-top:1px solid #334155"></td>' : '') + '<td style="font-weight:700;border-top:1px solid #334155">' + pdzPDFmt(min, 0) + '</td>' +
+            PDZPD_MET.map(function (m) { return '<td style="font-weight:700;color:' + col + ';border-top:1px solid #334155">' + pdzPDFmt(tot[m.k], m.dec) + '</td>'; }).join('') + '<td style="border-top:1px solid #334155"></td></tr>';
+    };
+    if (esPost) tabla += filaTot('TOTAL LOS QUE JUGARON', c.minJ, c.tot, '#38bdf8') + filaTot('TOTAL LOS QUE COMPENSAN', c.minC, c.totC, '#fbbf24');
+    else tabla += filaTot('TOTAL PLANIFICADO', c.minTotal, c.tot, '#4ade80');
     tabla += '</tbody></table>';
 
     // Banco con datos GPS: buscador por carga ("que aporte X sin aportar Y")
@@ -318,11 +362,11 @@ function pdzPDRender() {
     // Sugerencia: subir lo que mas lejos esta de su minimo y evitar lo que ya llega al maximo
     var sugQ = null, sugE = null, peor = 1;
     PDZPD_MET.forEach(function (m) {
-        var o = pdzPDObjetivo(f, m.k);
+        var o = pdzPDObjetivo(f, m.k, gVer);
         if (!o || !(o[0] > 0)) return;
-        var ratio = c.tot[m.k] / o[0];
+        var ratio = totVer[m.k] / o[0];
         if (ratio < peor) { peor = ratio; sugQ = m.k; }
-        if (!sugE && Math.round(c.tot[m.k]) >= Math.round(o[1] * 0.9)) sugE = m.k;
+        if (!sugE && Math.round(totVer[m.k]) >= Math.round(o[1] * 0.9)) sugE = m.k;
     });
     var quiero = pdzPD.quiero === null ? (sugQ || 'td') : pdzPD.quiero;   // '' = nada en concreto
     var evitar = pdzPD.evitar === null ? (sugE && sugE !== quiero ? sugE : '') : pdzPD.evitar;
@@ -347,7 +391,7 @@ function pdzPDRender() {
     // "Aporta demasiado" de lo que se quiere evitar: 10 min dan mas del 15% del maximo del dia (sin objetivo: 1,5 x la mediana)
     var umbral = null;
     if (evitar) {
-        var oEv = pdzPDObjetivo(f, evitar);
+        var oEv = pdzPDObjetivo(f, evitar, gVer);
         if (oEv && oEv[1] > 0) umbral = oEv[1] * 0.15;
         else {
             var vals = filasB.map(function (r) { return r.v[evitar]; }).sort(function (a, b) { return a - b; });
@@ -419,10 +463,21 @@ function pdzPDRender() {
     ov.innerHTML = css + '<div class="pdzpd-modal">' + cab + kpis + aviso +
         '<div class="pdzpd-h">Ejercicios de la sesion</div><div style="overflow-x:auto">' + tabla + '</div>' +
         (typeof gpsBuscadorAbrirPlanDia === 'function' ? '<div class="pdzpd-h">Buscar ejercicios por cantidad</div><button class="pdzpd-btn" style="padding:9px 16px;font-size:13px" onclick="gpsBuscadorAbrirPlanDia()">Abrir el buscador por carga</button>' : '') + '<div class="pdzpd-h">Buscar en el banco por carga</div><div style="overflow-x:auto">' + banco + '</div>' +
-        '<div style="font-size:10px;color:#64748b;margin-top:12px;line-height:1.5">Media por jugador: ritmo GPS medido del ejercicio x minutos. Los cambios se guardan al momento en la sesion (la misma que ves en el Planificador). No tengas esa sesion abierta a la vez en el Planificador: si la guardas alli despues, pisaria lo anadido aqui.</div>' +
+        '<div style="font-size:10px;color:#64748b;margin-top:12px;line-height:1.5">Media por jugador: ritmo GPS medido del ejercicio x minutos. En la primera sesion tras el partido, "Quien lo hace" decide en que total cuenta cada ejercicio; lo que anadas viendo a los que compensan entra solo para ellos. Los cambios se guardan al momento en la sesion (la misma que ves en el Planificador). No tengas esa sesion abierta a la vez en el Planificador: si la guardas alli despues, pisaria lo anadido aqui.</div>' +
     '</div>';
 }
 
+function pdzPDVerGrupo(g) { pdzPD.grupoVer = (g === 'C') ? 'C' : 'J'; pdzPD.quiero = null; pdzPD.evitar = null; pdzPDRender(); }
+async function pdzPDCambiarGrupo(col, i, valor) {
+    var g = (valor === 'jugo' || valor === 'comp') ? valor : 'todos';
+    await pdzPDEscribir(col, function (arr) {
+        if (!pdzPDMismo(arr, col, i)) return null;
+        var nuevo = Object.assign({}, arr[i]);
+        if (g === 'todos') delete nuevo.grupo; else nuevo.grupo = g;
+        arr[i] = nuevo;
+        return arr;
+    });
+}
 function pdzPDCambiarSesion(i) { pdzPD.idx = parseInt(i, 10) || 0; pdzPDRender(); }
 function pdzPDFiltrar(v) { pdzPD.filtro = v || ''; pdzPDRender(); }
 function pdzPDSetBusca(campo, valor) { pdzPD[campo] = valor; pdzPD.orden = null; if (campo === 'quiero' && pdzPD.evitar === valor) pdzPD.evitar = ''; pdzPDRender(); }
@@ -502,6 +557,7 @@ async function pdzPDAnadir(id) {
         tema: e.tema || e.category || '',
         material: e.materials || ''
     };
+    if (pdzPDEsPost(pdzPD.fecha) && pdzPD.grupoVer === 'C') nuevoEj.grupo = 'comp';   // se anade viendo al grupo que compensa
     var ok = await pdzPDEscribir(col, function (arr) { arr.push(nuevoEj); return arr; });
     if (ok) pdzPDAviso('Ejercicio anadido a la sesion');
 }
@@ -528,4 +584,4 @@ async function pdzPDQuitar(col, i) {
     });
 }
 
-console.log('[PlanDia] pdz-plan-dia.js v5 cargado');
+console.log('[PlanDia] pdz-plan-dia.js v6 cargado');

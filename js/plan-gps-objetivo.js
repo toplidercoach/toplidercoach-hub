@@ -1,4 +1,4 @@
-// ========== PLAN-GPS-OBJETIVO.JS (v5) - Carga estimada de la sesion con datos GPS ==========
+// ========== PLAN-GPS-OBJETIVO.JS (v6) - Carga estimada de la sesion con datos GPS ==========
 // En el editor de sesion (Planificador > Mi Sesion) pinta un panel con la carga fisica
 // estimada: ritmo GPS de cada ejercicio del banco (vista cm_pf_ej_gps_resumen) x minutos.
 // v2: el objetivo del dia se carga SOLO desde Periodizacion (bandas MD del club o los
@@ -6,12 +6,13 @@
 //     sesion. Se puede seguir poniendo un objetivo manual, que manda sobre el automatico.
 // v3: buscador de ejercicios por carga ("que aporte X sin aportar Y") con boton para anadirlos a la sesion.
 // v5: los 8 datos de carga (antes 5), su equivalente en partidos y como queda la SEMANA con esta sesion.
+// v6: en la primera sesion tras el partido cada tarea dice quien la hace (todos / jugaron / compensan) y hay un total por grupo.
 // Tambien anade una etiqueta con el ritmo GPS en las tarjetas de "Mis ejercicios".
 // No modifica planificador.js. Cargar DESPUES de planificador.js.
 
 var planGps = { mapa: null, mapaClub: null, cargando: false, ultimaCarga: 0, obj: {}, abierto: true, detalle: false,
                 auto: null, autoClave: null, autoCargando: null,
-                buscaAbierto: false, quiero: null, evitar: null, verAltos: false, banco: null, bancoCargando: false };
+                buscaAbierto: false, quiero: null, evitar: null, verAltos: false, banco: null, bancoCargando: false, grupoVer: 'J' };
 
 // kObj = clave del parametro en las bandas de Periodizacion (null = sin objetivo automatico)
 var PLANGPS_MET = [
@@ -76,11 +77,12 @@ async function planGpsCargarMapa(forzar) {
 // ---------- Objetivo automatico del dia (mismo criterio que Periodizacion > Carga por jugador y dia) ----------
 // Devuelve { lab, rangos: { td:[min,max], hsr:[..], ... los 8 datos }, refs, semana, propio, post } o { lab:'', rangos:null, motivo }
 async function planGpsCalcularObjetivo(fecha) {
-    var out = { lab: '', rangos: null, refs: null, semana: null, propio: false, post: false, motivo: '' };
+    var out = { lab: '', rangos: null, rangosC: null, refs: null, semana: null, propio: false, post: false, primera: false, minRec: 45, motivo: '' };
 
     // 1) Bandas del club
-    var rc = await supabaseClient.from('cm_pf_gps_config').select('md_bands').eq('club_id', clubId).maybeSingle();
+    var rc = await supabaseClient.from('cm_pf_gps_config').select('md_bands, md_min_recuperacion').eq('club_id', clubId).maybeSingle();
     var bandas = rc && rc.data ? rc.data.md_bands : null;
+    if (rc && rc.data && rc.data.md_min_recuperacion) out.minRec = rc.data.md_min_recuperacion;
     if (!bandas) { out.motivo = 'no hay bandas de carga configuradas'; return out; }
 
     // 2) Etiqueta MD del dia: partido anterior (o del mismo dia) y siguiente
@@ -98,9 +100,16 @@ async function planGpsCalcularObjetivo(fecha) {
     else if (dPrev !== null && dPrev <= 3) lab = 'MD+' + dPrev;
     out.lab = lab;
     if (lab === 'MD') { out.motivo = 'es dia de partido'; return out; }
+    // Primera sesion tras el partido (a 4 dias como mucho y sin otra sesion antes): ese dia hay dos grupos
+    try {
+        if (dPrev !== null && dPrev >= 1 && dPrev <= 4) {
+            var rAntes = await supabaseClient.from('training_sessions').select('id').eq('club_id', clubId).gt('session_date', ra.data[0].match_date).lt('session_date', fecha).limit(1);
+            out.primera = !(rAntes.data && rAntes.data.length);
+        }
+    } catch (ePri) { /* sin ese dato no se separan grupos */ }
 
     // 3) Objetivos propios de la semana (microciclo que contiene la fecha), si los hay
-    var banda = null;
+    var banda = null, bandaC = null;
     try {
         var rp = await supabaseClient.from('training_periods').select('date_start, date_end, md_bands')
             .eq('club_id', clubId).lte('date_start', fecha).gte('date_end', fecha).not('md_bands', 'is', null);
@@ -109,6 +118,7 @@ async function planGpsCalcularObjetivo(fecha) {
                 return (new Date(a.date_end) - new Date(a.date_start)) - (new Date(b.date_end) - new Date(b.date_start));
             })[0];
             if (per.md_bands && per.md_bands[fecha]) { banda = per.md_bands[fecha]; out.propio = true; }
+            if (per.md_bands && per.md_bands[fecha + '#C']) bandaC = per.md_bands[fecha + '#C'];
         }
     } catch (ePer) { /* sin objetivos propios se usan los del club */ }
 
@@ -119,6 +129,7 @@ async function planGpsCalcularObjetivo(fecha) {
         banda = out.post ? bandas['MD+1'] : bandas[lab];
     }
     if (!banda) { out.motivo = 'no hay banda definida para ' + lab; return out; }
+    if (out.primera && !bandaC) bandaC = bandas['MD+1C'] || null;
 
     // 5) Perfil de partido del equipo: media de los jugadores de la plantilla con perfil (igual que Periodizacion)
     var idTemporada = (typeof seasonId !== 'undefined' && seasonId) ? seasonId : null;
@@ -150,14 +161,16 @@ async function planGpsCalcularObjetivo(fecha) {
         };
         Object.keys(acc).forEach(function (k) { if (fila[k] > 0) acc[k].push(fila[k]); });
     });
-    var rangos = {}, refs = {}, alguno = false;
+    var rangos = {}, rangosC = {}, refs = {}, alguno = false;
     Object.keys(acc).forEach(function (k) {
         var ref = acc[k].length ? acc[k].reduce(function (a, b) { return a + b; }, 0) / acc[k].length : 0;
         if (ref > 0) refs[k] = ref;
+        if (ref > 0 && bandaC && bandaC[k]) rangosC[k] = [bandaC[k][0] / 100 * ref, bandaC[k][1] / 100 * ref];
         if (ref > 0 && banda[k]) { rangos[k] = [banda[k][0] / 100 * ref, banda[k][1] / 100 * ref]; alguno = true; }
     });
     if (!alguno) { out.motivo = 'todavia no hay perfil de partido del equipo'; return out; }
     out.rangos = rangos;
+    out.rangosC = (out.primera && Object.keys(rangosC).length) ? rangosC : null;
     out.refs = refs;
     try { out.semana = await planGpsCargarSemana(fecha, bandas); } catch (eSem) { console.warn('[PlanGps] semana:', eSem); }
     return out;
@@ -180,7 +193,7 @@ async function planGpsCargarSemana(fecha, bandasClub) {
     var porDia = {};
     (rs.data || []).forEach(function (t) {
         if (!porDia[t.session_date]) porDia[t.session_date] = [];
-        PLANGPS_COLS_BD.forEach(function (col) { planGpsLista(t[col]).forEach(function (ej) { if (ej) porDia[t.session_date].push({ id: ej.id, min: parseFloat(ej.duracion) || 0 }); }); });
+        PLANGPS_COLS_BD.forEach(function (col) { planGpsLista(t[col]).forEach(function (ej) { if (ej) porDia[t.session_date].push({ id: ej.id, min: parseFloat(ej.duracion) || 0, grupo: ej.grupo || '' }); }); });
     });
     if (!porDia[fecha]) porDia[fecha] = [];   // el dia de la sesion abierta cuenta aunque aun no este guardada
     var ov = per.md_bands || {}, dias = [];
@@ -198,19 +211,20 @@ async function planGpsCargarSemana(fecha, bandasClub) {
         else if (dPrev !== null && dPrev <= 3) lab = 'MD+' + dPrev;
         var banda = ov[f] || null;
         if (!banda && lab) banda = (lab === 'MD+1' || lab === 'MD+2') ? bandasClub['MD+1'] : bandasClub[lab];
-        dias.push({ fecha: f, banda: banda || null, ejs: porDia[f] });
+        dias.push({ fecha: f, banda: banda || null, bandaC: ov[f + '#C'] || bandasClub['MD+1C'] || null, ejs: porDia[f] });
     });
     return { dias: dias };
 }
 // Semana en partidos para un dato: lo planificado (los otros dias, lo guardado; este dia, lo que hay en el editor)
 // y la suma de las horquillas de los dias. Devuelve { plan, lo, hi, dias, conPlan } o null.
-function planGpsSemana(m, estHoy, auto, mapa, fecha) {
+function planGpsSemana(m, estHoy, auto, mapa, fecha, grupo) {
     if (!auto || !auto.semana || !auto.refs || !m.kObj || !(auto.refs[m.kObj] > 0) || !mapa) return null;
     var ref = auto.refs[m.kObj], plan = 0, lo = 0, hi = 0, conPlan = 0, hayObj = false;
     auto.semana.dias.forEach(function (d) {
         var v = 0, medido = false;
         if (d.fecha === fecha) { v = estHoy; medido = estHoy > 0; }
         else d.ejs.forEach(function (ej) {
+            if (ej.grupo === 'comp') return;   // en otros dias cuenta el grupo que jugo
             var r = (ej.id !== null && ej.id !== undefined) ? mapa[String(ej.id)] : null;
             if (!r) return;
             medido = true;
@@ -219,7 +233,8 @@ function planGpsSemana(m, estHoy, auto, mapa, fecha) {
         });
         if (medido) conPlan++;
         plan += v;
-        if (d.banda && d.banda[m.kObj]) { lo += parseFloat(d.banda[m.kObj][0]) || 0; hi += parseFloat(d.banda[m.kObj][1]) || 0; hayObj = true; }
+        var bd = (grupo === 'C' && d.fecha === fecha && d.bandaC) ? d.bandaC : d.banda;
+        if (bd && bd[m.kObj]) { lo += parseFloat(bd[m.kObj][0]) || 0; hi += parseFloat(bd[m.kObj][1]) || 0; hayObj = true; }
     });
     return { plan: plan / ref, lo: hayObj ? lo / 100 : null, hi: hayObj ? hi / 100 : null, dias: auto.semana.dias.length, conPlan: conPlan };
 }
@@ -245,19 +260,25 @@ function planGpsPedirObjetivo() {
 
 // ---------- Calculo ----------
 function planGpsCalcular(ses, mapa) {
-    var out = { tot: {}, items: [], minCon: 0, minSin: 0, nSin: 0, nCon: 0 };
-    PLANGPS_MET.forEach(function (m) { out.tot[m.k] = 0; });
+    // tot = grupo que jugo (tareas de todos + las suyas); totC = grupo que compensa (las de todos + las suyas)
+    var out = { tot: {}, totC: {}, items: [], minCon: 0, minSin: 0, nSin: 0, nCon: 0, minJ: 0, minC: 0, hayGrupos: false };
+    PLANGPS_MET.forEach(function (m) { out.tot[m.k] = 0; out.totC[m.k] = 0; });
     PLANGPS_SECCIONES.forEach(function (sec) {
         (ses && ses[sec] ? ses[sec] : []).forEach(function (ej) {
             var min = parseFloat(ej.duracion) || 0;
             var r = (ej.id !== null && ej.id !== undefined && mapa) ? mapa[String(ej.id)] : null;
-            var it = { titulo: ej.titulo || 'Ejercicio', min: min, datos: !!r, n: r ? r.n_sesiones : 0, v: {} };
+            var g = (ej.grupo === 'jugo' || ej.grupo === 'comp') ? ej.grupo : 'todos';
+            if (g !== 'todos') out.hayGrupos = true;
+            if (g !== 'comp') out.minJ += min;
+            if (g !== 'jugo') out.minC += min;
+            var it = { titulo: ej.titulo || 'Ejercicio', min: min, datos: !!r, n: r ? r.n_sesiones : 0, v: {}, grupo: g };
             if (r) {
                 PLANGPS_MET.forEach(function (m) {
                     var ritmo = m.ritmo(r);
                     var val = isNaN(ritmo) ? null : ritmo * min;
                     it.v[m.k] = val;
-                    if (val !== null) out.tot[m.k] += val;
+                    if (val !== null && g !== 'comp') out.tot[m.k] += val;
+                    if (val !== null && g !== 'jugo') out.totC[m.k] += val;
                 });
                 out.minCon += min; out.nCon++;
             } else {
@@ -295,14 +316,27 @@ function planGpsHtml(ses, mapa, obj, abierto, detalle, auto) {
         origen = 'Pon la fecha de la sesi&oacute;n para cargar el objetivo del d&iacute;a desde Periodizaci&oacute;n.';
     }
     cuerpo += '<div style="font-size:11px;color:#0f766e;background:#ccfbf1;border-radius:6px;padding:5px 8px;margin-bottom:10px;line-height:1.4">' + origen + '</div>';
+    var esPrimera = !!(auto && auto.primera);
+    var gVer = (esPrimera && planGps.grupoVer === 'C') ? 'C' : 'J';
+    var totVer = gVer === 'C' ? c.totC : c.tot;
+    var rangosVer = (auto && gVer === 'C') ? auto.rangosC : (auto ? auto.rangos : null);
+    if (esPrimera) {
+        var btnG = function (g, txt, min, col) {
+            var on = gVer === g;
+            return '<button type="button" onclick="event.stopPropagation(); planGpsVerGrupo(\'' + g + '\')" style="padding:5px 12px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid ' + col + ';background:' + (on ? col : '#fff') + ';color:' + (on ? '#fff' : col) + '">' + txt + ' &middot; ' + planGpsFmt(min, 0) + ' min</button>';
+        };
+        cuerpo += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><span style="font-size:11px;color:#134e4a">Primera sesi&oacute;n tras el partido. Ver la carga de:</span>' +
+            btnG('J', 'Jugaron ' + (auto.minRec || 45) + '\' o m&aacute;s', c.minJ, '#0369a1') + btnG('C', 'Compensan', c.minC, '#b45309') +
+            '<span style="font-size:11px;color:#64748b">En cada tarea eliges qui&eacute;n la hace.</span></div>';
+    }
 
     var fechaSes = planGpsFechaSesion(), infoSem = null;
     PLANGPS_MET.forEach(function (m) {
-        var est = c.tot[m.k];
+        var est = totVer[m.k];
         var uni = m.uni ? ' ' + m.uni : '';
         var refM = (auto && auto.refs && m.kObj) ? auto.refs[m.kObj] : 0;
         var enPart = refM > 0 ? ' <span style="font-weight:400;font-size:11px;color:#0f766e">= ' + planGpsDec2(est / refM) + ' part.</span>' : '';
-        var sem = planGpsSemana(m, est, auto, mapa, fechaSes), semHtml = '';
+        var sem = planGpsSemana(m, est, auto, mapa, fechaSes, gVer), semHtml = '';
         if (sem) {
             if (!infoSem) infoSem = sem;
             var colS = '#475569', notaS = '';
@@ -316,7 +350,7 @@ function planGpsHtml(ses, mapa, obj, abierto, detalle, auto) {
         }
         var manual = parseFloat(obj[m.k]);
         var hayManual = !isNaN(manual) && manual > 0;
-        var rango = (!hayManual && auto && auto.rangos && m.kObj && auto.rangos[m.kObj]) ? auto.rangos[m.kObj] : null;
+        var rango = (!hayManual && rangosVer && m.kObj && rangosVer[m.kObj]) ? rangosVer[m.kObj] : null;
         var color = '#14b8a6', txt = '', pct = 0, marca = '';
         if (hayManual) {
             pct = est / manual * 100;
@@ -367,7 +401,8 @@ function planGpsHtml(ses, mapa, obj, abierto, detalle, auto) {
             '<th style="text-align:left;padding:3px 4px;border-bottom:1px solid #99f6e4">Ejercicio</th><th ' + th + '>Min</th>' +
             '<th ' + th + '>Dist.</th><th ' + th + '>HSR19</th><th ' + th + '>&gt;21</th><th ' + th + '>Spr24</th><th ' + th + '>N.spr</th><th ' + th + '>Acc+Fr3</th><th ' + th + '>Acc4</th><th ' + th + '>Fr4</th></tr></thead><tbody>';
         c.items.forEach(function (it) {
-            var td = function (v, dec) { return '<td style="text-align:right;padding:3px 4px;border-bottom:1px solid #ccfbf1">' + (it.datos ? planGpsFmt(v, dec) : '-') + '</td>'; };
+            var fuera = esPrimera && ((gVer === 'J' && it.grupo === 'comp') || (gVer === 'C' && it.grupo === 'jugo'));
+            var td = function (v, dec) { return '<td style="text-align:right;padding:3px 4px;border-bottom:1px solid #ccfbf1' + (fuera ? ';text-decoration:line-through;color:#94a3b8' : '') + '">' + (it.datos ? planGpsFmt(v, dec) : '-') + '</td>'; };
             cuerpo += '<tr' + (it.datos ? '' : ' style="color:#94a3b8"') + '><td style="padding:3px 4px;border-bottom:1px solid #ccfbf1;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + planGpsEsc(it.titulo) + (it.datos ? ' (medido en ' + it.n + (it.n === 1 ? ' sesion)' : ' sesiones)') : ' (sin datos GPS)') + '">' + planGpsEsc(it.titulo) + '</td>' +
                 '<td style="text-align:right;padding:3px 4px;border-bottom:1px solid #ccfbf1">' + planGpsFmt(it.min, 0) + '</td>' +
                 PLANGPS_MET.map(function (m) { return td(it.v[m.k], m.dec); }).join('') + '</tr>';
@@ -526,6 +561,38 @@ async function planGpsAnadir(id) {
 
 // ---------- Pintar en el editor ----------
 // Dato GPS en cada tarjeta de tarea de la sesion: metros previstos (ritmo medido x minutos de la tarea)
+// Etiqueta "quien la hace" en cada tarjeta de tarea (solo en la primera sesion tras el partido, o si la sesion ya trae grupos)
+var PLANGPS_GRUPOS = [['todos', 'Todos', '#475569'], ['jugo', 'Solo los que jugaron', '#0369a1'], ['comp', 'Solo los que compensan', '#b45309']];
+function planGpsMarcarGrupos(auto) {
+    var cards = document.querySelectorAll('.tarea-card[data-sec][data-idx]');
+    var ses = (typeof sesion !== 'undefined') ? sesion : null;
+    var hayGrupos = false;
+    if (ses) PLANGPS_SECCIONES.forEach(function (sec) { (ses[sec] || []).forEach(function (ej) { if (ej && (ej.grupo === 'jugo' || ej.grupo === 'comp')) hayGrupos = true; }); });
+    var mostrar = !!(auto && auto.primera) || hayGrupos;
+    for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var viejo = card.querySelector('.tarea-grupo');
+        if (viejo) viejo.parentNode.removeChild(viejo);
+        var sec = card.getAttribute('data-sec'), idx = parseInt(card.getAttribute('data-idx'), 10);
+        if (!mostrar || !ses || PLANGPS_SECCIONES.indexOf(sec) === -1 || !ses[sec] || !ses[sec][idx]) continue;
+        var g = ses[sec][idx].grupo === 'jugo' || ses[sec][idx].grupo === 'comp' ? ses[sec][idx].grupo : 'todos';
+        var col = PLANGPS_GRUPOS.filter(function (x) { return x[0] === g; })[0][2];
+        var d = document.createElement('div');
+        d.className = 'tarea-grupo';
+        d.style.cssText = 'margin:3px 0';
+        d.innerHTML = '<select title="Quien hace esta tarea" onclick="event.stopPropagation()" onchange="planGpsSetGrupo(\'' + sec + '\',' + idx + ',this.value)" style="width:100%;padding:3px 5px;border:1.5px solid ' + col + ';border-radius:6px;font-size:11px;font-weight:700;color:' + col + ';background:#fff;cursor:pointer">' +
+            PLANGPS_GRUPOS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === g ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
+        var antes = card.querySelector('.tarea-tiempos');
+        if (antes && antes.parentNode) antes.parentNode.insertBefore(d, antes);
+    }
+}
+function planGpsSetGrupo(sec, idx, valor) {
+    if (typeof sesion === 'undefined' || !sesion || !sesion[sec] || !sesion[sec][idx]) return;
+    if (valor === 'jugo' || valor === 'comp') sesion[sec][idx].grupo = valor; else delete sesion[sec][idx].grupo;
+    renderizarSesion();
+}
+function planGpsVerGrupo(g) { planGps.grupoVer = (g === 'C') ? 'C' : 'J'; planGpsRender(); }
+
 function planGpsMarcarTareas() {
     var cards = document.querySelectorAll('.tarea-card[data-ejid]');
     for (var i = 0; i < cards.length; i++) {
@@ -565,6 +632,7 @@ function planGpsRender() {
     var fecha = planGpsFechaSesion();
     var claveActual = (fecha && typeof clubId !== 'undefined' && clubId) ? clubId + '|' + fecha : '';
     var auto = (planGps.autoClave === claveActual) ? planGps.auto : null;
+    try { planGpsMarcarGrupos(auto); } catch (eG) { console.warn('[PlanGps] grupos:', eG); }
     caja.innerHTML = planGpsHtml(ses, planGps.mapa, planGps.obj, planGps.abierto, planGps.detalle, auto);
     if (typeof planBarraRender === 'function') { try { planBarraRender(); } catch (e) { console.warn('[PlanGps] barra:', e); } }
     if (!planGps.mapa || planGps.mapaClub !== (typeof clubId !== 'undefined' ? clubId : null)) planGpsCargarMapa(false);
@@ -645,4 +713,4 @@ function planGpsMarcarBiblioteca() {
 }
 setInterval(planGpsMarcarBiblioteca, 1500);
 
-console.log('[PlanGps] plan-gps-objetivo.js v5 cargado');
+console.log('[PlanGps] plan-gps-objetivo.js v6 cargado');

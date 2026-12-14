@@ -134,7 +134,7 @@ async function pdzCargaMicro(periodo) {
                 gpsSes = g1;
                 var { data: g2 } = await supabaseClient
                     .from('cm_pf_gps_player_data')
-                    .select('session_id, player_id, segment_name, total_distance_m, hsr_distance_m, sprint_distance_m, sprint_count, accel_count, decel_count, player_load, extra_metrics')
+                    .select('session_id, player_id, segment_name, duration_min, total_distance_m, hsr_distance_m, sprint_distance_m, sprint_count, accel_count, decel_count, player_load, extra_metrics')
                     .in('session_id', gpsSes.map(function(s) { return s.id; }))
                     .or('archived.is.null,archived.eq.false');
                 gpsRows = g2 || [];
@@ -204,6 +204,40 @@ async function pdzCargaMicro(periodo) {
                 (mpsAnt || []).forEach(function(x) { if (x.minutes_played !== null && x.minutes_played !== undefined) { if (!minPartido[x.player_id]) minPartido[x.player_id] = {}; minPartido[x.player_id][fechaPrevia] = x.minutes_played; } });
             }
         } catch (eAnt) {}
+        // Minutos del partido anterior desde el GPS, para quien no los tenga en las estadisticas.
+        // Si el partido tiene GPS y nadie tiene minutos en estadisticas, quien no lleva GPS en el partido cuenta como "no jugo".
+        var minFuente = {};
+        try {
+            if (fechaPrevia) {
+                var rGm = await supabaseClient.from('cm_pf_gps_sessions').select('id').eq('club_id', clubId).eq('session_type', 'match').eq('session_date', fechaPrevia).or('archived.is.null,archived.eq.false');
+                var idsGm = (rGm.data || []).map(function(x) { return x.id; });
+                if (idsGm.length) {
+                    var rGd = await supabaseClient.from('cm_pf_gps_player_data').select('player_id, segment_name, duration_min, extra_metrics').in('session_id', idsGm).or('archived.is.null,archived.eq.false');
+                    var minGps = {};
+                    (rGd.data || []).forEach(function(r) {
+                        if (r.segment_name && String(r.segment_name).trim().toUpperCase() !== 'TOTAL') return;
+                        var hub = idsPlantilla[r.player_id] ? r.player_id : puente[r.player_id];
+                        if (!hub) return;
+                        var mn = parseFloat((r.extra_metrics || {}).duration_exact_min) || parseFloat(r.duration_min) || 0;
+                        if (mn > 0) minGps[hub] = Math.max(minGps[hub] || 0, mn);
+                    });
+                    if (Object.keys(minGps).length) {
+                        var hayStats = jugadores.some(function(j) { return minPartido[j.id] && minPartido[j.id][fechaPrevia] !== undefined; });
+                        jugadores.forEach(function(j) {
+                            if (minPartido[j.id] && minPartido[j.id][fechaPrevia] !== undefined) return;
+                            var fuente = null, mn = null;
+                            if (minGps[j.id]) { mn = Math.round(minGps[j.id]); fuente = 'gps'; }
+                            else if (!hayStats) { mn = 0; fuente = 'singps'; }
+                            if (fuente === null) return;
+                            if (!minPartido[j.id]) minPartido[j.id] = {};
+                            minPartido[j.id][fechaPrevia] = mn;
+                            if (!minFuente[j.id]) minFuente[j.id] = {};
+                            minFuente[j.id][fechaPrevia] = fuente;
+                        });
+                    }
+                }
+            }
+        } catch (eGm) { console.warn('Minutos del partido desde GPS no disponibles:', eGm); }
         try {
             var { data: sig } = await supabaseClient.from('matches').select('match_date').eq('club_id', clubId).gt('match_date', periodo.date_end).order('match_date', { ascending: true }).limit(1);
             if (sig && sig.length) fechasMatch.push(sig[0].match_date);
@@ -356,7 +390,7 @@ async function pdzCargaMicro(periodo) {
         });
         Object.keys(histIE).forEach(function(jid) { histIE[jid].sort(function(a, b) { return a.fecha < b.fecha ? -1 : 1; }); });
 
-        pdzCg.datos = { histIE: histIE, dias: dias, jugadores: jugadores, datos: datos, fechasPartido: fechasPartido, hayGps: gpsRows.length > 0, minPartido: minPartido, gemelos: gemelos, perfil: perfil, perfilEquipo: perfilEquipo, bandas: bandas, tolerancia: tolerancia, minRec: minRec, mdLabel: mdLabel, fechaPrevia: fechaPrevia };
+        pdzCg.datos = { histIE: histIE, dias: dias, jugadores: jugadores, datos: datos, fechasPartido: fechasPartido, hayGps: gpsRows.length > 0, minPartido: minPartido, gemelos: gemelos, perfil: perfil, perfilEquipo: perfilEquipo, bandas: bandas, tolerancia: tolerancia, minRec: minRec, mdLabel: mdLabel, fechaPrevia: fechaPrevia, minFuente: minFuente };
         // El club trabaja con GPS (tiene perfil de partido) aunque ESTA semana aun no tenga datos:
         // asi se pueden ver objetivos y carga planificada de semanas futuras.
         pdzCg.datos.gpsClub = pdzCg.datos.hayGps || !!(perfilEquipo && perfilEquipo.td > 0);
@@ -410,22 +444,21 @@ async function pdzCgCalcularPlan(sesiones) {
     sesiones.forEach(function(s) {
         var f = s.session_date;
         if (!f) return;
-        if (!plan[f]) plan[f] = { td: 0, hsr: 0, sprint: 0, accdec: 0, hsr21: 0, nspr: 0, acc4: 0, dec4: 0, nCon: 0, nSin: 0, minCon: 0, minSin: 0 };
+        // Totales del dia = grupo que jugo (ejercicios de todos + los suyos). comp = grupo que compensa (los de todos + los suyos).
+        if (!plan[f]) plan[f] = { td: 0, hsr: 0, sprint: 0, accdec: 0, hsr21: 0, nspr: 0, acc4: 0, dec4: 0, nCon: 0, nSin: 0, minCon: 0, minSin: 0, hayGrupos: false,
+                                  comp: { td: 0, hsr: 0, sprint: 0, accdec: 0, hsr21: 0, nspr: 0, acc4: 0, dec4: 0 } };
         var p = plan[f];
         ['pre_field_work', 'warm_up', 'main_part', 'cool_down', 'post_field_work'].forEach(function(sec) {
             lista(s[sec]).forEach(function(ej) {
                 if (!ej) return;
                 var min = num(ej.duracion);
                 var x = (ej.id !== null && ej.id !== undefined) ? ritmo[String(ej.id)] : null;
+                var grp = (ej.grupo === 'jugo' || ej.grupo === 'comp') ? ej.grupo : 'todos';
+                if (grp !== 'todos') p.hayGrupos = true;
                 if (x) {
-                    p.td += num(x.td_min) * min;
-                    p.hsr += num(x.hsr19_min) * min;
-                    p.sprint += num(x.hsr24_min) * min;
-                    p.accdec += (num(x.acc30_min) + num(x.dec30_min)) * min;
-                    p.hsr21 += ritmoDe(x, 'hsr21_min', 'hsr21_m') * min;
-                    p.nspr += ritmoDe(x, 'sprints_min', 'sprints') * min;
-                    p.acc4 += ritmoDe(x, 'acc40_min', 'acc40') * min;
-                    p.dec4 += ritmoDe(x, 'dec40_min', 'dec40') * min;
+                    var ap = { td: num(x.td_min) * min, hsr: num(x.hsr19_min) * min, sprint: num(x.hsr24_min) * min, accdec: (num(x.acc30_min) + num(x.dec30_min)) * min,
+                               hsr21: ritmoDe(x, 'hsr21_min', 'hsr21_m') * min, nspr: ritmoDe(x, 'sprints_min', 'sprints') * min, acc4: ritmoDe(x, 'acc40_min', 'acc40') * min, dec4: ritmoDe(x, 'dec40_min', 'dec40') * min };
+                    Object.keys(ap).forEach(function(kk) { if (grp !== 'comp') p[kk] += ap[kk]; if (grp !== 'jugo') p.comp[kk] += ap[kk]; });
                     p.nCon++; p.minCon += min;
                 } else {
                     p.nSin++; p.minSin += min;
@@ -497,7 +530,7 @@ function pdzCgRender() {
         var ovP = D.bandasDia || {};
         var kOv = grupo === 'C' ? f + '#C' : f;
         if (ovP[kOv] && ovP[kOv][m]) return ovP[kOv][m];
-        var kClub = grupo === 'C' ? 'MD+1C' : 'MD+1';
+        var kClub = grupo === 'C' ? 'MD+1C' : pdzCgClavePost(D, f);
         return (bandas && bandas[kClub]) ? (bandas[kClub][m] || null) : null;
     }
     function bandaDe(f, jid) {
@@ -538,23 +571,8 @@ function pdzCgRender() {
         return 'rojo';
     }
     var SEM_COLOR = { ok: '#22c55e', ambar: '#f59e0b', rojo: '#ef4444' };
-    // Dia post-partido: primera fecha con etiqueta MD+1/MD+2 y algun dato real de la metrica
-    var diaPost = null;
-    D.dias.forEach(function(f) {
-        if (diaPost) return;
-        var lab = D.mdLabel[f] || '';
-        if (lab !== 'MD+1' && lab !== 'MD+2') return;
-        var hay = D.jugadores.some(function(j) { var c = (D.datos[j.id] || {})[f]; return c && c[m] > 0; });
-        if (hay) diaPost = f;
-    });
-    // Semana aun sin datos (futura): el dia post-partido es el primero con etiqueta MD+1/MD+2 que tenga sesion creada
-    if (!diaPost && D.plan) {
-        D.dias.forEach(function(f) {
-            if (diaPost || D.fechasPartido[f]) return;
-            var lab = D.mdLabel[f] || '';
-            if ((lab === 'MD+1' || lab === 'MD+2') && D.plan[f]) diaPost = f;
-        });
-    }
+    // Dia post-partido: la PRIMERA sesion tras el partido anterior, caiga el dia que caiga (ver pdzCgDiaPost)
+    var diaPost = pdzCgDiaPost(D);
     function fechaPartidoPrevio(f) {
         var fp = D.fechaPrevia || null;
         D.dias.forEach(function(x) { if (D.fechasPartido[x] && x < f) fp = x; });
@@ -670,8 +688,8 @@ function pdzCgRender() {
             if (f === diaPost) {
                 var oR = objetivo(bandaPost(f, 'R'), refEquipo);
                 var oC = objetivo(bandaPost(f, 'C'), refEquipo);
-                if (oR) cel += '<span title="Recuperacion (jugaron >= ' + (D.minRec || 45) + ' min)">R ' + pdzCgFmt(oR[0], conf.dec) + '-' + pdzCgFmt(oR[1], conf.dec) + '</span><br>';
-                if (oC) cel += '<span style="color:#fbbf24" title="Compensatorio (jugaron < ' + (D.minRec || 45) + ' min)">C ' + pdzCgFmt(oC[0], conf.dec) + '-' + pdzCgFmt(oC[1], conf.dec) + '</span>';
+                if (oR) cel += '<span title="Jugaron ' + (D.minRec || 45) + ' min o mas">J ' + pdzCgFmt(oR[0], conf.dec) + '-' + pdzCgFmt(oR[1], conf.dec) + '</span><br>';
+                if (oC) cel += '<span style="color:#fbbf24" title="Compensan (jugaron menos de ' + (D.minRec || 45) + ' min)">C ' + pdzCgFmt(oC[0], conf.dec) + '-' + pdzCgFmt(oC[1], conf.dec) + '</span>';
             } else {
                 var obj = objetivo(bandaDe(f, null), refEquipo);
                 if (obj) cel = pdzCgFmt(obj[0], conf.dec) + '<br>' + pdzCgFmt(obj[1], conf.dec);
@@ -703,7 +721,7 @@ function pdzCgRender() {
                     if (!p.nCon) {
                         cel = '<span style="color:#64748b" title="' + tip + '">sin datos</span>';
                     } else {
-                        var objP = (f === diaPost) ? null : objetivo(bandaDe(f, null), refEquipo);
+                        var objP = (f === diaPost) ? objetivo(bandaPost(f, 'R'), refEquipo) : objetivo(bandaDe(f, null), refEquipo);
                         var colP = '#e2e8f0', notaP = '';
                         if (objP) {
                             var dP = delta(vP, objP);
@@ -711,8 +729,13 @@ function pdzCgRender() {
                             else if (dP < 0) { colP = '#fbbf24'; notaP = fmtDelta(dP); }
                             else { colP = '#f87171'; notaP = fmtDelta(dP); }
                         }
-                        cel = '<span style="color:' + colP + ';font-weight:700;font-size:11px" title="' + tip + '">' + pdzCgFmt(vP, conf.dec) + (p.nSin ? '<span style="color:#fbbf24">*</span>' : '') + '</span>'
+                        cel = '<span style="color:' + colP + ';font-weight:700;font-size:11px" title="' + tip + '">' + (f === diaPost ? 'J ' : '') + pdzCgFmt(vP, conf.dec) + (p.nSin ? '<span style="color:#fbbf24">*</span>' : '') + '</span>'
                             + (notaP ? '<br><span style="color:' + colP + '">' + notaP + '</span>' : '');
+                        if (f === diaPost && p.comp) {
+                            var vC = p.comp[m] || 0, objC = objetivo(bandaPost(f, 'C'), refEquipo), colC = '#e2e8f0', notaC = '';
+                            if (objC) { var dC = delta(vC, objC); if (dC === 0) { colC = '#4ade80'; notaC = 'ok'; } else if (dC < 0) { colC = '#fbbf24'; notaC = fmtDelta(dC); } else { colC = '#f87171'; notaC = fmtDelta(dC); } }
+                            cel += '<br><span style="color:' + colC + ';font-weight:700;font-size:11px" title="Grupo que compensa: ejercicios de todos + los suyos">C ' + pdzCgFmt(vC, conf.dec) + '</span>' + (notaC ? '<br><span style="color:' + colC + '">' + notaC + '</span>' : '');
+                        }
                     }
                 }
                 html += '<td' + (clicable ? ' onclick="pdzPlanDiaAbrir(\'' + f + '\')" title="Pulsa para planificar este dia"' : '') + ' style="padding:4px 4px;text-align:center;font-size:9px;white-space:nowrap' + (clicable ? ';cursor:pointer' : '') + '">' + cel + '</td>';
@@ -766,7 +789,7 @@ function pdzCgRender() {
                 var banda = bandaDe(f, j.id);
                 sem = semaforo(pctV, banda);
                 pct = pctHtml(pctV, sem, refEs !== 'propia', banda, v, ref);
-                if (f === diaPost) { var gp = grupoPost(j.id, f); pct = '<div style="font-size:8px;color:' + (gp === 'C' ? '#fbbf24' : (gp === 'R' ? '#38bdf8' : '#64748b')) + '">' + (gp === 'C' ? 'COMP.' : (gp === 'R' ? 'RECUP.' : 'sin min.')) + '</div>' + pct; }
+                if (f === diaPost) { var gp = grupoPost(j.id, f); var fpG = fechaPartidoPrevio(f); var mnG = (D.minPartido[j.id] || {})[fpG]; var fuG = ((D.minFuente || {})[j.id] || {})[fpG]; var titG = gp ? ('Minutos en el partido anterior: ' + mnG + (fuG === 'gps' ? ' (del GPS)' : (fuG === 'singps' ? ' (sin GPS en el partido: se cuenta como que no jugo)' : ' (de las estadisticas)'))) : 'Sin minutos del partido anterior'; pct = '<div title="' + titG + '" style="font-size:8px;color:' + (gp === 'C' ? '#fbbf24' : (gp === 'R' ? '#38bdf8' : '#64748b')) + '">' + (gp === 'C' ? 'COMP.' : (gp === 'R' ? 'JUGO' : 'sin min.')) + (fuG === 'singps' ? '?' : '') + '</div>' + pct; }
                 if (diaSemana(f) && !r.est) { semanaPct += pctV; semanaDias++; semanaVal += v; }
             }
             var ie = (D.fechasPartido[f] || r.est) ? null : estadoIE(j.id, f);
@@ -831,7 +854,7 @@ function pdzCgRender() {
         if (bandas) {
             var bl = [];
             ['MD-6','MD-5','MD-4','MD-3','MD-2','MD-1','MD+1','MD+1C','SEMANA'].forEach(function(k) { if (bandas[k] && bandas[k][m]) bl.push('<span style="color:#38bdf8">' + (k === 'MD+1C' ? 'MD+1 comp.' : k) + '</span> ' + bandas[k][m][0] + '-' + bandas[k][m][1] + '%'); });
-            leyenda += '<br>Semaforo: <span style="color:' + SEM_COLOR.ok + '">●</span> dentro de la banda del dia &middot; <span style="color:' + SEM_COLOR.ambar + '">●</span> hasta ' + tol + ' puntos fuera &middot; <span style="color:' + SEM_COLOR.rojo + '">●</span> mas alla. Bandas (' + conf.label + '): ' + bl.join(' &middot; ') + '. Primera sesion tras el partido (MD+1 o MD+2): RECUP. si jugo >= ' + (D.minRec || 45) + '\' (banda recuperacion), COMP. si jugo menos (banda compensatoria), sin semaforo si no hay minutos registrados; ese dia la media del equipo no lleva semaforo porque mezcla los dos grupos. Debajo del %: <span style="color:#f87171">−</span> lo que falta / <span style="color:#fbbf24">+</span> lo que sobra respecto al objetivo del dia (pasa el raton para ver el objetivo). SEMANA = suma de todos los dias de entrenamiento antes del partido.';
+            leyenda += '<br>Semaforo: <span style="color:' + SEM_COLOR.ok + '">●</span> dentro de la banda del dia &middot; <span style="color:' + SEM_COLOR.ambar + '">●</span> hasta ' + tol + ' puntos fuera &middot; <span style="color:' + SEM_COLOR.rojo + '">●</span> mas alla. Bandas (' + conf.label + '): ' + bl.join(' &middot; ') + '. Primera sesion tras el partido (caiga el dia que caiga): JUGO si jugo >= ' + (D.minRec || 45) + '\' (objetivo del dia), COMP. si jugo menos (objetivo de compensacion), sin semaforo si no hay minutos (de las estadisticas o, si faltan, del GPS del partido); ese dia la media del equipo no lleva semaforo porque mezcla los dos grupos. Debajo del %: <span style="color:#f87171">−</span> lo que falta / <span style="color:#fbbf24">+</span> lo que sobra respecto al objetivo del dia (pasa el raton para ver el objetivo). SEMANA = suma de todos los dias de entrenamiento antes del partido.';
         }
     } else {
         leyenda += 'sRPE = RPE del jugador x minutos (sesion: duracion real; partido: minutos jugados). Pasa el raton por una celda para ver el RPE. El % es respecto al partido del propio jugador (>= ' + MIN_PARTIDO_COMPLETO + ' min); si no lo tiene, respecto a la media del equipo (<span style="color:#a78bfa">≈morado</span>).'
@@ -850,10 +873,45 @@ function pdzCgRender() {
 // "Guardar para esta semana" -> training_periods.md_bands (por fecha). "Guardar como valores del club" -> cm_pf_gps_config.md_bands (por etiqueta MD).
 var PDZ_CG_OBJ_MET = [['td', 'Distancia'], ['hsr', 'HSR >19'], ['hsr21', '>21 km/h'], ['sprint', 'Sprint >24'], ['nspr', 'N. sprints'], ['accdec', 'Acel+Fren >3'], ['acc4', 'Acel >4'], ['dec4', 'Fren >4'], ['pl', 'Player Load']];
 
+// Primera sesion tras el partido anterior: primer dia del periodo, antes de cualquier partido del periodo, con datos GPS
+// o con sesion creada, y a 4 dias como mucho del partido. Ese dia separa dos grupos: los que jugaron y los que compensan.
+function pdzCgDiaPost(D) {
+    if (!D || !D.fechaPrevia) return null;
+    var out = null, cortado = false;
+    D.dias.forEach(function(f) {
+        if (out || cortado) return;
+        if (D.fechasPartido[f]) { cortado = true; return; }
+        var hay = !!(D.plan && D.plan[f]) || D.jugadores.some(function(j) { var c = (D.datos[j.id] || {})[f]; return c && c.td > 0; });
+        if (!hay) return;
+        var dd = Math.round((new Date(f + 'T12:00:00') - new Date(D.fechaPrevia + 'T12:00:00')) / 864e5);
+        if (dd >= 1 && dd <= 4) out = f; else cortado = true;
+    });
+    return out;
+}
+// Clave de los valores del club para el grupo que jugo ese dia: recuperacion si es MD+1/MD+2, si no la del dia (MD-5...)
+function pdzCgClavePost(D, f) {
+    var lab = (D.mdLabel && D.mdLabel[f]) || '';
+    return (lab === 'MD+1' || lab === 'MD+2' || !lab) ? 'MD+1' : lab;
+}
+// Recuento de los dos grupos segun los minutos del partido anterior
+function pdzCgGrupos(D) {
+    var fp = D.fechaPrevia, minRec = D.minRec || 45, r = { jugo: 0, comp: 0, sin: 0, gps: 0, singps: [] };
+    D.jugadores.forEach(function(j) {
+        var mn = (D.minPartido[j.id] || {})[fp];
+        if (mn === undefined || mn === null) { r.sin++; return; }
+        if (mn >= minRec) r.jugo++; else r.comp++;
+        var fu = ((D.minFuente || {})[j.id] || {})[fp];
+        if (fu === 'gps') r.gps++;
+        if (fu === 'singps') r.singps.push(j.name || j.nombre || '');
+    });
+    return r;
+}
+
 function pdzCgObjFilas() {
     var D = pdzCg.datos, filas = [];
     var ov = D.bandasDia || {}, club = D.bandas || {};
     var DS = ['DOM', 'LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'];
+    var diaPostF = pdzCgDiaPost(D);
     D.dias.forEach(function(f) {
         if (D.fechasPartido[f]) return;
         var lab = D.mdLabel[f] || '';
@@ -862,10 +920,11 @@ function pdzCgObjFilas() {
         var nombre = DS[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
         var haySesion = !!(D.plan && D.plan[f]);
         if (D.plan && !haySesion) return;   // solo dias con sesion creada
-        var esPost = (lab === 'MD+1' || lab === 'MD+2');
+        var esPost = (f === diaPostF);
         if (esPost) {
-            filas.push({ key: f, nombre: nombre, lab: lab, tipo: 'Recuperacion', clubKey: 'MD+1', val: ov[f] || club['MD+1'] || {}, propio: !!ov[f], haySesion: haySesion });
-            filas.push({ key: f + '#C', nombre: nombre, lab: lab, tipo: 'Compensatorio', clubKey: 'MD+1C', val: ov[f + '#C'] || club['MD+1C'] || {}, propio: !!ov[f + '#C'], haySesion: haySesion });
+            var kR = pdzCgClavePost(D, f), mr = D.minRec || 45;
+            filas.push({ key: f, nombre: nombre, lab: lab, tipo: 'Recuperacion', tipoTxt: 'Jugaron ' + mr + '\' o mas', clubKey: kR, val: ov[f] || club[kR] || {}, propio: !!ov[f], haySesion: haySesion });
+            filas.push({ key: f + '#C', nombre: nombre, lab: lab, tipo: 'Compensatorio', tipoTxt: 'Compensan (menos de ' + mr + '\')', clubKey: 'MD+1C', val: ov[f + '#C'] || club['MD+1C'] || {}, propio: !!ov[f + '#C'], haySesion: haySesion });
         } else {
             filas.push({ key: f, nombre: nombre, lab: lab, tipo: '', clubKey: lab || null, val: ov[f] || (lab ? club[lab] : null) || {}, propio: !!ov[f], haySesion: haySesion });
         }
@@ -886,6 +945,14 @@ function pdzCgAbrirObjetivos() {
     h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:16px;font-weight:700">Objetivos de carga por dia</div>';
     h += '<div style="font-size:11px;color:#94a3b8;margin-top:3px">En % del perfil de partido a 90 min (minimo - maximo). ' + (D.bandasDia ? '<span style="color:#38bdf8">Esta semana tiene objetivos propios.</span>' : 'Ahora se usan los valores generales del club.') + '</div></div>';
     h += '<button onclick="document.getElementById(\'pdzob-overlay\').remove()" style="background:#334155;border:none;color:#94a3b8;width:30px;height:30px;border-radius:50%;cursor:pointer">x</button></div>';
+    if (filas.some(function(fl) { return fl.tipo === 'Compensatorio'; })) {
+        var G = pdzCgGrupos(D), pfp = String(D.fechaPrevia || '').split('-');
+        var fTxt = pfp.length === 3 ? parseInt(pfp[2], 10) + '/' + parseInt(pfp[1], 10) : '';
+        var gTxt = (G.jugo + G.comp) ? ('<b>' + G.jugo + '</b> jugaron ' + (D.minRec || 45) + '\' o mas y <b style="color:#fbbf24">' + G.comp + ' compensan</b>' + (G.gps || G.singps.length ? ', con los minutos del GPS del partido' : ', con los minutos de las estadisticas') + '.' +
+            (G.singps.length ? ' Sin GPS en el partido (cuentan como que no jugaron): ' + G.singps.join(', ') + '.' : '') + (G.sin ? ' ' + G.sin + ' sin minutos.' : ''))
+            : '<span style="color:#fbbf24">Todavia no hay minutos del partido del ' + fTxt + ' (ni estadisticas ni GPS del partido): no se puede saber quien compensa.</span>';
+        h += '<div style="font-size:11px;color:#cbd5e1;background:#0c1f33;border-left:3px solid #38bdf8;border-radius:6px;padding:7px 10px;margin-top:10px;line-height:1.5">Primera sesion tras el partido del ' + fTxt + ': dos grupos con objetivo propio. ' + gTxt + ' El grupo que compensa tiene que llegar, sumando toda la sesion, al objetivo de su fila.</div>';
+    }
 
     h += '<div style="overflow-x:auto;margin-top:14px"><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr>';
     h += '<th style="text-align:left;padding:6px 8px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155">Dia</th>';
@@ -896,7 +963,7 @@ function pdzCgAbrirObjetivos() {
     h += '</tr></thead><tbody>';
     filas.forEach(function(fl, i) {
         h += '<tr style="border-bottom:1px solid #1e293b"><td style="padding:6px 8px;white-space:nowrap"><b>' + fl.nombre + '</b> <span style="color:#38bdf8;font-size:10px;font-weight:700">' + fl.lab + '</span>' +
-            (fl.tipo ? '<div style="font-size:10px;color:' + (fl.tipo === 'Compensatorio' ? '#fbbf24' : '#94a3b8') + '">' + fl.tipo + '</div>' : '') +
+            (fl.tipo ? '<div style="font-size:10px;font-weight:700;color:' + (fl.tipo === 'Compensatorio' ? '#fbbf24' : '#38bdf8') + '">' + (fl.tipoTxt || fl.tipo) + '</div>' : '') +
             (fl.haySesion ? '' : '<div style="font-size:9px;color:#64748b">sin sesion</div>') + pdzCgObjPlanDia(fl) + '</td>';
         PDZ_CG_OBJ_MET.forEach(function(mm) {
             var b = fl.val[mm[0]] || ['', ''];
@@ -987,7 +1054,7 @@ function pdzCgObjEquiv() {
             h += '<div>' + pdzCgObjNum(va / 100, 2) + ' - ' + pdzCgObjNum(vb / 100, 2) + ' part.</div>';
             var p = pdzCgObjPlanDe(fl);
             if (p && p.nCon > 0 && ref > 0 && PDZ_CG_CON_PLAN[k]) {
-                var vp = p[k] || 0, pc = vp / ref * 100;
+                var vp = ((fl.tipo === 'Compensatorio' && p.comp) ? p.comp[k] : p[k]) || 0, pc = vp / ref * 100;
                 var col = pc < va ? '#fbbf24' : (pc > vb ? '#f87171' : '#4ade80');
                 h += '<div style="color:' + col + ';font-weight:700" title="Planificado en la sesion de ese dia' + (p.nSin ? ' (hay ' + Math.round(p.minSin) + ' min sin medir que no cuentan)' : '') + '">plan ' + pdzCgObjNum(vp, vp < 100 ? 1 : 0) + ' = ' + pdzCgObjNum(pc / 100, 2) + (p.nSin ? '*' : '') + '</div>';
             }
@@ -1043,12 +1110,16 @@ function pdzCgObjProy() {
         if (!dPlan.length) {
             h += '<tr style="background:#0f2a1f;border-top:1px solid #1e293b"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#86efac"><b>Semana planificada:</b> las sesiones de esta semana aun no tienen ejercicios con datos GPS. Pulsa "planificar sesion" en un dia.</td></tr>';
         } else {
-            h += '<tr style="background:#0f2a1f;border-top:1px solid #1e293b"><td style="padding:7px 8px;white-space:nowrap;vertical-align:top"><b style="color:#4ade80">Semana planificada</b><div style="font-size:10px;color:#94a3b8">ejercicios de las sesiones</div><div style="font-size:10px;color:#e2e8f0;font-weight:700">' + dPlan.length + ' de ' + nDiasT + ' sesiones con ejercicios</div><div style="font-size:10px;color:' + (minSin > 0 ? '#fbbf24' : '#4ade80') + '">' + Math.round(minCon) + ' de ' + Math.round(minCon + minSin) + ' min medidos</div></td>';
+          var diaPostP = pdzCgDiaPost(D);
+          grupos.forEach(function(gPl, giPl) {
+            h += '<tr style="background:#0f2a1f;border-top:1px solid #1e293b"><td style="padding:7px 8px;white-space:nowrap;vertical-align:top"><b style="color:#4ade80">Semana planificada</b><div style="font-size:10px;color:#94a3b8">' + (hayPost ? gPl.sub : 'ejercicios de las sesiones') + '</div>' + (giPl === 0 ? '<div style="font-size:10px;color:#e2e8f0;font-weight:700">' + dPlan.length + ' de ' + nDiasT + ' sesiones con ejercicios</div><div style="font-size:10px;color:' + (minSin > 0 ? '#fbbf24' : '#4ade80') + '">' + Math.round(minCon) + ' de ' + Math.round(minCon + minSin) + ' min medidos</div>' : '') + '</td>';
             PDZ_CG_OBJ_MET.forEach(function(mm) {
                 var k = mm[0], ref = D.perfilEquipo ? D.perfilEquipo[k] : 0;
                 if (!PDZ_CG_CON_PLAN[k] || !(ref > 0)) { h += '<td style="' + td0 + ';color:#475569">-</td>'; return; }
-                var tot = dPlan.reduce(function(a, p) { return a + (p[k] || 0); }, 0), c = tot / ref;
-                var s0 = pdzCgObjSuma(k, grupos[0].inc), nota = '', col = '#e2e8f0';
+                var tot = 0;
+                Object.keys(vistos).forEach(function(fx) { var px = D.plan[fx]; if (!px || !(px.nCon > 0)) return; tot += ((giPl === 1 && fx === diaPostP && px.comp) ? px.comp[k] : px[k]) || 0; });
+                var c = tot / ref;
+                var s0 = pdzCgObjSuma(k, gPl.inc), nota = '', col = '#e2e8f0';
                 if (s0) {
                     if (c < s0.lo / 100) { col = '#fbbf24'; nota = 'faltan ' + pdzCgObjNum(s0.lo / 100 - c, 2); }
                     else if (c > s0.hi / 100) { col = '#f87171'; nota = 'sobran ' + pdzCgObjNum(c - s0.hi / 100, 2); }
@@ -1059,6 +1130,7 @@ function pdzCgObjProy() {
                     (nota ? '<div style="font-size:10px;color:' + col + '">' + nota + '</div>' : '') + '</td>';
             });
             h += '</tr>';
+          });
         }
     }
 
