@@ -897,10 +897,10 @@ function pdzCgAbrirObjetivos() {
     filas.forEach(function(fl, i) {
         h += '<tr style="border-bottom:1px solid #1e293b"><td style="padding:6px 8px;white-space:nowrap"><b>' + fl.nombre + '</b> <span style="color:#38bdf8;font-size:10px;font-weight:700">' + fl.lab + '</span>' +
             (fl.tipo ? '<div style="font-size:10px;color:' + (fl.tipo === 'Compensatorio' ? '#fbbf24' : '#94a3b8') + '">' + fl.tipo + '</div>' : '') +
-            (fl.haySesion ? '' : '<div style="font-size:9px;color:#64748b">sin sesion</div>') + '</td>';
+            (fl.haySesion ? '' : '<div style="font-size:9px;color:#64748b">sin sesion</div>') + pdzCgObjPlanDia(fl) + '</td>';
         PDZ_CG_OBJ_MET.forEach(function(mm) {
             var b = fl.val[mm[0]] || ['', ''];
-            h += '<td style="padding:5px 6px;text-align:center;white-space:nowrap"><input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-0" value="' + b[0] + '" oninput="pdzCgObjProy()" style="' + inp + '"> - <input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-1" value="' + b[1] + '" oninput="pdzCgObjProy()" style="' + inp + '"><div id="pdzob-eq-' + i + '-' + mm[0] + '" style="font-size:9px;color:#64748b;line-height:1.35;margin-top:2px;min-height:24px"></div></td>';
+            h += '<td style="padding:5px 6px;text-align:center;white-space:nowrap"><input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-0" value="' + b[0] + '" oninput="pdzCgObjProy()" style="' + inp + '"> - <input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-1" value="' + b[1] + '" oninput="pdzCgObjProy()" style="' + inp + '"><div id="pdzob-eq-' + i + '-' + mm[0] + '" style="font-size:9px;color:#64748b;line-height:1.35;margin-top:2px;min-height:36px"></div></td>';
         });
         h += '</tr>';
     });
@@ -950,6 +950,24 @@ function pdzCgObjSuma(k, incluir) {
     return n ? { lo: lo, hi: hi, n: n } : null;
 }
 
+// Plan del dia de una fila del editor (ejercicios de su sesion x ritmo GPS medido), o null
+function pdzCgObjPlanDe(fl) {
+    var D = pdzCg.datos;
+    if (!D || !D.plan) return null;
+    return D.plan[String(fl.key).split('#')[0]] || null;
+}
+
+// Texto bajo el nombre del dia: minutos medidos de la sesion y acceso para planificarla
+function pdzCgObjPlanDia(fl) {
+    var p = pdzCgObjPlanDe(fl), f = String(fl.key).split('#')[0], h = '';
+    if (!p) return '';
+    var tot = Math.round(p.minCon + p.minSin);
+    if (!tot) h += '<div style="font-size:9px;color:#64748b">sesion sin ejercicios</div>';
+    else h += '<div style="font-size:9px;color:' + (p.minSin > 0 ? '#fbbf24' : '#4ade80') + '" title="Minutos de ejercicios con datos GPS medidos. Los ejercicios sin medir no cuentan en lo planificado.">' + Math.round(p.minCon) + ' de ' + tot + ' min medidos</div>';
+    if (typeof pdzPlanDiaAbrir === 'function') h += '<div style="font-size:9px;color:#38bdf8;cursor:pointer;text-decoration:underline" title="Cierra esta ventana y abre la sesion de ese dia. Guarda antes si has cambiado objetivos." onclick="document.getElementById(\'pdzob-overlay\').remove();pdzPlanDiaAbrir(\'' + f + '\')">planificar sesion</div>';
+    return h;
+}
+
 // Bajo cada casilla: lo que supone la horquilla en valor real y en partidos (media del equipo; cada jugador usa su propio perfil).
 function pdzCgObjEquiv() {
     var D = pdzCg.datos, filas = pdzCg._obFilas || [];
@@ -967,6 +985,12 @@ function pdzCgObjEquiv() {
                 h += '<div style="color:#94a3b8">' + pdzCgObjNum(va * ref / 100, dec) + ' - ' + pdzCgObjNum(vb * ref / 100, dec) + (PDZ_CG_OBJ_UNI[k] || '') + '</div>';
             }
             h += '<div>' + pdzCgObjNum(va / 100, 2) + ' - ' + pdzCgObjNum(vb / 100, 2) + ' part.</div>';
+            var p = pdzCgObjPlanDe(fl);
+            if (p && p.nCon > 0 && ref > 0 && PDZ_CG_CON_PLAN[k]) {
+                var vp = p[k] || 0, pc = vp / ref * 100;
+                var col = pc < va ? '#fbbf24' : (pc > vb ? '#f87171' : '#4ade80');
+                h += '<div style="color:' + col + ';font-weight:700" title="Planificado en la sesion de ese dia' + (p.nSin ? ' (hay ' + Math.round(p.minSin) + ' min sin medir que no cuentan)' : '') + '">plan ' + pdzCgObjNum(vp, vp < 100 ? 1 : 0) + ' = ' + pdzCgObjNum(pc / 100, 2) + (p.nSin ? '*' : '') + '</div>';
+            }
             el.innerHTML = h;
         });
     });
@@ -1005,6 +1029,38 @@ function pdzCgObjProy() {
         });
         h += '</tr>';
     });
+
+    // Semana planificada: suma de lo planificado en las sesiones (cada dia una vez)
+    if (D.plan) {
+        var vistos = {}, dPlan = [], minCon = 0, minSin = 0;
+        filas.forEach(function(fl) {
+            var f = String(fl.key).split('#')[0];
+            if (vistos[f]) return; vistos[f] = 1;
+            var p = D.plan[f];
+            if (p) { minCon += p.minCon; minSin += p.minSin; if (p.nCon > 0) dPlan.push(p); }
+        });
+        var nDiasT = Object.keys(vistos).length;
+        if (!dPlan.length) {
+            h += '<tr style="background:#0f2a1f;border-top:1px solid #1e293b"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#86efac"><b>Semana planificada:</b> las sesiones de esta semana aun no tienen ejercicios con datos GPS. Pulsa "planificar sesion" en un dia.</td></tr>';
+        } else {
+            h += '<tr style="background:#0f2a1f;border-top:1px solid #1e293b"><td style="padding:7px 8px;white-space:nowrap;vertical-align:top"><b style="color:#4ade80">Semana planificada</b><div style="font-size:10px;color:#94a3b8">ejercicios de las sesiones</div><div style="font-size:10px;color:#e2e8f0;font-weight:700">' + dPlan.length + ' de ' + nDiasT + ' sesiones con ejercicios</div><div style="font-size:10px;color:' + (minSin > 0 ? '#fbbf24' : '#4ade80') + '">' + Math.round(minCon) + ' de ' + Math.round(minCon + minSin) + ' min medidos</div></td>';
+            PDZ_CG_OBJ_MET.forEach(function(mm) {
+                var k = mm[0], ref = D.perfilEquipo ? D.perfilEquipo[k] : 0;
+                if (!PDZ_CG_CON_PLAN[k] || !(ref > 0)) { h += '<td style="' + td0 + ';color:#475569">-</td>'; return; }
+                var tot = dPlan.reduce(function(a, p) { return a + (p[k] || 0); }, 0), c = tot / ref;
+                var s0 = pdzCgObjSuma(k, grupos[0].inc), nota = '', col = '#e2e8f0';
+                if (s0) {
+                    if (c < s0.lo / 100) { col = '#fbbf24'; nota = 'faltan ' + pdzCgObjNum(s0.lo / 100 - c, 2); }
+                    else if (c > s0.hi / 100) { col = '#f87171'; nota = 'sobran ' + pdzCgObjNum(c - s0.hi / 100, 2); }
+                    else { col = '#4ade80'; nota = 'dentro del objetivo'; }
+                }
+                h += '<td style="' + td0 + '"><div style="font-size:15px;font-weight:700;color:' + col + '">' + pdzCgObjNum(c, 2) + '</div>' +
+                    '<div style="font-size:10px;color:#64748b">= ' + pdzCgObjNum(tot, tot < 100 ? 1 : 0) + (PDZ_CG_OBJ_UNI[k] || '') + '</div>' +
+                    (nota ? '<div style="font-size:10px;color:' + col + '">' + nota + '</div>' : '') + '</td>';
+            });
+            h += '</tr>';
+        }
+    }
 
     // Media real de las semanas anteriores (se carga aparte)
     var H = pdzCg._obHist;
@@ -1052,7 +1108,7 @@ function pdzCgObjProy() {
             H.descartadas.map(function(x) { return corta2(x.desde) + ' al ' + corta2(x.hasta) + ' (' + x.gps + ' de ' + x.total + ' sesiones; falta ' + x.faltan.join(', ') + ')'; }).join(' &middot; ') +
             '. <span style="color:#94a3b8">Si cargas esos dias, entran solas en la media.</span></td></tr>';
     }
-    h += '<tr><td colspan="10" style="padding:7px 8px 0;font-size:10px;color:#64748b;line-height:1.5">En partidos: 1,00 = un partido de 90 minutos. Numero grande = centro de la horquilla; debajo, minimo - maximo y su equivalente en valor real. No incluye el partido: quien juegue 90 minutos suma 1,00 mas. La media real solo usa semanas con GPS en todas las sesiones del planificador. En rojo si lo proyectado supera en mas de un 30 % esa media. Si la semana sale en rojo y "por sesion" en verde, la diferencia viene del numero de sesiones, no de los porcentajes. Bajo cada casilla: lo que supone esa horquilla para la media del equipo; cada jugador se mide con su propio perfil.</td></tr>';
+    h += '<tr><td colspan="10" style="padding:7px 8px 0;font-size:10px;color:#64748b;line-height:1.5">En partidos: 1,00 = un partido de 90 minutos. Numero grande = centro de la horquilla; debajo, minimo - maximo y su equivalente en valor real. No incluye el partido: quien juegue 90 minutos suma 1,00 mas. La media real solo usa semanas con GPS en todas las sesiones del planificador. En rojo si lo proyectado supera en mas de un 30 % esa media. Si la semana sale en rojo y "por sesion" en verde, la diferencia viene del numero de sesiones, no de los porcentajes. Bajo cada casilla: lo que supone esa horquilla para la media del equipo; cada jugador se mide con su propio perfil. "plan" y "Semana planificada" salen de los ejercicios de cada sesion (ritmo GPS medido x minutos); los ejercicios sin medir no cuentan (*), asi que lo real saldra algo mas alto.</td></tr>';
     pie.innerHTML = h;
 }
 
