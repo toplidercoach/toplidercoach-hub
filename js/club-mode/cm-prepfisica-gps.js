@@ -1,4 +1,4 @@
-// ========== CM-PREPFISICA-GPS.JS - Importador de dispositivos GPS (v4, multimarca) ==========
+// ========== CM-PREPFISICA-GPS.JS - Importador de dispositivos GPS (v5, multimarca) ==========
 // Importa el CSV que exporta la plataforma del GPS con todos los jugadores de una sesion.
 // Reconoce la marca sola, por las columnas del archivo:
 //   - 'dispositivo' : formato del dispositivo TopLiderCoach (separador ';', campos entrecomillados,
@@ -11,6 +11,11 @@
 //   - 'soccerlab_xlsx' : Excel de sesion de SoccerLab ("Events progress": una hoja por sesion con la
 //                     fecha en el nombre, metricas en filas y jugadores en columnas). Es el archivo
 //                     que da la sesion correcta; se lee con SheetJS, que se carga solo al usarlo.
+//   - 'dispositivo_xlsx' : Excel del dispositivo TopLiderCoach. Mismas columnas que su CSV. La hoja
+//                     "Global" es el total de la sesion y cada una de las demas hojas es un ejercicio.
+// v5: el Excel del dispositivo se importa entero de una vez: la hoja "Global" como sesion (segmento
+//     TOTAL) y cada hoja de ejercicio como actividad de esa sesion, vinculada al banco de ejercicios
+//     (se propone sola con la sesion planificada del dia y se puede corregir antes de importar).
 // v4: minutos de SoccerLab = duracion de la sesion (como calcula SoccerLab sus m/min), no el tiempo
 //     activo; minutos editables en la vista previa (en partidos hay que poner los jugados); avisos
 //     antes de importar (velocidades imposibles, sesiones mezcladas, datos ya importados).
@@ -33,7 +38,15 @@ var cmPfDev = {
     jugadores: [],      // [{id, name, dorsal}]
     asignacion: {},     // indice de fila -> player_id | '' (no importar)
     metodo: {},         // indice de fila -> 'alias' | 'dorsal' | 'nombre' | 'aprox' | ''
-    sesionesDia: []     // sesiones GPS ya existentes en la fecha elegida (para anadir los porteros)
+    sesionesDia: [],    // sesiones GPS ya existentes en la fecha elegida (para anadir los porteros)
+    actividades: [],    // ejercicios del Excel del dispositivo: [{hoja, filas, ref, nombre, metodo, incluir}]
+    hojaTotal: '',      // nombre de la hoja que se usa como total de la sesion
+    planEj: [],         // ejercicios de la sesion planificada ese dia: [{ref, nombre}]
+    planNombre: '',     // nombre de esa sesion planificada
+    banco: null,        // banco de ejercicios del club: [{ref, nombre}]
+    actRecordados: null,// hoja normalizada -> {ref, nombre} (vinculos de importaciones anteriores)
+    actCargando: false,
+    actTurno: 0
 };
 
 var CMPF_DEV_FORMATOS = {
@@ -41,6 +54,12 @@ var CMPF_DEV_FORMATOS = {
         etiqueta: 'Dispositivo TopLiderCoach',
         source: 'device_csv',
         nota: 'Zonas: 0-7 / 7-14 / 14-19 / 19-25 / +25 km/h (la Z5 se calcula por diferencia con la distancia total). HSR = HID &gt;19 &middot; Sprint = HID &gt;24. Los HID &gt;21 y acc/dec a 2,5 y 4 m/s&sup2; se guardan en metricas extra.'
+    },
+    dispositivo_xlsx: {
+        etiqueta: 'Dispositivo TopLiderCoach (Excel)',
+        source: 'device_csv',
+        marca: 'dispositivo',
+        nota: 'Excel del dispositivo: la hoja "Global" es el total de la sesion y cada una de las demas hojas es un ejercicio. Zonas: 0-7 / 7-14 / 14-19 / 19-25 / +25 km/h (la Z5 se calcula por diferencia con la distancia total). HSR = HID &gt;19 &middot; Sprint = HID &gt;24. Los HID &gt;21 y acc/dec a 2,5 y 4 m/s&sup2; se guardan en metricas extra.'
     },
     soccerlab: {
         etiqueta: 'SoccerLab',
@@ -108,7 +127,7 @@ function cmPfDevParseLinea(linea) {
 function cmPfDevParseTiempo(t) {
     // "49' 43''" -> minutos decimales
     if (!t) return null;
-    var m = t.match(/(\d+)'\s*(\d+)?/);
+    var m = String(t).match(/(\d+)'\s*(\d+)?/);
     if (!m) return null;
     return parseInt(m[1]) + (m[2] ? parseInt(m[2]) / 60 : 0);
 }
@@ -116,7 +135,7 @@ function cmPfDevParseTiempo(t) {
 function cmPfDevParseFecha(f) {
     // "08/08/2026 12:30" -> "2026-08-08"
     if (!f) return null;
-    var m = f.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    var m = String(f).match(/(\d{2})\/(\d{2})\/(\d{4})/);
     if (!m) return null;
     return m[3] + '-' + m[2] + '-' + m[1];
 }
@@ -162,10 +181,12 @@ function cmPfDevDetectar(cabecera) {
 }
 
 // ---------- Parseo: dispositivo TopLiderCoach ----------
-function cmPfDevParsearDispositivo(lineas) {
-    var cab = cmPfDevParseLinea(lineas[0]);
+// cab: nombres de columna; registros: una lista de valores por jugador. Sirve igual para el CSV
+// (todo texto) que para el Excel (numeros ya como numeros).
+function cmPfDevParsearDispositivoTabla(cab, registros) {
+    cab = cab.map(function (c) { return String(c === null || c === undefined ? '' : c).trim(); });
     var idx = {};
-    cab.forEach(function (c, i) { idx[c] = i; });
+    cab.forEach(function (c, i) { if (c && idx[c] === undefined) idx[c] = i; });
 
     var requeridas = ['Player No.', 'Player Name', 'Time Played', 'Distance (m)'];
     for (var r = 0; r < requeridas.length; r++) {
@@ -182,12 +203,15 @@ function cmPfDevParsearDispositivo(lineas) {
     var cAcc25 = col('# of Accelerations (> 2.5'), cAcc30 = col('# of Accelerations (> 3'), cAcc40 = col('# of Accelerations (> 4');
     var cDec25 = col('# of Decelerations (> 2.5'), cDec30 = col('# of Decelerations (> 3'), cDec40 = col('# of Decelerations (> 4');
     var cR1 = col('Distance Speed Range (0'), cR2 = col('Distance Speed Range (7'), cR3 = col('Distance Speed Range (14'), cR4 = col('Distance Speed Range (19');
+    var txt = function (x) { return String(x === null || x === undefined ? '' : x).trim(); };
 
     var filas = [], fecha = null;
-    for (var li = 1; li < lineas.length; li++) {
-        var v = cmPfDevParseLinea(lineas[li]);
+    for (var li = 0; li < registros.length; li++) {
+        var v = registros[li] || [];
         if (v.length < 5) continue;
-        if (!fecha) fecha = cmPfDevParseFecha(v[idx['Activity Date']]);
+        var nombre = txt(v[idx['Player Name']]);
+        if (!nombre) continue;
+        if (!fecha && idx['Activity Date'] !== undefined) fecha = cmPfDevParseFecha(v[idx['Activity Date']]);
 
         var td = cmPfDevNum(v[idx['Distance (m)']]);
         var minutos = cmPfDevParseTiempo(v[idx['Time Played']]);
@@ -204,8 +228,8 @@ function cmPfDevParsearDispositivo(lineas) {
         var dec25 = cDec25 >= 0 ? cmPfDevNum(v[cDec25]) : null, dec40 = cDec40 >= 0 ? cmPfDevNum(v[cDec40]) : null;
 
         filas.push({
-            dorsal_csv: v[idx['Player No.']],
-            nombre_csv: v[idx['Player Name']],
+            dorsal_csv: txt(v[idx['Player No.']]),
+            nombre_csv: nombre,
             minutos: minutos,
             duracion_sesion: null,
             inactivo: false,
@@ -231,6 +255,64 @@ function cmPfDevParsearDispositivo(lineas) {
         });
     }
     return { filas: filas, fecha: fecha };
+}
+
+// CSV del dispositivo: lineas de texto con los campos entrecomillados
+function cmPfDevParsearDispositivo(lineas) {
+    var registros = [];
+    for (var li = 1; li < lineas.length; li++) registros.push(cmPfDevParseLinea(lineas[li]));
+    return cmPfDevParsearDispositivoTabla(cmPfDevParseLinea(lineas[0]), registros);
+}
+
+// ---------- Parseo: Excel del dispositivo TopLiderCoach ----------
+// Fila de cabecera de una hoja del dispositivo (la que trae "Player No." y "Player Name"), o -1
+function cmPfDevCabeceraDispositivo(rows) {
+    for (var r = 0; r < rows.length && r < 6; r++) {
+        var c = (rows[r] || []).map(function (x) { return String(x === null || x === undefined ? '' : x).trim(); });
+        if (c.indexOf('Player No.') !== -1 && c.indexOf('Player Name') !== -1) return r;
+    }
+    return -1;
+}
+
+function cmPfDevEsExcelDispositivo(hojas) {
+    return hojas.some(function (h) { return cmPfDevCabeceraDispositivo(h.rows) !== -1; });
+}
+
+// Titulo sugerido desde el nombre: "sesion_88_26-27_-_15-12-2026.xlsx" -> "sesion 88 26-27"
+function cmPfDevTituloArchivo(nombre) {
+    var base = String(nombre || '').replace(/\.(csv|xlsx)$/i, '');
+    var corte = base.search(/[ _]-[ _]|[ _]\d{2}-\d{2}-\d{4}/);
+    return (corte > 0 ? base.substring(0, corte) : base).replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// hojas: [{nombre, rows}] -> {filas, fecha, titulo, hojaTotal, actividades:[{hoja, filas}]}
+// La hoja "Global" es el total de la sesion (si no existe, la primera); las demas son ejercicios.
+function cmPfDevParsearDispositivoExcel(hojas, nombreArchivo) {
+    var leidas = [];
+    hojas.forEach(function (h) {
+        var c = cmPfDevCabeceraDispositivo(h.rows);
+        if (c === -1) return;
+        var res;
+        try { res = cmPfDevParsearDispositivoTabla(h.rows[c], h.rows.slice(c + 1)); } catch (e) { return; }
+        if (res.filas.length) leidas.push({ nombre: String(h.nombre || '').trim(), filas: res.filas, fecha: res.fecha });
+    });
+    if (!leidas.length) throw new Error('No se han podido leer jugadores en el Excel del dispositivo.');
+
+    var iTotal = 0;
+    for (var i = 0; i < leidas.length; i++) {
+        if (cmPfDevNorm(leidas[i].nombre) === 'GLOBAL') { iTotal = i; break; }
+    }
+    var total = leidas[iTotal];
+    var fecha = total.fecha;
+    if (!fecha) {
+        var mf = String(nombreArchivo || '').match(/(\d{2})-(\d{2})-(\d{4})/);
+        if (mf) fecha = mf[3] + '-' + mf[2] + '-' + mf[1];
+    }
+    var actividades = [];
+    leidas.forEach(function (h, j) {
+        if (j !== iTotal) actividades.push({ hoja: h.nombre, filas: h.filas });
+    });
+    return { filas: total.filas, fecha: fecha, titulo: cmPfDevTituloArchivo(nombreArchivo), hojaTotal: total.nombre, actividades: actividades };
 }
 
 // ---------- Parseo: SoccerLab ----------
@@ -402,7 +484,7 @@ function cmPfDevParsearSoccerlabExcel(hojas, nombreArchivo) {
             } catch (e) { /* siguiente hoja */ }
         }
     }
-    if (!eventos.length) throw new Error('No se reconoce el Excel. Se admite el Excel de sesion de SoccerLab ("Events progress").');
+    if (!eventos.length) throw new Error('No se reconoce el Excel. Se admiten el Excel del dispositivo TopLiderCoach y el Excel de sesion de SoccerLab ("Events progress").');
     return eventos;
 }
 
@@ -536,7 +618,7 @@ function cmPfDevParsear(texto, nombreArchivo) {
     if (lineas.length < 2) throw new Error('El CSV no tiene datos');
 
     var formato = cmPfDevDetectar(lineas[0]);
-    if (!formato) throw new Error('Formato no reconocido. Marcas admitidas: dispositivo TopLiderCoach, SoccerLab (CSV o Excel de sesion) y UBIKO.');
+    if (!formato) throw new Error('Formato no reconocido. Marcas admitidas: dispositivo TopLiderCoach (CSV o Excel), SoccerLab (CSV o Excel de sesion) y UBIKO.');
 
     var res, fecha, titulo;
     if (formato === 'soccerlab') {
@@ -689,7 +771,7 @@ function cmPfDevAbrir() {
             '<h3>Importar sesion del dispositivo GPS</h3>' +
             '<button style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer" onclick="cmPfDevCerrar()">x</button>' +
         '</div>' +
-        '<p style="color:#94a3b8;font-size:13px;margin:6px 0 14px">Sube el archivo que exporta la plataforma de tu GPS (todos los jugadores de la sesion en un archivo). La marca se reconoce sola: dispositivo TopLiderCoach, SoccerLab (CSV o el Excel de sesion "Events progress") y UBIKO (porteros).</p>' +
+        '<p style="color:#94a3b8;font-size:13px;margin:6px 0 14px">Sube el archivo que exporta la plataforma de tu GPS (todos los jugadores de la sesion en un archivo). La marca se reconoce sola: dispositivo TopLiderCoach (CSV o Excel; con el Excel entran tambien los ejercicios, uno por hoja), SoccerLab (CSV o el Excel de sesion "Events progress") y UBIKO (porteros).</p>' +
         '<input type="file" id="cmpfdev-file" accept=".csv,.xlsx" style="color:#e2e8f0;font-size:13px" onchange="cmPfDevLeerArchivo(this)">' +
         '<div id="cmpfdev-contenido" style="margin-top:16px"></div>' +
     '</div>';
@@ -709,6 +791,14 @@ function cmPfDevCerrar() {
     cmPfDev.eventoIdx = 0;
     cmPfDev.avisos = [];
     cmPfDev.duplicado = null;
+    cmPfDev.actividades = [];
+    cmPfDev.hojaTotal = '';
+    cmPfDev.planEj = [];
+    cmPfDev.planNombre = '';
+    cmPfDev.banco = null;
+    cmPfDev.actRecordados = null;
+    cmPfDev.actCargando = false;
+    cmPfDev.actTurno++;
 }
 
 // ---------- Leer y parsear el archivo ----------
@@ -724,6 +814,9 @@ function cmPfDevLeerArchivo(input) {
             cmPfDev.archivo = file.name;
             cmPfDev.eventos = [];
             cmPfDev.eventoIdx = 0;
+            cmPfDev.actividades = [];
+            cmPfDev.hojaTotal = '';
+            cmPfDev.actRecordados = null;
             if (esExcel) {
                 var cont = document.getElementById('cmpfdev-contenido');
                 if (cont) cont.innerHTML = '<p style="color:#94a3b8;font-size:13px">Leyendo el Excel...</p>';
@@ -732,6 +825,20 @@ function cmPfDevLeerArchivo(input) {
                     var hojas = wb.SheetNames.map(function (n) {
                         return { nombre: n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: null }) };
                     });
+                    if (cmPfDevEsExcelDispositivo(hojas)) {
+                        // Excel del dispositivo: hoja "Global" = sesion, resto de hojas = ejercicios
+                        var rd = cmPfDevParsearDispositivoExcel(hojas, file.name);
+                        cmPfDev.formato = 'dispositivo_xlsx';
+                        cmPfDev.filas = rd.filas;
+                        cmPfDev.fechaCsv = rd.fecha;
+                        cmPfDev.tituloCsv = rd.titulo || '';
+                        cmPfDev.hojaTotal = rd.hojaTotal;
+                        cmPfDev.actividades = rd.actividades.map(function (a) {
+                            return { hoja: a.hoja, filas: a.filas, ref: '', nombre: '', metodo: '', incluir: true };
+                        });
+                        cmPfDevCargarJugadoresYRender();
+                        return;
+                    }
                     cmPfDev.eventos = cmPfDevParsearSoccerlabExcel(hojas, file.name);
                     cmPfDevUsarEvento(0);
                 }).catch(function (err) {
@@ -989,6 +1096,8 @@ function cmPfDevRenderPreview() {
     });
     h += '</tbody></table>';
 
+    if (cmPfDev.actividades.length) h += '<div id="cmpfdev-actividades" style="margin-top:18px"></div>';
+
     h += '<p style="color:#64748b;font-size:11px;margin-top:10px">' + fmt.nota + '</p>';
 
     h += '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
@@ -1004,6 +1113,13 @@ function cmPfDevRenderPreview() {
         var fe = document.getElementById('cmpfdev-fecha');
         if (fe) fe.onchange = cmPfDevCargarSesionesDia;
         cmPfDevCargarSesionesDia();
+    }
+
+    // Excel del dispositivo: ejercicios (una hoja cada uno) con su vinculo al banco
+    if (cmPfDev.actividades.length) {
+        var fe2 = document.getElementById('cmpfdev-fecha');
+        if (fe2) fe2.onchange = cmPfDevActCargar;
+        cmPfDevActCargar();
     }
 }
 
@@ -1032,6 +1148,306 @@ async function cmPfDevCargarSesionesDia() {
     // Por defecto, la que no sea de UBIKO (la de los jugadores de campo); si no, la primera
     var pref = cmPfDev.sesionesDia.filter(function (s) { return s.source !== 'ubiko_csv'; })[0] || cmPfDev.sesionesDia[0];
     sel.value = pref ? pref.id : '';
+}
+
+// ---------- Ejercicios de la sesion: hojas del Excel del dispositivo ----------
+function cmPfDevEsc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Clave de un jugador del archivo (dorsal + nombre): une las filas de cada hoja con las de "Global"
+function cmPfDevActClave(f) {
+    var d = parseInt(f.dorsal_csv);
+    return (isNaN(d) ? '' : d) + '|' + cmPfDevNorm(f.nombre_csv);
+}
+
+var CMPF_DEV_ACT_VACIAS = { DEL: 1, LOS: 1, LAS: 1, CON: 1, POR: 1, PARA: 1, UNA: 1, UNO: 1, QUE: 1, SIN: 1 };
+function cmPfDevActTokens(s) {
+    return cmPfDevNorm(s).split(' ').filter(function (t) { return t.length >= 3 && !CMPF_DEV_ACT_VACIAS[t]; });
+}
+
+// Parecido entre el nombre de la hoja y el de un ejercicio: 100 = igual, 50 = uno contiene al otro,
+// y si no, el numero de palabras en comun ("pase" y "pases" cuentan como la misma)
+function cmPfDevActPuntos(hoja, nombre) {
+    var a = cmPfDevNorm(hoja), b = cmPfDevNorm(nombre);
+    if (!a || !b) return 0;
+    if (a === b) return 100;
+    if (a.length >= 4 && b.length >= 4 && (a.indexOf(b) !== -1 || b.indexOf(a) !== -1)) return 50;
+    var ta = cmPfDevActTokens(hoja), tb = cmPfDevActTokens(nombre), n = 0;
+    ta.forEach(function (x) {
+        var hay = tb.some(function (y) {
+            if (x === y) return true;
+            if (Math.min(x.length, y.length) >= 4 && (x.indexOf(y) === 0 || y.indexOf(x) === 0)) return true;
+            return cmPfDevTokenIgual(x, y);
+        });
+        if (hay) n++;
+    });
+    return n;
+}
+
+// El ejercicio mas parecido de una lista [{ref, nombre}], solo si es el unico mejor y llega al minimo
+function cmPfDevActMejor(hoja, lista, minimo) {
+    var mejor = 0, cands = [];
+    (lista || []).forEach(function (e) {
+        var p = cmPfDevActPuntos(hoja, e.nombre);
+        if (p > mejor) { mejor = p; cands = [e]; }
+        else if (p === mejor && p > 0) cands.push(e);
+    });
+    if (mejor >= minimo && cands.length === 1) return { ej: cands[0], puntos: mejor };
+    return null;
+}
+
+// Propone el ejercicio de cada hoja: 1) el vinculo usado en otra importacion, 2) la sesion planificada
+// de ese dia, 3) el banco (solo si el nombre coincide bien). Lo elegido a mano no se toca.
+function cmPfDevActProponer() {
+    var rec = cmPfDev.actRecordados || {};
+    cmPfDev.actividades.forEach(function (a) {
+        if (a.metodo === 'manual') return;
+        a.ref = ''; a.nombre = ''; a.metodo = '';
+        var r = rec[cmPfDevNorm(a.hoja)];
+        if (r && r.ref) { a.ref = r.ref; a.nombre = r.nombre; a.metodo = 'recordado'; return; }
+        var m = cmPfDevActMejor(a.hoja, cmPfDev.planEj, 1);
+        if (m) { a.ref = m.ej.ref; a.nombre = m.ej.nombre; a.metodo = m.puntos >= 50 ? 'plan' : 'aprox'; return; }
+        m = cmPfDevActMejor(a.hoja, cmPfDev.banco, 2);
+        if (m) { a.ref = m.ej.ref; a.nombre = m.ej.nombre; a.metodo = m.puntos >= 100 ? 'banco' : 'aprox'; }
+    });
+}
+
+// Carga la sesion planificada del dia (solo lectura), el banco y los vinculos de otras importaciones
+async function cmPfDevActCargar() {
+    if (!cmPfDev.actividades.length) return;
+    var turno = ++cmPfDev.actTurno;
+    cmPfDev.actCargando = true;
+    cmPfDevActPintar();
+
+    var fecha = (document.getElementById('cmpfdev-fecha') || {}).value || cmPfDev.fechaCsv;
+    var plan = [], planNombre = '';
+    try {
+        if (fecha) {
+            var r = await supabaseClient.from('training_sessions')
+                .select('id, name, warm_up, main_part, cool_down')
+                .eq('club_id', clubId).eq('session_date', fecha)
+                .order('created_at', { ascending: false }).limit(1);
+            var ts = (r.data && r.data[0]) || null;
+            if (ts) {
+                planNombre = ts.name || '';
+                var vistos = {};
+                ['warm_up', 'main_part', 'cool_down'].forEach(function (sec) {
+                    (Array.isArray(ts[sec]) ? ts[sec] : []).forEach(function (ej) {
+                        if (!ej || ej.id === undefined || ej.id === null) return;
+                        var ref = String(ej.id);
+                        if (vistos[ref]) return;
+                        vistos[ref] = true;
+                        plan.push({ ref: ref, nombre: ej.titulo || 'Ejercicio' });
+                    });
+                });
+            }
+        }
+    } catch (e) { console.warn('[PrepFisica] No se pudo leer la sesion planificada', e); }
+
+    var banco = cmPfDev.banco;
+    if (!banco) {
+        try {
+            var filtros = ['club_id.eq.' + clubId];
+            if (typeof usuario !== 'undefined' && usuario && usuario.id) filtros.push('coach_id.eq.' + String(usuario.id));
+            var rb = await supabaseClient.from('custom_exercises').select('id, name').or(filtros.join(',')).order('name');
+            if (rb.error) throw rb.error;
+            banco = (rb.data || []).map(function (e) { return { ref: String(e.id), nombre: e.name || 'Ejercicio' }; });
+        } catch (e) { console.warn('[PrepFisica] No se pudo leer el banco de ejercicios', e); banco = null; }
+    }
+
+    var recordados = cmPfDev.actRecordados;
+    if (!recordados) {
+        recordados = {};
+        try {
+            var claves = cmPfDev.actividades.map(function (a) { return cmPfDevNorm(a.hoja); }).filter(function (k) { return k; });
+            if (claves.length) {
+                var rr = await supabaseClient.from('cm_pf_gps_player_data')
+                    .select('activity_ref, extra_metrics')
+                    .eq('club_id', clubId).not('activity_ref', 'is', null)
+                    .in('extra_metrics->>gps_sheet', claves).limit(1000);
+                (rr.data || []).forEach(function (d) {
+                    var em = d.extra_metrics || {};
+                    if (em.gps_sheet && d.activity_ref) recordados[em.gps_sheet] = { ref: String(d.activity_ref), nombre: em.activity_name || '' };
+                });
+            }
+        } catch (e) { /* sin vinculos recordados: se propone por nombre */ }
+    }
+
+    if (turno !== cmPfDev.actTurno) return;       // se ha cambiado la fecha o el archivo mientras cargaba
+    cmPfDev.planEj = plan;
+    cmPfDev.planNombre = planNombre;
+    if (banco) cmPfDev.banco = banco;
+    // El nombre bueno de un vinculo recordado es el que tenga hoy el ejercicio
+    var nombres = {};
+    (banco || []).forEach(function (e) { nombres[e.ref] = e.nombre; });
+    plan.forEach(function (e) { nombres[e.ref] = e.nombre; });
+    Object.keys(recordados).forEach(function (k) {
+        if (nombres[recordados[k].ref]) recordados[k].nombre = nombres[recordados[k].ref];
+        if (!recordados[k].nombre) delete recordados[k];
+    });
+    cmPfDev.actRecordados = recordados;
+    cmPfDev.actCargando = false;
+    cmPfDevActProponer();
+    cmPfDevActPintar();
+}
+
+function cmPfDevActElegir(i, ref) {
+    var a = cmPfDev.actividades[i];
+    if (!a) return;
+    var nombre = '';
+    (cmPfDev.planEj || []).concat(cmPfDev.banco || []).forEach(function (e) { if (!nombre && e.ref === ref) nombre = e.nombre; });
+    if (ref && !nombre && a.ref === ref) nombre = a.nombre;
+    a.ref = ref || '';
+    a.nombre = ref ? nombre : '';
+    a.metodo = 'manual';
+    cmPfDevActPintar();
+}
+
+function cmPfDevActIncluir(i, si) {
+    var a = cmPfDev.actividades[i];
+    if (!a) return;
+    a.incluir = !!si;
+    cmPfDevActPintar();
+}
+
+// Media de un dato entre los jugadores que hicieron el ejercicio
+function cmPfDevActMedia(filas, campo) {
+    var v = filas.map(function (f) { return f[campo]; }).filter(function (x) { return x !== null && x !== undefined && x > 0; });
+    if (!v.length) return null;
+    return v.reduce(function (s, x) { return s + x; }, 0) / v.length;
+}
+
+function cmPfDevActPintar() {
+    var caja = document.getElementById('cmpfdev-actividades');
+    if (!caja) return;
+    var acts = cmPfDev.actividades;
+    if (!acts.length) { caja.innerHTML = ''; return; }
+
+    var h = '<div style="color:#e2e8f0;font-size:14px;font-weight:700">Ejercicios de la sesion (' + acts.length + ')</div>' +
+        '<p style="color:#94a3b8;font-size:12px;margin:4px 0 0">Cada hoja del Excel es un ejercicio. La hoja "' + cmPfDevEsc(cmPfDev.hojaTotal) + '" es el total de la sesion (la tabla de arriba). ' +
+        'Comprueba que cada hoja apunta al ejercicio correcto de tu banco: asi sus datos van a la ficha GPS de ese ejercicio.</p>';
+
+    if (cmPfDev.actCargando) {
+        caja.innerHTML = h + '<p style="color:#94a3b8;font-size:12px;margin-top:8px">Buscando la sesion planificada de ese dia y el banco de ejercicios...</p>';
+        return;
+    }
+
+    h += '<p style="color:#64748b;font-size:11px;margin:4px 0 0">' +
+        (cmPfDev.planEj.length ? 'Sesion planificada ese dia: <b style="color:#cbd5e1">' + cmPfDevEsc(cmPfDev.planNombre || 'sin nombre') + '</b> (' + cmPfDev.planEj.length + ' ejercicios).'
+            : 'No hay sesion planificada en el HUB para ese dia: elige cada ejercicio en el banco.') + '</p>';
+
+    var enPlan = {}, enBanco = {};
+    cmPfDev.planEj.forEach(function (e) { enPlan[e.ref] = true; });
+    (cmPfDev.banco || []).forEach(function (e) { enBanco[e.ref] = true; });
+
+    h += '<table class="cmpfdev-tabla"><thead><tr><th></th><th>Hoja del Excel</th><th>Ejercicio del banco</th><th>Jug.</th><th>Min</th><th>Dist. media</th><th>Estado</th></tr></thead><tbody>';
+    var sumaMedias = 0;
+    acts.forEach(function (a, i) {
+        var opts = '<option value="">-- Sin vincular (se guarda con el nombre de la hoja) --</option>';
+        if (a.ref && !enPlan[a.ref] && !enBanco[a.ref]) opts += '<option value="' + cmPfDevEsc(a.ref) + '" selected>' + cmPfDevEsc(a.nombre) + '</option>';
+        if (cmPfDev.planEj.length) {
+            opts += '<optgroup label="Sesion planificada de ese dia">';
+            cmPfDev.planEj.forEach(function (e) {
+                opts += '<option value="' + cmPfDevEsc(e.ref) + '"' + (a.ref === e.ref ? ' selected' : '') + '>' + cmPfDevEsc(e.nombre) + '</option>';
+            });
+            opts += '</optgroup>';
+        }
+        var resto = (cmPfDev.banco || []).filter(function (e) { return !enPlan[e.ref]; });
+        if (resto.length) {
+            opts += '<optgroup label="Banco de ejercicios">';
+            resto.forEach(function (e) {
+                opts += '<option value="' + cmPfDevEsc(e.ref) + '"' + (a.ref === e.ref ? ' selected' : '') + '>' + cmPfDevEsc(e.nombre) + '</option>';
+            });
+            opts += '</optgroup>';
+        }
+
+        var estado;
+        if (!a.incluir) estado = '<span class="cmpfdev-off">No se importa</span>';
+        else if (!a.ref) estado = '<span class="cmpfdev-warn" title="Sin vincular al banco: se guarda en la sesion, pero sus datos no van a ninguna ficha de ejercicio">Sin vincular</span>';
+        else if (a.metodo === 'aprox') estado = '<span class="cmpfdev-warn" title="Propuesto por nombre parecido: comprueba que es el ejercicio correcto">Revisar</span>';
+        else if (a.metodo === 'recordado') estado = '<span class="cmpfdev-ok" title="Es el ejercicio que elegiste para esta hoja en otra importacion">Recordado</span>';
+        else estado = '<span class="cmpfdev-ok">Vinculado</span>';
+
+        var hechos = a.filas.filter(function (f) { return f.total_distance_m !== null && f.total_distance_m > 0; });
+        var mDist = cmPfDevActMedia(hechos, 'total_distance_m'), mMin = cmPfDevActMedia(hechos, 'minutos');
+        if (a.incluir && mDist) sumaMedias += mDist;
+
+        h += '<tr' + (a.incluir ? '' : ' style="opacity:.55"') + '>' +
+            '<td><input type="checkbox"' + (a.incluir ? ' checked' : '') + ' onchange="cmPfDevActIncluir(' + i + ',this.checked)" title="Importar este ejercicio"></td>' +
+            '<td>' + cmPfDevEsc(a.hoja) + '</td>' +
+            '<td><select style="max-width:300px" onchange="cmPfDevActElegir(' + i + ',this.value)"' + (a.incluir ? '' : ' disabled') + '>' + opts + '</select></td>' +
+            '<td>' + hechos.length + '</td>' +
+            '<td>' + (mMin ? (Math.round(mMin * 10) / 10) + "'" : '-') + '</td>' +
+            '<td>' + (mDist ? Math.round(mDist) + ' m' : '-') + '</td>' +
+            '<td>' + estado + '</td>' +
+        '</tr>';
+    });
+    h += '</tbody></table>';
+
+    // Comprobacion: los ejercicios, sumados, deberian dar el total de la sesion
+    var mTotal = cmPfDevActMedia(cmPfDev.filas, 'total_distance_m');
+    if (mTotal && sumaMedias) {
+        var pct = Math.round(sumaMedias / mTotal * 100);
+        h += '<p style="color:#64748b;font-size:11px;margin-top:8px">Comprobacion: los ejercicios marcados suman ' + Math.round(sumaMedias) + ' m de media por jugador, el ' + pct + ' % de los ' + Math.round(mTotal) + ' m de la sesion.</p>';
+    }
+    caja.innerHTML = h;
+}
+
+// Guarda cada hoja de ejercicio como un segmento de la sesion. Si el ejercicio ya estaba en la sesion
+// (mismo nombre de segmento), no se repite. Devuelve {ejercicios, filas, yaEstaban, sinVincular}.
+async function cmPfDevActGuardar(sid) {
+    var out = { ejercicios: 0, filas: 0, yaEstaban: 0, sinVincular: 0 };
+    var acts = cmPfDev.actividades.filter(function (a) { return a.incluir; });
+    if (!acts.length) return out;
+
+    // Jugador del club de cada fila del archivo (el emparejamiento hecho en la tabla de la sesion)
+    var pidDe = {};
+    cmPfDev.filas.forEach(function (f, i) {
+        if (cmPfDev.asignacion[i]) pidDe[cmPfDevActClave(f)] = cmPfDev.asignacion[i];
+    });
+
+    var ex = await supabaseClient.from('cm_pf_gps_player_data').select('segment_name')
+        .eq('session_id', sid).eq('archived', false).neq('segment_name', 'TOTAL');
+    if (ex.error) throw ex.error;
+    var yaHay = {};
+    (ex.data || []).forEach(function (r) { yaHay[r.segment_name] = true; });
+
+    var usados = {}, rows = [];
+    acts.forEach(function (a) {
+        var base = (a.ref && a.nombre) ? a.nombre : a.hoja;
+        if (cmPfDevNorm(base) === 'TOTAL') base = base + ' (ejercicio)';
+        // Si dos hojas apuntan al mismo ejercicio (se hizo dos veces), la segunda lleva (2)
+        var seg = base, n = 2;
+        while (usados[seg]) { seg = base + ' (' + n + ')'; n++; }
+        usados[seg] = true;
+        if (yaHay[seg]) { out.yaEstaban++; return; }
+
+        var antes = rows.length;
+        a.filas.forEach(function (f) {
+            var pid = pidDe[cmPfDevActClave(f)];
+            if (!pid) return;
+            if (!(f.total_distance_m > 0) || !f.minutos) return;      // no hizo este ejercicio
+            var row = cmPfDevFilaBD(f, pid, sid);
+            row.segment_name = seg;
+            row.activity_ref = a.ref || null;
+            row.extra_metrics.duration_exact_min = Math.round(f.minutos * 100) / 100;
+            row.extra_metrics.activity_name = base;
+            row.extra_metrics.gps_sheet = cmPfDevNorm(a.hoja);
+            rows.push(row);
+        });
+        if (rows.length > antes) {
+            out.ejercicios++;
+            if (!a.ref) out.sinVincular++;
+        }
+    });
+
+    if (rows.length) {
+        var res = await supabaseClient.from('cm_pf_gps_player_data').upsert(rows, { onConflict: 'session_id,player_id,segment_name' });
+        if (res.error) throw res.error;
+        out.filas = rows.length;
+    }
+    return out;
 }
 
 // ---------- Fila de la tabla cm_pf_gps_player_data a partir de una fila normalizada ----------
@@ -1117,6 +1533,13 @@ async function cmPfDevGuardar() {
         if (!tocados && !confirm('No has cambiado los minutos de ningun jugador.\n\nSoccerLab no exporta los minutos jugados: lo que hay ahora es el tiempo en movimiento, que se queda corto.\n\n¿Importar el partido asi?')) return;
     }
 
+    // Ejercicios del Excel sin vincular al banco: se avisa, porque sus datos no iran a ninguna ficha
+    var actsSel = cmPfDev.actividades.filter(function (a) { return a.incluir; });
+    var actsSueltas = actsSel.filter(function (a) { return !a.ref; });
+    if (actsSueltas.length && !confirm('Hay ' + actsSueltas.length + (actsSueltas.length === 1 ? ' ejercicio sin vincular' : ' ejercicios sin vincular') + ' al banco:\n\n' +
+        actsSueltas.map(function (a) { return '- ' + a.hoja; }).join('\n') +
+        '\n\nSe guardaran en la sesion con el nombre de la hoja, pero sus datos no iran a ninguna ficha de ejercicio.\n\n¿Importar asi?')) return;
+
     var btn = document.getElementById('cmpfdev-btn-guardar');
     if (btn) { btn.disabled = true; btn.textContent = 'Importando...'; }
 
@@ -1166,19 +1589,30 @@ async function cmPfDevGuardar() {
             rows.push(cmPfDevFilaBD(f, pid, sid));
         });
 
-        if (rows.length === 0) {
+        if (rows.length === 0 && !actsSel.length) {
             showToast(saltados > 0 ? 'Todos los jugadores ya estaban importados en esta sesion' : 'Nada que importar');
             if (btn) { btn.disabled = false; btn.textContent = 'Importar sesion'; }
             return;
         }
 
         // upsert: si el jugador tenia un registro archivado (borrado) en esta sesion, se sustituye por el nuevo
-        var res = await supabaseClient.from('cm_pf_gps_player_data').upsert(rows, { onConflict: 'session_id,player_id,segment_name' });
-        if (res.error) throw res.error;
+        if (rows.length) {
+            var res = await supabaseClient.from('cm_pf_gps_player_data').upsert(rows, { onConflict: 'session_id,player_id,segment_name' });
+            if (res.error) throw res.error;
+        }
+
+        // Ejercicios del Excel del dispositivo: un segmento por hoja
+        var ra = await cmPfDevActGuardar(sid);
 
         await cmPfDevGuardarAlias();
 
-        showToast(rows.length + ' jugadores importados' + (saltados > 0 ? ' (' + saltados + ' ya existian)' : ''));
+        var msg = rows.length + ' jugadores importados' + (saltados > 0 ? ' (' + saltados + ' ya existian)' : '');
+        if (actsSel.length) {
+            msg += ' · ' + ra.ejercicios + (ra.ejercicios === 1 ? ' ejercicio anadido' : ' ejercicios anadidos');
+            if (ra.yaEstaban) msg += ' (' + ra.yaEstaban + ' ya estaban)';
+            if (ra.sinVincular) msg += ' · ' + ra.sinVincular + ' sin vincular';
+        }
+        showToast(msg);
         cmPfDevCerrar();
         if (typeof cmPfCargarSesiones === 'function') cmPfCargarSesiones();
         if (typeof cmPfSes2SincronizarMinutos === 'function') cmPfSes2SincronizarMinutos(sid, true);
@@ -1188,4 +1622,4 @@ async function cmPfDevGuardar() {
     }
 }
 
-console.log('[PrepFisica] cm-prepfisica-gps.js v4 cargado (importador multimarca: dispositivo + SoccerLab CSV/Excel + UBIKO, minutos editables y avisos)');
+console.log('[PrepFisica] cm-prepfisica-gps.js v5 cargado (importador multimarca: dispositivo CSV/Excel con ejercicios + SoccerLab CSV/Excel + UBIKO)');
