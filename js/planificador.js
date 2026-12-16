@@ -863,34 +863,119 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             ej.nSeries = series; ej.minSerie = min; ej.duracion = series * min;
             renderizarSesion();
         }
+        // ---- Ritmo de la tarea: que tarea tiene el panel abierto y que tramo de la regla se ve ----
+        var planRitmo = { sec: null, idx: -1, base: null };
+        function planRitmoAbrir(seccion, idx) {
+            if (planRitmo.sec === seccion && planRitmo.idx === idx) { planRitmo.sec = null; planRitmo.idx = -1; }
+            else { planRitmo.sec = seccion; planRitmo.idx = idx; }
+            planRitmo.base = null;
+            renderizarSesion();
+        }
+        // campo: 'series' (1 a 20) o 'min' (1 a 180); valor: el numero tocado
+        function planRitmoPoner(seccion, idx, campo, valor) {
+            const ej = sesion[seccion] && sesion[seccion][idx];
+            if (!ej) return;
+            const p = planTareaPartes(ej);
+            let series = p.series, min = p.min;
+            if (campo === 'series') series = Math.min(20, Math.max(1, parseInt(valor) || 1));
+            else { min = Math.min(180, Math.max(1, parseInt(valor) || 1)); planRitmo.base = null; }
+            ej.nSeries = series; ej.minSerie = min; ej.duracion = series * min;
+            renderizarSesion();
+        }
+        // La regla ensena 15 minutos seguidos; con las flechas se pasa al tramo anterior o al siguiente
+        function planRitmoBase(min) {
+            if (planRitmo.base !== null) return planRitmo.base;
+            return Math.floor((Math.max(1, min) - 1) / 15) * 15 + 1;
+        }
+        function planRitmoRegla(delta, min) {
+            planRitmo.base = Math.min(166, Math.max(1, planRitmoBase(min) + delta * 15));
+            renderizarSesion();
+        }
+        // Minuto de la sesion en que empieza la tarea (porteros va en paralelo: no lleva)
+        function planTareaInicio(seccion, idx) {
+            const orden = ['previo', 'calentamiento', 'principal', 'enfriamiento', 'postcampo'];
+            const pos = orden.indexOf(seccion);
+            if (pos === -1) return null;
+            let t = 0;
+            for (let i = 0; i <= pos; i++) {
+                const arr = sesion[orden[i]] || [];
+                const hasta = i === pos ? idx : arr.length;
+                for (let k = 0; k < hasta; k++) t += Math.max(0, Math.round(parseFloat(arr[k].duracion) || 0));
+            }
+            return t;
+        }
+        function planRitmoPanel(ej, seccion, idx, p, libre) {
+            const a = "'" + seccion + "', " + idx;
+            const nHuecos = Math.min(20, Math.max(8, p.series + 1));
+            const ancho = Math.max(40, Math.min(96, Math.round(p.min * 9)));
+            let huecos = '';
+            for (let k = 1; k <= nHuecos; k++) {
+                const on = k <= p.series;
+                huecos += '<button type="button" class="tarea-hueco' + (on ? ' on' : '') + '" style="width:' + ancho + 'px" title="' + k + (k === 1 ? ' serie' : ' series') + '" aria-pressed="' + on + '" onclick="event.stopPropagation(); planRitmoPoner(' + a + ", 'series', " + k + ')">' + (on ? p.min + '′' : '+') + '</button>';
+            }
+            const base = planRitmoBase(p.min);
+            let regla = base > 1 ? '<button type="button" class="tarea-tick mas" title="Minutos anteriores" onclick="event.stopPropagation(); planRitmoRegla(-1, ' + p.min + ')">‹</button>' : '';
+            for (let m = base; m < base + 15 && m <= 180; m++) {
+                regla += '<button type="button" class="tarea-tick' + (m === p.min ? ' on' : '') + '" title="' + m + (m === 1 ? ' minuto por serie' : ' minutos por serie') + '" aria-pressed="' + (m === p.min) + '" onclick="event.stopPropagation(); planRitmoPoner(' + a + ", 'min', " + m + ')">' + m + '</button>';
+            }
+            if (base + 15 <= 180) regla += '<button type="button" class="tarea-tick mas" title="Más minutos" onclick="event.stopPropagation(); planRitmoRegla(1, ' + p.min + ')">›</button>';
+            let carga = '';
+            try {
+                if (!libre && typeof planGps !== 'undefined' && planGps && planGps.mapa && planGps.mapa[ej.id]) {
+                    const r = planGps.mapa[ej.id], td = parseFloat(r.td_min);
+                    if (!isNaN(td)) {
+                        const m = Math.round(td * p.total);
+                        carga = '<div class="tarea-carga">Con este ritmo la tarea suma <b>' + (typeof planGpsFmt === 'function' ? planGpsFmt(m, 0) : m) + ' m</b> por jugador a la carga del día, según tus mediciones con GPS.</div>';
+                    }
+                }
+            } catch (e) { /* sin dato GPS */ }
+            return '<div class="tarea-panel" onclick="event.stopPropagation()">'
+                + '<div class="tarea-panel-tit">Series: toca hasta dónde quieres llegar</div>'
+                + '<div class="tarea-huecos">' + huecos + '</div>'
+                + '<div class="tarea-panel-tit">Minutos por serie: toca en la regla</div>'
+                + '<div class="tarea-regla">' + regla + '</div>'
+                + carga + '</div>';
+        }
         function planTareaTarjeta(ej, seccion, idx, total) {
             const libre = ej.tipo === 'libre', p = planTareaPartes(ej);
             const a = "'" + seccion + "', " + idx;
-            const paso = (campo, d, txt, tit, quieto) => '<button type="button" class="tarea-paso" title="' + tit + '"' + (quieto ? ' disabled' : '') + ' onclick="event.stopPropagation(); planTareaAjustar(' + a + ", '" + campo + "', " + d + ')">' + txt + '</button>';
             const meta = [];
             if (!libre && ej.jugadores) meta.push(planEsc(ej.jugadores) + ' jugadores');
             if (!libre && ej.espacio) meta.push(planEsc(ej.espacio));
             if (libre && ej.notas) meta.push('<i>' + planEsc(ej.notas.length > 90 ? ej.notas.slice(0, 90) + '…' : ej.notas) + '</i>');
             const nEq = (ej.equipos && ej.equipos.series) ? ej.equipos.series.length : 0;
-            return '<div class="tarea-card' + (libre ? ' libre' : '') + '"' + ((libre || ej.id === null || ej.id === undefined) ? '' : ' data-ejid="' + planEsc(ej.id) + '" data-min="' + (parseFloat(ej.duracion) || 0) + '"')
+            const abierta = planRitmo.sec === seccion && planRitmo.idx === idx;
+            const inicio = planTareaInicio(seccion, idx);
+            const esc = p.total > 0 ? Math.min(6, 190 / p.total) : 6;
+            const anchoB = Math.max(5, Math.round(p.min * esc));
+            let bloques = '';
+            for (let k = 0; k < p.series; k++) bloques += '<i style="width:' + anchoB + 'px"></i>';
+            const ritmoTxt = p.series + (p.series === 1 ? ' serie de ' : ' series de ') + p.min + '′';
+            return '<div class="tarea-card' + (libre ? ' libre' : '') + (abierta ? ' abierta' : '') + '"' + ((libre || ej.id === null || ej.id === undefined) ? '' : ' data-ejid="' + planEsc(ej.id) + '" data-min="' + (parseFloat(ej.duracion) || 0) + '"')
                 + ' data-sec="' + seccion + '" data-idx="' + idx + '"' + (total > 1 ? ' draggable="true" ondragstart="planTareaArrastra(event)" ondragover="planTareaSobre(event)" ondragleave="planTareaSale(event)" ondrop="planTareaSuelta(event)" ondragend="planTareaFin()"' : '') + '>'
+                + '<div class="tarea-fila">'
+                + (inicio === null ? '' : '<div class="tarea-inicio" title="Minuto de la sesión en que empieza la tarea">' + inicio + '′</div>')
                 + (libre ? '<div class="tarea-img vacia">Bloque libre</div>'
                          : '<div class="tarea-img' + (ej.imagen ? '' : ' vacia') + '" onclick="planBibAbrir(\'' + seccion + '\'); seleccionarEjercicio(\'' + ej.id + '\')" title="Ver el ejercicio">' + (ej.imagen ? '<img src="' + planEsc(ej.imagen) + '" alt="" loading="lazy" draggable="false">' : 'Sin imagen') + '</div>')
                 + '<div class="tarea-cuerpo">'
                 + '<div class="tarea-cab"><div class="tarea-titulo" title="' + planEsc(ej.titulo) + '">' + planEsc(ej.titulo) + '</div>'
                 + '<button type="button" class="tarea-lapiz" title="Cambiar el título solo en esta sesión" onclick="event.stopPropagation(); editarTituloSesion(' + a + ')">✏️</button></div>'
-                + '<div class="tarea-meta"><span>' + (meta.join(' · ') || '&nbsp;') + '</span>'
-                + '<button type="button" class="tarea-orden" title="Poner antes"' + (idx === 0 ? ' disabled' : '') + ' onclick="event.stopPropagation(); moverEjercicio(' + a + ', -1)">◀</button>'
-                + '<button type="button" class="tarea-orden" title="Poner después"' + (idx === total - 1 ? ' disabled' : '') + ' onclick="event.stopPropagation(); moverEjercicio(' + a + ', 1)">▶</button></div>'
+                + '<div class="tarea-meta"><span>' + (meta.join(' · ') || '&nbsp;') + '</span></div>'
                 + '<div class="tarea-tiempos">'
-                + '<div class="tarea-tiempo"><span>Series</span><div>' + paso('series', -1, '−', 'Una serie menos', p.series <= 1) + '<b>' + p.series + '</b>' + paso('series', 1, '+', 'Una serie más', p.series >= 20) + '</div></div>'
-                + '<div class="tarea-tiempo"><span>Minutos</span><div>' + paso('min', -1, '−', 'Un minuto menos', p.min <= 1) + '<b>' + p.min + '</b>' + paso('min', 1, '+', 'Un minuto más', p.min >= 180) + '</div></div>'
+                + '<button type="button" class="tarea-ritmo" title="Cambiar series y minutos" aria-expanded="' + abierta + '" onclick="event.stopPropagation(); planRitmoAbrir(' + a + ')">'
+                + '<span class="tarea-bloques">' + bloques + '</span><span class="tarea-ritmo-txt">' + ritmoTxt + '</span></button>'
                 + '<div class="tarea-total" title="Tiempo total de la tarea">' + p.total + ' min</div>'
+                + '</div>'
                 + '</div>'
                 + '<div class="tarea-acciones">'
                 + '<button type="button" class="eq" title="Montar equipos" onclick="event.stopPropagation(); eqAbrirModal(' + a + ')">Equipos' + (nEq ? ' ' + nEq : '') + '</button>'
+                + '<button type="button" class="tarea-orden" title="Poner antes"' + (idx === 0 ? ' disabled' : '') + ' onclick="event.stopPropagation(); moverEjercicio(' + a + ', -1)">▲</button>'
+                + '<button type="button" class="tarea-orden" title="Poner después"' + (idx === total - 1 ? ' disabled' : '') + ' onclick="event.stopPropagation(); moverEjercicio(' + a + ', 1)">▼</button>'
                 + '<button type="button" class="quitar" title="Quitar de la sesión" onclick="event.stopPropagation(); quitarEjercicio(' + a + ')">Quitar</button>'
-                + '</div></div></div>';
+                + '</div>'
+                + '</div>'
+                + (abierta ? planRitmoPanel(ej, seccion, idx, p, libre) : '')
+                + '</div>';
         }
 
         function renderizarSesion() {
@@ -964,7 +1049,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
         }
         function planTareaLado(ev, c) {
             const r = c.getBoundingClientRect();
-            return (ev.clientX - r.left) > r.width / 2 ? 1 : 0;
+            return (ev.clientY - r.top) > r.height / 2 ? 1 : 0;   // las tareas van en filas: antes = arriba, despues = abajo
         }
         function planTareaSobre(ev) {
             const c = ev.currentTarget;

@@ -1171,3 +1171,39 @@ body.bib-detalle #bib-det-cerrar { display: block; background: none; border: non
     #plan-barra .pb-leyenda { display: none; }
     #plan-barra .pb-acciones { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 }
+
+/* ===== Sesion: tareas en filas y ritmo por bloques (series y minutos) ===== */
+.tareas-grid { display: flex; flex-direction: column; gap: 8px; }
+.tarea-card { display: block; overflow: visible; }
+.tarea-card.abierta { border-color: #7c3aed; }
+.tarea-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px; min-width: 0; }
+.tarea-inicio span { display: block; font-size: 10px; font-weight: 600; color: #6b7280; } .tarea-inicio { flex: none; width: 70px; line-height: 1.15; font-size: 20px; font-weight: 700; color: #111827; font-variant-numeric: tabular-nums; }
+.tarea-img { flex: none; width: 150px; border-radius: 6px; overflow: hidden; }
+.tarea-card.libre .tarea-img { width: 150px; height: 44px; border-radius: 6px; }
+.tarea-cuerpo { flex: 1 1 340px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 0; align-content: center; }
+.tarea-cuerpo > * { grid-column: 1; margin: 2px 0; }
+.tarea-cuerpo > .tarea-gps { justify-self: start; }
+.tarea-cuerpo > .tarea-tiempos { grid-column: 2; grid-row: 1 / span 6; align-self: center; align-items: center; gap: 14px; margin: 0; }
+.tarea-ritmo { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 150px; max-width: 230px; padding: 7px 10px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; text-align: left; font-family: inherit; }
+.tarea-ritmo:hover, .tarea-card.abierta .tarea-ritmo { border-color: #7c3aed; background: #faf5ff; }
+.tarea-bloques { display: flex; gap: 2px; height: 14px; max-width: 100%; overflow: hidden; }
+.tarea-bloques i { flex: none; height: 14px; box-sizing: border-box; background: #a78bfa; border: 1px solid #6d28d9; border-radius: 2px; }
+.tarea-ritmo-txt { font-size: 13px; font-weight: 600; color: #111827; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tarea-total { margin-left: 0; padding-bottom: 0; min-width: 64px; text-align: right; font-size: 17px; }
+.tarea-acciones { flex: none; flex-wrap: nowrap; align-items: center; gap: 4px; margin-left: auto; }
+.tarea-acciones button.quitar { margin-left: 0; }
+.tarea-card.soltar-antes { box-shadow: 0 -4px 0 0 #6366f1; }
+.tarea-card.soltar-despues { box-shadow: 0 4px 0 0 #6366f1; }
+.tarea-panel { margin: 0 12px 12px 96px; padding: 14px 16px; background: #f5f3ff; border-radius: 8px; }
+.tarea-panel-tit { margin: 0 0 7px; font-size: 13px; font-weight: 600; color: #111827; }
+.tarea-huecos { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+.tarea-hueco { height: 46px; box-sizing: border-box; padding: 0; border: 2px dashed #a1a1aa; border-radius: 6px; background: #fff; color: #52525b; font-family: inherit; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.tarea-hueco:hover { border-color: #6d28d9; }
+.tarea-hueco.on { border: 2px solid #6d28d9; background: #ddd6fe; color: #2e1065; }
+.tarea-regla { display: flex; max-width: 760px; border-top: 3px solid #111827; background: #fff; }
+.tarea-tick { flex: 1 1 0; min-width: 0; height: 42px; padding: 0; border: 0; border-left: 1px solid #111827; background: #fff; color: #111827; font-family: inherit; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
+.tarea-tick:hover { background: #ede9fe; }
+.tarea-tick.on { background: #6d28d9; color: #fff; font-weight: 700; }
+.tarea-tick.mas { flex: 0 0 36px; color: #6d28d9; font-size: 20px; font-weight: 700; }
+.tarea-carga { margin-top: 12px; font-size: 13px; color: #0f766e; }
+@media (max-width: 720px) { .tarea-panel { margin-left: 12px; } .tarea-img, .tarea-card.libre .tarea-img { width: 110px; } }
