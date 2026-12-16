@@ -1,5 +1,5 @@
 // ============================================================
-// CM-PF-ANTRO.JS v3 · Antropometria segun el informe de valoracion (ISAK)
+// CM-PF-ANTRO.JS v4 · Antropometria segun el informe de valoracion (ISAK)
 // Club Mode · Preparacion Fisica. Se carga DESPUES de cm-prepfisica.js
 // y sustituye sus funciones de la pestana Antropometria.
 // Tablas: cm_pf_anthropometry, cm_pf_antro_tomas
@@ -284,7 +284,8 @@ function cmPfRenderAntroTab(ct, mm) {
     if (m) { var ed = m.age_years != null ? parseFloat(m.age_years) : cmPfAntroEdad(m.player_id, m.measure_date); h += '<div class="cmpfa-sub">' + (ed != null ? cmPfAntroTxt(ed, 1) + ' años · ' : '') + 'valorado el ' + cmPfFormatFecha(m.measure_date) + (toma && toma.evaluador ? ' · ' + cmPfAntroEsc(toma.evaluador) : '') + '</div>'; }
     h += '</div></div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">';
     if (m) h += '<button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" onclick="cmPfEditarAntro(\'' + m.id + '\')">Editar medidas</button><button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" title="Quitar esta medición" onclick="cmPfArchivarAntro(\'' + m.id + '\')">Quitar</button>';
-    h += '<button class="cmpf-btn cmpf-btn-primary cmpf-btn-sm" onclick="cmPfMostrarFormAntro()">+ Nueva</button>';
+    h += '<button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" onclick="cmPfMostrarFormAntro()">+ Nueva</button>';
+    if (m) h += '<button class="cmpf-btn cmpf-btn-primary cmpf-btn-sm" onclick="cmPfAntroPdfJugador()">Informe PDF</button>';
     h += '<div style="display:flex;gap:8px;align-items:center;margin-left:6px"><div style="text-align:right"><div style="font-size:13px;font-weight:700">' + cmPfAntroEsc(club.name || j.team_name || '') + '</div><div class="cmpfa-sub">' + (m ? 'Temporada ' + cmPfAntroTemporada(m.measure_date) : '') + '</div></div>' + (club.logo_url ? '<img src="' + cmPfAntroEsc(club.logo_url) + '" alt="Escudo" style="width:52px;height:52px;object-fit:contain">' : '') + '</div>';
     h += '</div></div>';
     h += cmPfAntroFormHtml();
@@ -642,7 +643,7 @@ function cmPfAntroEqPintar() {
     var datos = cmPfAntroEqDatos(toma.id), total = cmPfAntroEqJug().length;
     var fechas = cmPfAntroEquipo.filter(function(x) { return x.toma_id === toma.id; }).map(function(x) { return x.measure_date; }).sort();
     h += '<div class="cmpfa-sub">' + (fechas.length ? (fechas[0] === fechas[fechas.length - 1] ? cmPfFormatFecha(fechas[0]) : cmPfFormatFecha(fechas[0]) + ' a ' + cmPfFormatFecha(fechas[fechas.length - 1])) + ' · ' : '') + datos.length + ' de ' + total + ' jugadores medidos · temporada ' + toma.temporada + '</div></div></div>';
-    h += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select style="' + sel + '" onchange="cmPfAntroEqSet(\'toma\',this.value)" aria-label="Toma">' + cmPfAntroTomas.slice().reverse().map(function(t) { return '<option value="' + t.id + '"' + (t.id === toma.id ? ' selected' : '') + '>' + cmPfAntroEsc(cmPfAntroTomaTxt(t)) + '</option>'; }).join('') + '</select><button class="cmpf-btn cmpf-btn-primary cmpf-btn-sm" onclick="cmPfAntroAbrirCarga()">Cargar medidas</button></div></div>';
+    h += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select style="' + sel + '" onchange="cmPfAntroEqSet(\'toma\',this.value)" aria-label="Toma">' + cmPfAntroTomas.slice().reverse().map(function(t) { return '<option value="' + t.id + '"' + (t.id === toma.id ? ' selected' : '') + '>' + cmPfAntroEsc(cmPfAntroTomaTxt(t)) + '</option>'; }).join('') + '</select><button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" onclick="cmPfAntroAbrirCarga()">Cargar medidas</button><button class="cmpf-btn cmpf-btn-primary cmpf-btn-sm" onclick="cmPfAntroPdfEquipo()">Informe de equipo PDF</button></div></div>';
     if (!datos.length) { ct.innerHTML = h + '<div class="cmpf-empty"><p>Ningún jugador medido en esta toma todavía.</p></div></div>'; return; }
 
     // --- Ranking ---
@@ -709,4 +710,202 @@ function cmPfAntroEqPintar() {
     ct.innerHTML = h;
 }
 
-console.log('[Prep. Fisica] cm-pf-antro.js v3 cargado');
+
+// ============================================================
+// INFORMES PDF (entrega 4): jugador y equipo. jsPDF se usa como jspdf.jsPDF
+// ============================================================
+var CMPF_ANTRO_C = { morado: [76, 29, 149], oro: [202, 138, 4], tinta: [30, 41, 59], gris: [100, 116, 139], linea: [226, 232, 240], suave: [245, 243, 255], verde: [13, 148, 136], ambar: [217, 119, 6], claro: [203, 213, 225], medio: [100, 116, 139], amarillo: [234, 179, 8] };
+function cmPfAntroPdfTxt(s) { return String(s == null ? '' : s).replace(/−/g, '-').replace(/—/g, '-'); }
+// Imagen (foto o escudo) como PNG para el PDF. Si el servidor de la imagen no deja leerla, devuelve null y el informe sale sin ella
+function cmPfAntroImg(url, circulo) {
+    return new Promise(function(res) {
+        if (!url) { res(null); return; }
+        var img = new Image(), fin = false, ok = function(v) { if (!fin) { fin = true; res(v); } };
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+            try {
+                var lado = 320, w = img.naturalWidth, h = img.naturalHeight, cv = document.createElement('canvas'), cx;
+                if (circulo) { cv.width = cv.height = lado; cx = cv.getContext('2d'); cx.beginPath(); cx.arc(lado / 2, lado / 2, lado / 2, 0, Math.PI * 2); cx.clip(); var m = Math.min(w, h); cx.drawImage(img, (w - m) / 2, (h - m) / 2, m, m, 0, 0, lado, lado); ok({ data: cv.toDataURL('image/png'), w: 1, h: 1 }); }
+                else { var k = Math.min(1, 400 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); ok({ data: cv.toDataURL('image/png'), w: w, h: h }); }
+            } catch (e) { console.warn('cmPfAntroImg:', e); ok(null); }
+        };
+        img.onerror = function() { ok(null); };
+        setTimeout(function() { ok(null); }, 6000);
+        img.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'pdf=1';
+    });
+}
+function cmPfAntroPdfCabecera(doc, titulo, linea2, logo) {
+    var C = CMPF_ANTRO_C, W = doc.internal.pageSize.getWidth();
+    doc.setFillColor.apply(doc, C.morado); doc.rect(0, 0, W, 28, 'F');
+    doc.setFillColor.apply(doc, C.oro); doc.rect(0, 28, W, 1.2, 'F');
+    var x = 14;
+    if (logo) { var k = Math.min(20 / logo.w, 20 / logo.h), lw = logo.w * k, lh = logo.h * k; doc.setFillColor(255, 255, 255); doc.roundedRect(13, 3.5, 21, 21, 2, 2, 'F'); doc.addImage(logo.data, 'PNG', 13.5 + (20 - lw) / 2, 4 + (20 - lh) / 2, lw, lh); x = 39; }
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(cmPfAntroPdfTxt(titulo), x, 13);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(cmPfAntroPdfTxt(linea2), x, 20);
+}
+function cmPfAntroPdfPie(doc) {
+    var n = doc.internal.getNumberOfPages(), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    for (var i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, CMPF_ANTRO_C.gris); doc.text('TopLiderCoach HUB · Informe generado el ' + new Date().toLocaleDateString('es-ES'), 14, H - 7); doc.text('Página ' + i + ' de ' + n, W - 14, H - 7, { align: 'right' }); }
+}
+function cmPfAntroPdfTitulo(doc, t, x, y, sub) {
+    var C = CMPF_ANTRO_C; doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor.apply(doc, C.morado); doc.text(cmPfAntroPdfTxt(t), x, y);
+    if (sub) { var w = doc.getTextWidth(cmPfAntroPdfTxt(t)); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor.apply(doc, C.gris); doc.text(cmPfAntroPdfTxt(sub), x + w + 3, y); }
+    doc.setDrawColor.apply(doc, C.oro); doc.setLineWidth(0.4); doc.line(x, y + 1.6, x + 12, y + 1.6);
+}
+// Fila de una medida con su posicion frente a la referencia
+function cmPfAntroPdfFila(doc, x, y, w, etq, valor, z) {
+    var C = CMPF_ANTRO_C, tx = x + w * 0.52, tw = w * 0.34, cx = tx + tw / 2;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor.apply(doc, C.tinta); doc.text(cmPfAntroPdfTxt(etq), x, y);
+    doc.setFont('helvetica', 'bold'); doc.text(cmPfAntroTxt(valor, 1), x + w * 0.48, y, { align: 'right' });
+    doc.setFillColor.apply(doc, C.suave); doc.rect(tx + tw / 3, y - 3, tw / 3, 3.6, 'F');
+    doc.setDrawColor.apply(doc, C.linea); doc.setLineWidth(0.3); doc.line(tx, y - 1.2, tx + tw, y - 1.2);
+    doc.setDrawColor.apply(doc, C.gris); doc.setLineWidth(0.25); doc.line(cx, y - 3.2, cx, y + 0.8);
+    if (z != null) { var fuera = Math.abs(z) > 1, px = cx + Math.max(-3, Math.min(3, z)) / 3 * tw / 2; doc.setFillColor.apply(doc, fuera ? C.ambar : C.verde); doc.circle(px, y - 1.2, 1.15, 'F'); doc.setFontSize(7.5); doc.setTextColor.apply(doc, fuera ? C.ambar : C.verde); doc.text(cmPfAntroPdfTxt(cmPfAntroZTxt(z)), x + w, y, { align: 'right' }); }
+    doc.setDrawColor.apply(doc, C.linea); doc.setLineWidth(0.1); doc.line(x, y + 1.9, x + w, y + 1.9);
+}
+
+async function cmPfAntroPdfJugador() {
+    if (typeof jspdf === 'undefined') { showToast('jsPDF no disponible', 'error'); return; }
+    var m = cmPfAntroFilas.filter(function(x) { return x.id === cmPfAntroSel; })[0], j = cmPfJugadorActual; if (!m || !j) return;
+    showToast('Preparando el informe...', 'success');
+    try {
+        var club = cmPfAntroClub || {}, imgs = await Promise.all([cmPfAntroImg(club.logo_url, false), cmPfAntroImg(j.photo_url, true)]);
+        var C = CMPF_ANTRO_C, doc = new jspdf.jsPDF('p', 'mm', 'a4'), W = 210, X = 14, AN = W - 28;
+        var toma = cmPfAntroTomas.filter(function(t) { return t.id === m.toma_id; })[0] || null;
+        var d = {}; CMPF_ANTRO_COLS.forEach(function(k) { d[k] = m[k] == null ? null : parseFloat(m[k]); });
+        var c = cmPfAntroCalcFila(m), talla = d.height_cm, grupo = cmPfAntroGrupo(m), edad = m.age_years != null ? parseFloat(m.age_years) : cmPfAntroEdad(m.player_id, m.measure_date);
+        var temp = cmPfAntroTemporada(m.measure_date);
+        cmPfAntroPdfCabecera(doc, 'VALORACIÓN ANTROPOMÉTRICA', (club.name || j.team_name || '') + ' · Temporada ' + temp + (toma ? ' · Toma ' + toma.numero : ''), imgs[0]);
+        // Jugador
+        var y = 36, tx = X;
+        if (imgs[1]) { doc.addImage(imgs[1].data, 'PNG', X, y, 24, 24); doc.setDrawColor.apply(doc, C.oro); doc.setLineWidth(0.6); doc.circle(X + 12, y + 12, 12, 'S'); tx = X + 29; }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor.apply(doc, C.tinta); doc.text(cmPfAntroPdfTxt(j.name || ''), tx, y + 10);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor.apply(doc, C.gris);
+        doc.text(cmPfAntroPdfTxt([j.position ? String(j.position).replace(/_/g, ' ') : null, j.dorsal ? 'n.º ' + j.dorsal : null, edad != null ? cmPfAntroTxt(edad, 1) + ' años' : null].filter(Boolean).join(' · ')), tx, y + 16);
+        doc.text(cmPfAntroPdfTxt('Valorado el ' + cmPfFormatFecha(m.measure_date) + (toma && toma.evaluador ? ' por ' + toma.evaluador : '')), tx, y + 21.5);
+        // Datos principales
+        y = 68; var bw = (AN - 15) / 6;
+        var pst = function(k) { var mt = CMPF_ANTRO_RANK.filter(function(x) { return x.k === k; })[0], p = cmPfAntroPuesto(grupo, mt, m.id); return p.n && p.de > 1 ? p.n + '.º de ' + p.de : ''; };
+        [['MASA CORPORAL', cmPfAntroTxt(d.weight_kg, 1), 'kg', 'IMC ' + cmPfAntroTxt(c.imc, 2), pst('peso')], ['TALLA', cmPfAntroTxt(talla, 1), 'cm', 'Cintura/talla ' + cmPfAntroTxt(c.cintura_talla, 2), ''], ['SUMA 6 PLIEGUES', cmPfAntroTxt(c.suma6, 1), 'mm', 'Ref. 42,97 ± 9,63', pst('suma6')], ['SUMA 8 PLIEGUES', cmPfAntroTxt(c.suma8, 1), 'mm', 'Ref. 56,20 ± 12,12', pst('suma8')], ['TEJIDO MUSCULAR', cmPfAntroTxt(c.muscular_pct, 1), '%', cmPfAntroTxt(c.muscular_kg, 2) + ' kg', pst('muscular_pct')], ['TEJIDO ADIPOSO', cmPfAntroTxt(c.adiposo_pct, 1), '%', cmPfAntroTxt(c.adiposo_kg, 2) + ' kg', pst('adiposo_pct')]].forEach(function(k, i) {
+            var bx = X + i * (bw + 3);
+            doc.setFillColor.apply(doc, C.suave); doc.roundedRect(bx, y, bw, 24, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(5.8); doc.setTextColor.apply(doc, C.gris); doc.text(k[0], bx + 2.5, y + 5);
+            doc.setFontSize(14); doc.setTextColor.apply(doc, C.tinta); doc.text(k[1], bx + 2.5, y + 12.5); var vw = doc.getTextWidth(k[1]);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, C.gris); doc.text(k[2], bx + 3.5 + vw, y + 12.5);
+            doc.setFontSize(6.5); doc.text(cmPfAntroPdfTxt(k[3]), bx + 2.5, y + 17.5);
+            if (k[4]) { doc.setFont('helvetica', 'bold'); doc.setTextColor.apply(doc, C.morado); doc.text(k[4] + ' del equipo', bx + 2.5, y + 21.5); }
+        });
+        // Composicion corporal
+        y = 102; cmPfAntroPdfTitulo(doc, 'Composición corporal', X, y, 'cuatro componentes · ' + cmPfAntroTxt(d.weight_kg, 2) + ' kg');
+        var comp = [['Muscular', 'muscular', C.verde, 'Lee'], ['Óseo', 'oseo', C.claro, 'Rocha'], ['Residual', 'residual', C.medio, 'por diferencia'], ['Adiposo', 'adiposo', C.amarillo, 'Kerr']];
+        if (c.residual_kg != null) {
+            var bx2 = X; y += 6;
+            comp.forEach(function(k) { var w2 = AN * Math.max(0, c[k[1] + '_pct']) / 100; doc.setFillColor.apply(doc, k[2]); doc.rect(bx2, y, Math.max(0, w2 - 0.5), 7, 'F'); bx2 += w2; });
+            y += 13;
+            comp.forEach(function(k, i) {
+                var cx2 = X + i * (AN / 4), z = cmPfAntroZ(k[1] + '_kg', c[k[1] + '_kg'], talla);
+                doc.setFillColor.apply(doc, k[2]); doc.rect(cx2, y - 2.6, 2.6, 2.6, 'F');
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor.apply(doc, C.gris); doc.text(k[0] + ' · ' + k[3], cx2 + 4, y);
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor.apply(doc, C.tinta); doc.text(cmPfAntroTxt(c[k[1] + '_pct'], 1) + ' %', cx2, y + 6.5);
+                doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor.apply(doc, C.gris); doc.text(cmPfAntroTxt(c[k[1] + '_kg'], 2) + ' kg' + (z != null ? '  ·  ' + cmPfAntroPdfTxt(cmPfAntroZTxt(z)) + ' frente a ref.' : ''), cx2, y + 11);
+            });
+            y += 18;
+        } else { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, C.gris); doc.text('Faltan medidas o la edad para calcular los cuatro componentes.', X, y + 7); y += 14; }
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, C.tinta);
+        doc.text(cmPfAntroPdfTxt('Índice músculo / óseo ' + cmPfAntroTxt(c.musculo_oseo, 2) + '     Cintura / cadera ' + cmPfAntroTxt(c.cintura_cadera, 2) + '     Cintura / talla ' + cmPfAntroTxt(c.cintura_talla, 2) + '     Masa lipídica (2 comp.) ' + cmPfAntroTxt(c.lipidica_pct, 1) + ' % · ' + cmPfAntroTxt(c.lipidica_kg, 2) + ' kg'), X, y);
+        // Somatotipo
+        y += 11; cmPfAntroPdfTitulo(doc, 'Somatotipo', X, y, 'Heath-Carter');
+        var sy = y + 8;
+        [['Endomorfia', c.endo, 'adiposidad relativa'], ['Mesomorfia', c.meso, 'robustez músculo-esquelética'], ['Ectomorfia', c.ecto, 'linealidad relativa']].forEach(function(k, i) {
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor.apply(doc, i === 1 ? C.verde : C.tinta); doc.text(cmPfAntroTxt(k[1], 1), X, sy + 6 + i * 17);
+            doc.setFontSize(9); doc.setTextColor.apply(doc, C.tinta); doc.text(k[0], X + 16, sy + 3 + i * 17);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor.apply(doc, C.gris); doc.text(k[2], X + 16, sy + 7 + i * 17);
+        });
+        // Somatocarta
+        var gx = X + 78, gy = y + 4, gw = 66, gh = 56, px = function(v) { return gx + (v + 8) / 16 * gw; }, py = function(v) { return gy + gh - (v + 9) / 25 * gh; };
+        doc.setDrawColor.apply(doc, C.linea); doc.setLineWidth(0.25); doc.line(px(-8), py(0), px(8), py(0)); doc.line(px(0), py(-9), px(0), py(16));
+        doc.setDrawColor.apply(doc, C.claro); doc.setLineWidth(0.3); doc.line(px(0), py(14), px(7.5), py(-7.5)); doc.line(px(7.5), py(-7.5), px(-7.5), py(-7.5)); doc.line(px(-7.5), py(-7.5), px(0), py(14));
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor.apply(doc, C.gris); doc.text('Mesomorfia', px(0), gy + 1.5, { align: 'center' }); doc.text('Endomorfia', px(-8), gy + gh + 1); doc.text('Ectomorfia', px(8), gy + gh + 1, { align: 'right' });
+        var yo = null; grupo.forEach(function(g) { var q = g.c; if (q.endo == null || q.meso == null || q.ecto == null) return; var sx = q.ecto - q.endo, syv = 2 * q.meso - (q.endo + q.ecto); if (g.id === m.id) { yo = [sx, syv]; return; } doc.setFillColor.apply(doc, C.claro); doc.circle(px(sx), py(syv), 0.9, 'F'); });
+        if (yo) { doc.setFillColor.apply(doc, C.verde); doc.circle(px(yo[0]), py(yo[1]), 1.6, 'F'); }
+        doc.setFontSize(6.5); doc.text('Punto verde: el jugador · puntos grises: resto del equipo en esta toma', gx + gw / 2, gy + gh + 5, { align: 'center' });
+        // En el equipo
+        var ex = X + 152, ew = AN - 152;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, C.tinta); doc.text('En el equipo', ex, y + 8);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, C.gris); doc.text(grupo.length + (grupo.length === 1 ? ' medido' : ' medidos'), ex, y + 12);
+        CMPF_ANTRO_RANK.forEach(function(mt, i) { var p = cmPfAntroPuesto(grupo, mt, m.id), yy = y + 19 + i * 7.2; doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor.apply(doc, C.gris); doc.text(mt.l, ex, yy); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor.apply(doc, C.morado); doc.text(p.n && p.de > 1 ? p.n + '.º de ' + p.de : '--', ex, yy + 3.6); });
+
+        // ---- Pagina 2: medidas frente a la referencia ----
+        doc.addPage(); cmPfAntroPdfCabecera(doc, cmPfAntroPdfTxt((j.name || '').toUpperCase()), 'Medidas frente a la referencia de futbolistas de 2ª Federación · ' + cmPfFormatFecha(m.measure_date), imgs[0]);
+        y = 40; var cw = (AN - 10) / 2;
+        var bloque = function(x, y0, tit, filas) { cmPfAntroPdfTitulo(doc, tit, x, y0); var yy = y0 + 8; filas.forEach(function(f) { cmPfAntroPdfFila(doc, x, yy, cw, f[0], f[1], f[2]); yy += 6.4; }); return yy; };
+        var fl = function(gi) { return CMPF_ANTRO_GRUPOS[gi].f.map(function(f) { return [f[1], d[f[0]], cmPfAntroZ(f[0], d[f[0]], talla)]; }); };
+        var y1 = bloque(X, y, 'Pliegues (mm)', fl(1));
+        var y2 = bloque(X + cw + 10, y, 'Perímetros (cm)', fl(2));
+        y1 = bloque(X, y1 + 6, 'Perímetros corregidos (cm) y área muscular', [['brazo', 'Brazo'], ['muslo', 'Muslo'], ['pierna', 'Pierna']].map(function(k) { return [k[1] + '  (' + cmPfAntroTxt(c['area_' + k[0]], 1) + ' cm2)', c['pc_' + k[0]], cmPfAntroZ('pc_' + k[0], c['pc_' + k[0]], talla)]; }));
+        y2 = bloque(X + cw + 10, y2 + 6, 'Diámetros (cm)', fl(3));
+        y = Math.max(y1, y2) + 4;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor.apply(doc, C.gris);
+        doc.text(doc.splitTextToSize('Cómo leerlo: la raya central es la media de la referencia y la franja, una desviación a cada lado. El punto es el jugador, con su medida ajustada a su talla; en ámbar cuando se aparta más de una desviación. La cifra de la derecha es esa distancia en desviaciones.', AN), X, y);
+        y += 16;
+        // Evolucion entre tomas
+        var hist = cmPfAntroFilas.slice().sort(function(a, b) { return a.measure_date < b.measure_date ? -1 : 1; });
+        cmPfAntroPdfTitulo(doc, 'Evolución entre tomas', X, y);
+        if (typeof doc.autoTable === 'function') {
+            var tomaDe = {}; cmPfAntroTomas.forEach(function(t) { tomaDe[t.id] = t; });
+            doc.autoTable({ startY: y + 5, margin: { left: X, right: X }, theme: 'grid',
+                head: [['Toma', 'Fecha', 'Peso (kg)', 'Suma 6 (mm)', 'Suma 8 (mm)', 'Muscular (kg)', 'Adiposo (kg)', 'Óseo (kg)', 'Músc./óseo', 'Somatotipo']],
+                body: hist.map(function(x) { var q = cmPfAntroCalcFila(x), t = tomaDe[x.toma_id]; return [t ? 'T' + t.numero : '-', cmPfFormatFecha(x.measure_date), cmPfAntroTxt(x.weight_kg == null ? null : parseFloat(x.weight_kg), 1), cmPfAntroTxt(q.suma6, 1), cmPfAntroTxt(q.suma8, 1), cmPfAntroTxt(q.muscular_kg, 2), cmPfAntroTxt(q.adiposo_kg, 2), cmPfAntroTxt(q.oseo_kg, 2), cmPfAntroTxt(q.musculo_oseo, 2), q.endo != null && q.meso != null && q.ecto != null ? cmPfAntroTxt(q.endo, 1) + ' - ' + cmPfAntroTxt(q.meso, 1) + ' - ' + cmPfAntroTxt(q.ecto, 1) : '--']; }),
+                styles: { font: 'helvetica', fontSize: 8, textColor: C.tinta, lineColor: C.linea, lineWidth: 0.1, cellPadding: 1.8, halign: 'center' }, headStyles: { fillColor: C.morado, textColor: [255, 255, 255], fontSize: 7.2, fontStyle: 'bold' }, alternateRowStyles: { fillColor: C.suave } });
+        }
+        cmPfAntroPdfPie(doc);
+        doc.save('Antropometria_' + String(j.name || 'jugador').replace(/\s+/g, '_') + (toma ? '_T' + toma.numero : '') + '.pdf');
+    } catch (e) { console.error('cmPfAntroPdfJugador:', e); showToast('Error al crear el PDF: ' + (e.message || e), 'error'); }
+}
+
+async function cmPfAntroPdfEquipo() {
+    if (typeof jspdf === 'undefined') { showToast('jsPDF no disponible', 'error'); return; }
+    var toma = cmPfAntroTomas.filter(function(t) { return t.id === cmPfAntroEqToma; })[0]; if (!toma) return;
+    var datos = cmPfAntroEqDatos(toma.id); if (!datos.length) { showToast('No hay jugadores medidos en esta toma', 'warning'); return; }
+    showToast('Preparando el informe...', 'success');
+    try {
+        var club = cmPfAntroClub || {}, logo = await cmPfAntroImg(club.logo_url, false), C = CMPF_ANTRO_C;
+        var doc = new jspdf.jsPDF('l', 'mm', 'a4'); if (typeof doc.autoTable !== 'function') { showToast('Falta autoTable para el informe de equipo', 'error'); return; }
+        var mt = cmPfAntroMet(cmPfAntroEqMet), X = 12;
+        var lista = datos.slice().sort(function(a, b) { var va = a.c[mt.k], vb = b.c[mt.k]; if (va == null) return 1; if (vb == null) return -1; return mt.asc ? va - vb : vb - va; });
+        var fechas = cmPfAntroEquipo.filter(function(x) { return x.toma_id === toma.id; }).map(function(x) { return x.measure_date; }).sort();
+        var sub = (club.name || '') + ' · Temporada ' + toma.temporada + ' · Toma ' + toma.numero + (fechas.length ? ' · ' + (fechas[0] === fechas[fechas.length - 1] ? cmPfFormatFecha(fechas[0]) : cmPfFormatFecha(fechas[0]) + ' a ' + cmPfFormatFecha(fechas[fechas.length - 1])) : '') + ' · ' + datos.length + ' de ' + cmPfAntroEqJug().length + ' jugadores medidos' + (toma.evaluador ? ' · ' + toma.evaluador : '');
+        var est = { font: 'helvetica', fontSize: 8, textColor: C.tinta, lineColor: C.linea, lineWidth: 0.1, cellPadding: 1.6, halign: 'right' }, cab = { fillColor: C.morado, textColor: [255, 255, 255], fontSize: 7, fontStyle: 'bold', halign: 'center' };
+        var izq = { 1: { halign: 'left', fontStyle: 'bold' }, 2: { halign: 'left' } }, n = function(v, dd) { return cmPfAntroTxt(v, dd); };
+        var med = function(gs, k) { var v = gs.map(function(g) { return g.c[k]; }).filter(function(x) { return x != null && !isNaN(x); }); return v.length ? v.reduce(function(a, b) { return a + b; }, 0) / v.length : null; };
+        var pos = function(g) { return String(g.pos || '').replace(/_/g, ' '); };
+        // Pagina 1: composicion
+        cmPfAntroPdfCabecera(doc, 'ANTROPOMETRÍA DEL EQUIPO', sub, logo);
+        cmPfAntroPdfTitulo(doc, 'Composición corporal', X, 38, 'ordenado por ' + mt.l.toLowerCase() + ', de ' + (mt.asc ? 'menor a mayor' : 'mayor a menor'));
+        var k1 = [['peso', 1], ['height_cm', 1], ['suma6', 1], ['suma8', 1], ['muscular_pct', 1], ['muscular_kg', 2], ['adiposo_pct', 1], ['adiposo_kg', 2], ['oseo_kg', 2], ['residual_kg', 2], ['lipidica_pct', 1], ['musculo_oseo', 2], ['imc', 2]];
+        doc.autoTable({ startY: 42, margin: { left: X, right: X }, theme: 'grid', styles: est, headStyles: cab, alternateRowStyles: { fillColor: C.suave }, columnStyles: izq,
+            head: [['#', 'Jugador', 'Puesto', 'Peso', 'Talla', 'Suma 6', 'Suma 8', 'Musc. %', 'Musc. kg', 'Adip. %', 'Adip. kg', 'Óseo kg', 'Resid. kg', 'M. lip. %', 'Músc./óseo', 'IMC', 'Somatotipo']],
+            body: lista.map(function(g, i) { var c = g.c; return [i + 1, g.nombre, pos(g)].concat(k1.map(function(k) { return n(c[k[0]], k[1]); })).concat([c.endo != null && c.meso != null && c.ecto != null ? n(c.endo, 1) + ' - ' + n(c.meso, 1) + ' - ' + n(c.ecto, 1) : '--']); }),
+            foot: [['', 'Media del equipo', ''].concat(k1.map(function(k) { return n(med(datos, k[0]), k[1]); })).concat([''])], footStyles: { fillColor: [255, 255, 255], textColor: C.morado, fontStyle: 'bold', halign: 'right', fontSize: 8 }, showFoot: 'lastPage' });
+        // Por lineas
+        var y = doc.lastAutoTable.finalY + 10; if (y > 165) { doc.addPage(); cmPfAntroPdfCabecera(doc, 'ANTROPOMETRÍA DEL EQUIPO', sub, logo); y = 38; }
+        cmPfAntroPdfTitulo(doc, 'Por líneas', X, y, 'media de los jugadores medidos en cada línea');
+        var lineas = {}; datos.forEach(function(g) { var l = cmPfAntroLinea(g.pos); (lineas[l] = lineas[l] || []).push(g); });
+        var k2 = [['peso', 1], ['suma6', 1], ['suma8', 1], ['muscular_pct', 1], ['adiposo_pct', 1], ['musculo_oseo', 2]];
+        doc.autoTable({ startY: y + 4, margin: { left: X, right: X }, tableWidth: 170, theme: 'grid', styles: est, headStyles: cab, alternateRowStyles: { fillColor: C.suave }, columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
+            head: [['Línea', 'Jug.', 'Peso (kg)', 'Suma 6 (mm)', 'Suma 8 (mm)', 'Muscular (%)', 'Adiposo (%)', 'Músc./óseo']],
+            body: ['Porteros', 'Defensas', 'Medios', 'Atacantes', 'Sin puesto'].filter(function(l) { return lineas[l]; }).map(function(l) { return [l, lineas[l].length].concat(k2.map(function(k) { return n(med(lineas[l], k[0]), k[1]); })); }).concat([['Equipo', datos.length].concat(k2.map(function(k) { return n(med(datos, k[0]), k[1]); }))]) });
+        // Pagina de medidas
+        doc.addPage(); cmPfAntroPdfCabecera(doc, 'ANTROPOMETRÍA DEL EQUIPO', sub, logo);
+        cmPfAntroPdfTitulo(doc, 'Medidas', X, 38, 'pliegues en mm · perímetros y diámetros en cm');
+        var cols = []; CMPF_ANTRO_GRUPOS.slice(1).forEach(function(g) { g.f.forEach(function(f) { cols.push(f); }); });
+        var alfa = datos.slice().sort(function(a, b) { return a.nombre.localeCompare(b.nombre); });
+        doc.autoTable({ startY: 42, margin: { left: X, right: X }, theme: 'grid', styles: Object.assign({}, est, { fontSize: 7.5, cellPadding: 1.4 }), headStyles: Object.assign({}, cab, { fontSize: 6.3 }), alternateRowStyles: { fillColor: C.suave }, columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
+            head: [[{ content: '', colSpan: 2 }, { content: 'PLIEGUES', colSpan: 8 }, { content: 'PERÍMETROS', colSpan: 6 }, { content: 'DIÁMETROS', colSpan: 3 }], ['Jugador', 'Edad'].concat(cols.map(function(f) { return f[2]; }))],
+            body: alfa.map(function(g) { var fila = cmPfAntroEquipo.filter(function(x) { return x.id === g.id; })[0] || {}, ed = fila.age_years != null ? parseFloat(fila.age_years) : cmPfAntroEdad(g.pid, fila.measure_date); return [g.nombre, n(ed, 1)].concat(cols.map(function(f) { return n(g.c[f[0]], 1); })); }) });
+        cmPfAntroPdfPie(doc);
+        doc.save('Antropometria_equipo_T' + toma.numero + '.pdf');
+    } catch (e) { console.error('cmPfAntroPdfEquipo:', e); showToast('Error al crear el PDF: ' + (e.message || e), 'error'); }
+}
+
+console.log('[Prep. Fisica] cm-pf-antro.js v4 cargado');
