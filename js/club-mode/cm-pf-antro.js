@@ -1,5 +1,5 @@
 // ============================================================
-// CM-PF-ANTRO.JS v1.1 · Antropometria segun el informe de valoracion (ISAK)
+// CM-PF-ANTRO.JS v2 · Antropometria segun el informe de valoracion (ISAK)
 // Club Mode · Preparacion Fisica. Se carga DESPUES de cm-prepfisica.js
 // y sustituye sus funciones de la pestana Antropometria.
 // Tablas: cm_pf_anthropometry, cm_pf_antro_tomas
@@ -151,12 +151,55 @@ async function cmPfCargarAntropometria() {
         var r = await supabaseClient.from('cm_pf_anthropometry').select('*').eq('club_id', clubId).eq('player_id', cmPfJugadorActual.id).eq('archived', false).order('measure_date', { ascending: false });
         if (r.error) throw r.error;
         cmPfAntroFilas = r.data || [];
+        // Mediciones de todo el club (para comparar dentro de cada toma) y escudo
+        var r2 = await Promise.all([
+            supabaseClient.from('cm_pf_anthropometry').select('*').eq('club_id', clubId).eq('archived', false).not('toma_id', 'is', null),
+            cmPfAntroClub ? Promise.resolve({ data: cmPfAntroClub }) : supabaseClient.from('clubs').select('name,logo_url').eq('id', clubId).maybeSingle()
+        ]);
+        cmPfAntroEquipo = r2[0].data || [];
+        cmPfAntroClub = r2[1].data || null;
+        if (!cmPfAntroFilas.some(function(x) { return x.id === cmPfAntroSel; })) cmPfAntroSel = null;
         cmPfRenderAntroTab(c, cmPfAntroFilas);
     } catch (e) { console.error('cmPfCargarAntropometria:', e); c.innerHTML = '<div class="cmpf-empty"><p>Error cargando la antropometría: ' + cmPfAntroEsc(e.message || e) + '</p></div>'; }
 }
-function cmPfRenderAntroTab(ct, mm) {
-    var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px"><div style="color:#94a3b8;font-size:13px">' + mm.length + (mm.length === 1 ? ' medición' : ' mediciones') + '</div><button class="cmpf-btn cmpf-btn-primary cmpf-btn-sm" onclick="cmPfMostrarFormAntro()">+ Nueva</button></div>';
-    h += '<div id="cmpf-form-antro" style="display:none;background:#1e293b;border-radius:10px;padding:16px;margin-bottom:20px;border:1px solid #a78bfa">';
+// ============================================================
+// FICHA DE ANTROPOMETRIA (diseno aprobado en maqueta el 16 dic 2026)
+// ============================================================
+var cmPfAntroSel = null, cmPfAntroEquipo = [], cmPfAntroClub = null, cmPfAntroRankSel = 'suma6';
+// Referencia de futbolistas de 2a Federacion del informe de valoracion.
+// [media, desviacion, exponente]: el valor se ajusta a la talla (x 170,18 / talla, elevado al exponente) antes de comparar.
+// Deducida de las puntuaciones de los 10 informes de la Toma 1 (error maximo 0,007).
+var CMPF_ANTRO_REF = { peso: [74.58, 6.86, 3], skf_triceps: [5.84, 2.31, 1], skf_subscapular: [7.77, 1.61, 1], skf_biceps: [3.91, 1.86, 1], skf_iliac_crest: [8.88, 3.27, 1], skf_supraspinal: [6.85, 2.27, 1], skf_abdominal: [9.40, 3.62, 1], skf_thigh: [8.73, 2.73, 1], skf_calf: [4.92, 1.45, 1], girth_arm_relaxed: [30.34, 1.64, 1], girth_arm_flexed: [32.95, 1.81, 1], girth_waist: [77.88, 3.52, 1], girth_hip: [95.23, 3.71, 1], girth_thigh: [54.52, 3.10, 1], girth_calf: [37.18, 3.00, 1], breadth_humerus: [6.88, 0.44, 1], breadth_wrist: [5.69, 0.38, 1], breadth_femur: [9.79, 0.48, 1], pc_brazo: [28.53, 1.78, 1], pc_muslo: [51.75, 3.10, 1], pc_pierna: [35.60, 3.06, 1], muscular_kg: [34.59, 3.93, 3], oseo_kg: [12.35, 1.27, 3], residual_kg: [12.62, 4.27, 3], lipidica_kg: [5.31, 1.01, 3] };
+var CMPF_ANTRO_REF_SUMA = { suma6: [42.97, 9.63], suma8: [56.20, 12.12] };
+function cmPfAntroZ(k, v, talla) { var r = CMPF_ANTRO_REF[k]; if (!r || v == null || isNaN(v) || !talla) return null; return (v * Math.pow(170.18 / talla, r[2]) - r[0]) / r[1]; }
+function cmPfAntroZTxt(z) { return z == null ? '' : (z > 0 ? '+' : (z < 0 ? '−' : '')) + Math.abs(z).toFixed(2).replace('.', ','); }
+function cmPfAntroZCol(z) { return z != null && Math.abs(z) > 1 ? '#f5c451' : '#2dd4bf'; }
+// Datos que se comparan entre jugadores. asc: el primero es el valor mas bajo
+var CMPF_ANTRO_RANK = [
+    { k: 'suma6', l: 'Suma 6 pliegues', u: 'mm', d: 1, asc: true }, { k: 'suma8', l: 'Suma 8 pliegues', u: 'mm', d: 1, asc: true },
+    { k: 'adiposo_pct', l: 'Tejido adiposo', u: '%', d: 1, asc: true }, { k: 'muscular_pct', l: 'Tejido muscular', u: '%', d: 1, asc: false },
+    { k: 'musculo_oseo', l: 'Músculo / óseo', u: '', d: 2, asc: false }, { k: 'peso', l: 'Peso', u: 'kg', d: 1, asc: false }
+];
+function cmPfAntroCss() {
+    if (document.getElementById('cmpf-antro-css')) return;
+    var s = document.createElement('style'); s.id = 'cmpf-antro-css';
+    s.textContent = '.cmpfa{display:flex;flex-direction:column;gap:16px;color:#e2e8f0}.cmpfa-card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px}'
+        + '.cmpfa-cap{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8}.cmpfa-num{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}'
+        + '.cmpfa-h{margin:0;font-size:15px;font-weight:700;color:#e2e8f0}.cmpfa-sub{font-size:12px;color:#94a3b8}'
+        + '.cmpfa-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}.cmpfa-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}'
+        + '.cmpfa-row{display:grid;grid-template-columns:118px 46px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #263449;font-size:13px}.cmpfa-row:last-child{border-bottom:none}'
+        + '.cmpfa-track{position:relative;height:14px}.cmpfa-track i{position:absolute;display:block}'
+        + '.cmpfa-chip{min-height:46px;border-radius:9px;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 4px;background:transparent;border:1px dashed #475569;color:#94a3b8}'
+        + '.cmpfa-chip span{font-size:10px;font-weight:500}.cmpfa-chip.hecha{border:1px solid #475569;color:#e2e8f0;cursor:pointer}.cmpfa-chip.hecha:hover{border-color:#2dd4bf}.cmpfa-chip.sel{border:1px solid #2dd4bf;background:#0f3d3e;color:#fff}.cmpfa-chip.falta{border:1px dashed #f5c451;color:#f5c451}'
+        + '.cmpfa-pill{padding:5px 11px;border-radius:999px;background:#0f172a;border:1px solid #334155;font-size:12px;color:#cbd5e1}.cmpfa-pill b{color:#fff}'
+        + '.cmpfa-rbtn{padding:6px 11px;border-radius:7px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer}.cmpfa-rbtn.sel{border-color:#2dd4bf;background:#0f3d3e;color:#fff}'
+        + '.cmpfa-rk{display:grid;grid-template-columns:22px minmax(90px,150px) minmax(0,1fr) 52px;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;font-size:12px}.cmpfa-rk.yo{background:#0f3d3e}'
+        + '@media(max-width:640px){.cmpfa-row{grid-template-columns:96px 42px minmax(0,1fr) 40px}}';
+    document.head.appendChild(s);
+}
+// Formulario de medidas (el mismo de la entrega 1)
+function cmPfAntroFormHtml() {
+    var h = '<div id="cmpf-form-antro" style="display:none;background:#1e293b;border-radius:10px;padding:16px;border:1px solid #a78bfa">';
     h += '<h4 style="color:#e2e8f0;margin:0 0 16px 0;font-size:14px" id="cmpf-antro-form-title">Nueva medición</h4>';
     h += '<div class="cmpf-form-row-3"><div class="cmpf-form-group"><label>Fecha</label><input type="date" id="cmpf-antro-fecha" value="' + cmPfHoy() + '" onchange="cmPfAntroPonerEdad()"></div>';
     h += '<div class="cmpf-form-group"><label>Toma</label><div style="display:flex;gap:6px"><select id="cmpf-antro-toma">' + cmPfAntroOpcionesToma(cmPfAntroUltimaToma()) + '</select><button type="button" class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" style="white-space:nowrap" onclick="cmPfAntroNuevaToma(cmPfAntroTomaCreadaFicha)">+ Toma</button></div></div>';
@@ -170,19 +213,173 @@ function cmPfRenderAntroTab(ct, mm) {
     h += '<div class="cmpf-form-group"><label>Notas</label><input type="text" id="cmpf-antro-notas"></div>';
     h += '<div id="cmpf-antro-derivados" class="cmpf-derived-panel" style="display:none"><div style="color:#e2e8f0;font-size:13px;font-weight:700">Valores calculados</div><div id="cmpf-antro-derivados-grid"></div></div>';
     h += '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" onclick="cmPfOcultarFormAntro()">Cancelar</button><button class="cmpf-btn cmpf-btn-primary cmpf-btn-sm" onclick="cmPfCalcularYMostrar()">Calcular</button><button class="cmpf-btn cmpf-btn-success cmpf-btn-sm" onclick="cmPfGuardarAntropometria()">Guardar</button></div></div>';
-    if (!mm.length) { h += '<div class="cmpf-empty"><p>Sin mediciones</p></div>'; }
-    else {
-        if (mm.length >= 2) h += '<div class="cmpf-chart-container" style="margin-bottom:20px"><canvas id="cmpf-canvas-antro" height="200"></canvas></div>';
-        h += '<div class="cmpf-section-title">Historial</div>';
-        var tomaDe = {}; cmPfAntroTomas.forEach(function(t) { tomaDe[t.id] = t; });
-        mm.forEach(function(m) {
-            var c = cmPfAntroCalcFila(m), t = tomaDe[m.toma_id];
-            h += '<div class="cmpf-anthro-card" onclick="cmPfVerDetalleAntro(\'' + m.id + '\')"><div style="display:flex;justify-content:space-between;align-items:center"><div class="date">' + (t ? 'Toma ' + t.numero + ' · ' : '') + cmPfFormatFecha(m.measure_date) + '</div><div style="display:flex;gap:4px"><button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();cmPfEditarAntro(\'' + m.id + '\')">Editar</button><button class="cmpf-btn cmpf-btn-danger cmpf-btn-sm" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();cmPfArchivarAntro(\'' + m.id + '\')">x</button></div></div>';
-            h += '<div class="summary"><div>Peso:<span>' + cmPfAntroTxt(m.weight_kg == null ? null : parseFloat(m.weight_kg), 1) + ' kg</span></div><div>Suma 6:<span>' + cmPfAntroTxt(c.suma6, 1) + ' mm</span></div><div>Suma 8:<span>' + cmPfAntroTxt(c.suma8, 1) + ' mm</span></div><div>Muscular:<span>' + cmPfAntroTxt(c.muscular_pct, 1) + ' %</span></div><div>Adiposo:<span>' + cmPfAntroTxt(c.adiposo_pct, 1) + ' %</span></div><div>Masa lipídica:<span>' + cmPfAntroTxt(c.lipidica_pct, 1) + ' %</span></div><div>Somatotipo:<span>' + (c.endo != null && c.meso != null && c.ecto != null ? cmPfAntroTxt(c.endo, 1) + ' - ' + cmPfAntroTxt(c.meso, 1) + ' - ' + cmPfAntroTxt(c.ecto, 1) : '--') + '</span></div></div></div>';
-        });
-    }
+    return h;
+}
+function cmPfAntroVer(id) { cmPfAntroSel = id; var c = document.getElementById('cmpf-tab-antropometria'); if (c) cmPfRenderAntroTab(c, cmPfAntroFilas); }
+function cmPfAntroOrd(n) { return n + '.º'; }
+// Valores de los jugadores del equipo en una toma (o, sin toma, solo el propio jugador)
+function cmPfAntroGrupo(m) {
+    var filas = m.toma_id ? cmPfAntroEquipo.filter(function(x) { return x.toma_id === m.toma_id; }) : [m];
+    if (!filas.some(function(x) { return x.id === m.id; })) filas.push(m);
+    var nom = {}; (cmPfJugadoresData || []).forEach(function(j) { nom[j.id] = j; });
+    return filas.map(function(x) { var c = cmPfAntroCalcFila(x); c.peso = x.weight_kg == null ? null : parseFloat(x.weight_kg); return { id: x.id, pid: x.player_id, nombre: nom[x.player_id] ? nom[x.player_id].name : '?', pos: nom[x.player_id] ? nom[x.player_id].position : '', c: c }; });
+}
+function cmPfAntroPuesto(grupo, mt, id) {
+    var v = grupo.filter(function(g) { return g.c[mt.k] != null && !isNaN(g.c[mt.k]); }).sort(function(a, b) { return mt.asc ? a.c[mt.k] - b.c[mt.k] : b.c[mt.k] - a.c[mt.k]; });
+    for (var i = 0; i < v.length; i++) if (v[i].id === id) return { n: i + 1, de: v.length, lista: v };
+    return { n: null, de: v.length, lista: v };
+}
+function cmPfAntroFilaZ(etq, valor, dec, z) {
+    var x = z == null ? null : (50 + Math.max(-3, Math.min(3, z)) / 3 * 50).toFixed(1);
+    var col = cmPfAntroZCol(z);
+    return '<div class="cmpfa-row"><div style="color:#cbd5e1">' + etq + '</div><div class="cmpfa-num" style="text-align:right;font-size:15px">' + cmPfAntroTxt(valor, dec) + '</div>'
+        + '<div class="cmpfa-track" title="' + (z == null ? 'Sin referencia' : 'Puntuación frente a la referencia: ' + cmPfAntroZTxt(z)) + '"><i style="left:0;right:0;top:6px;height:2px;background:#334155"></i><i style="left:33.3%;width:33.4%;top:2px;height:10px;background:#2a3a55;border-radius:3px"></i><i style="left:50%;top:0;width:1px;height:14px;background:#94a3b8"></i>'
+        + (x == null ? '' : '<i style="left:' + x + '%;top:1px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:' + col + ';border:2px solid #1e293b;box-sizing:border-box"></i>') + '</div>'
+        + '<div style="font-size:12px;text-align:right;font-weight:700;color:' + col + '">' + cmPfAntroZTxt(z) + '</div></div>';
+}
+// Somatocarta: x = ectomorfia - endomorfia; y = 2 x mesomorfia - (endomorfia + ectomorfia)
+function cmPfAntroSomatocarta(grupo, id) {
+    var W = 300, H = 230, px = function(x) { return (20 + (x + 8) / 16 * (W - 40)).toFixed(1); }, py = function(y) { return (H - 22 - (y + 8) / 24 * (H - 44)).toFixed(1); };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="max-width:320px;display:block;margin:0 auto" role="img" aria-label="Somatocarta del jugador y del equipo">';
+    s += '<line x1="' + px(-8) + '" y1="' + py(0) + '" x2="' + px(8) + '" y2="' + py(0) + '" stroke="#334155"/><line x1="' + px(0) + '" y1="' + py(-8) + '" x2="' + px(0) + '" y2="' + py(16) + '" stroke="#334155"/>';
+    s += '<path d="M' + px(0) + ' ' + py(14) + ' Q' + px(7) + ' ' + py(4) + ' ' + px(7.5) + ' ' + py(-7.5) + ' Q' + px(0) + ' ' + py(-9.5) + ' ' + px(-7.5) + ' ' + py(-7.5) + ' Q' + px(-7) + ' ' + py(4) + ' ' + px(0) + ' ' + py(14) + 'Z" fill="none" stroke="#475569" stroke-dasharray="4 3"/>';
+    s += '<text x="' + px(0) + '" y="12" fill="#94a3b8" font-size="10" text-anchor="middle">Mesomorfia</text><text x="6" y="' + (H - 4) + '" fill="#94a3b8" font-size="10">Endomorfia</text><text x="' + (W - 6) + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="10" text-anchor="end">Ectomorfia</text>';
+    var yo = null;
+    grupo.forEach(function(g) { var c = g.c; if (c.endo == null || c.meso == null || c.ecto == null) return; var x = c.ecto - c.endo, y = 2 * c.meso - (c.endo + c.ecto); if (g.id === id) { yo = [x, y]; return; } s += '<circle cx="' + px(x) + '" cy="' + py(y) + '" r="3.5" fill="#64748b"><title>' + cmPfAntroEsc(g.nombre) + '</title></circle>'; });
+    if (yo) s += '<circle cx="' + px(yo[0]) + '" cy="' + py(yo[1]) + '" r="6" fill="#2dd4bf" stroke="#0f172a" stroke-width="2"/>';
+    return s + '</svg>';
+}
+function cmPfAntroRankHtml(grupo, id) {
+    var mt = CMPF_ANTRO_RANK.filter(function(x) { return x.k === cmPfAntroRankSel; })[0] || CMPF_ANTRO_RANK[0];
+    var p = cmPfAntroPuesto(grupo, mt, id), ref = CMPF_ANTRO_REF_SUMA[mt.k];
+    var h = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0">';
+    CMPF_ANTRO_RANK.forEach(function(x) { h += '<button type="button" class="cmpfa-rbtn' + (x.k === mt.k ? ' sel' : '') + '" onclick="cmPfAntroRank(\'' + x.k + '\')">' + x.l + '</button>'; });
+    h += '</div>';
+    if (p.lista.length < 2) return h + '<div class="cmpfa-sub">Todavía no hay más jugadores medidos en esta toma para comparar.</div>';
+    var max = Math.max.apply(null, p.lista.map(function(g) { return g.c[mt.k]; })) * 1.08;
+    p.lista.forEach(function(g, i) {
+        var v = g.c[mt.k], yo = g.id === id;
+        h += '<div class="cmpfa-rk' + (yo ? ' yo' : '') + '"><div style="color:#94a3b8">' + (i + 1) + '</div><div style="font-weight:' + (yo ? 700 : 500) + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + cmPfAntroEsc(g.nombre) + '</div>'
+            + '<div style="position:relative;height:10px;background:#0f172a;border-radius:5px;overflow:hidden">' + (ref ? '<i style="position:absolute;top:0;bottom:0;left:' + ((ref[0] - ref[1]) / max * 100).toFixed(1) + '%;width:' + (2 * ref[1] / max * 100).toFixed(1) + '%;background:#2a3a55"></i>' : '') + '<i style="position:absolute;left:0;top:2px;height:6px;border-radius:3px;width:' + (v / max * 100).toFixed(1) + '%;background:' + (yo ? '#2dd4bf' : '#64748b') + '"></i></div>'
+            + '<div class="cmpfa-num" style="text-align:right;font-size:13px">' + cmPfAntroTxt(v, mt.d) + '</div></div>';
+    });
+    h += '<div class="cmpfa-sub" style="margin-top:8px">Ordenado de ' + (mt.asc ? 'menor a mayor' : 'mayor a menor') + (mt.u ? ' · en ' + mt.u : '') + '.' + (ref ? ' Franja oscura: referencia de 2ª Federación (' + cmPfAntroTxt(ref[0], 2) + ' ± ' + cmPfAntroTxt(ref[1], 2) + ').' : '') + '</div>';
+    return h;
+}
+function cmPfAntroRank(k) { cmPfAntroRankSel = k; var el = document.getElementById('cmpf-antro-rank'), m = cmPfAntroFilas.filter(function(x) { return x.id === cmPfAntroSel; })[0]; if (el && m) el.innerHTML = cmPfAntroRankHtml(cmPfAntroGrupo(m), m.id); }
+
+function cmPfRenderAntroTab(ct, mm) {
+    cmPfAntroCss();
+    var j = cmPfJugadorActual || {}, club = cmPfAntroClub || {};
+    var m = mm.filter(function(x) { return x.id === cmPfAntroSel; })[0] || mm[0] || null;
+    cmPfAntroSel = m ? m.id : null;
+    var tomaDe = {}; cmPfAntroTomas.forEach(function(t) { tomaDe[t.id] = t; });
+    var toma = m ? tomaDe[m.toma_id] : null;
+    var ini = j.name ? j.name.split(' ').map(function(p) { return p.charAt(0); }).join('').substring(0, 2).toUpperCase() : '?';
+    var h = '<div class="cmpfa">';
+    // --- Cabecera: foto, jugador, escudo ---
+    h += '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><div style="display:flex;gap:14px;align-items:center;min-width:0">';
+    h += '<div style="width:72px;height:72px;border-radius:50%;border:2px solid #2dd4bf;background:#1e293b;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#94a3b8">' + (j.photo_url ? '<img src="' + cmPfAntroEsc(j.photo_url) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : ini) + '</div>';
+    h += '<div style="min-width:0"><div class="cmpfa-cap">Antropometría' + (j.position ? ' · ' + cmPfAntroEsc(String(j.position).replace(/_/g, ' ')) : '') + (j.dorsal ? ' · n.º ' + j.dorsal : '') + '</div><div style="font-size:24px;font-weight:700;line-height:1.2">' + cmPfAntroEsc(j.name || '') + '</div>';
+    if (m) { var ed = m.age_years != null ? parseFloat(m.age_years) : cmPfAntroEdad(m.player_id, m.measure_date); h += '<div class="cmpfa-sub">' + (ed != null ? cmPfAntroTxt(ed, 1) + ' años · ' : '') + 'valorado el ' + cmPfFormatFecha(m.measure_date) + (toma && toma.evaluador ? ' · ' + cmPfAntroEsc(toma.evaluador) : '') + '</div>'; }
+    h += '</div></div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">';
+    if (m) h += '<button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" onclick="cmPfEditarAntro(\'' + m.id + '\')">Editar medidas</button><button class="cmpf-btn cmpf-btn-secondary cmpf-btn-sm" title="Quitar esta medición" onclick="cmPfArchivarAntro(\'' + m.id + '\')">Quitar</button>';
+    h += '<button class="cmpf-btn cmpf-btn-primary cmpf-btn-sm" onclick="cmPfMostrarFormAntro()">+ Nueva</button>';
+    h += '<div style="display:flex;gap:8px;align-items:center;margin-left:6px"><div style="text-align:right"><div style="font-size:13px;font-weight:700">' + cmPfAntroEsc(club.name || j.team_name || '') + '</div><div class="cmpfa-sub">' + (m ? 'Temporada ' + cmPfAntroTemporada(m.measure_date) : '') + '</div></div>' + (club.logo_url ? '<img src="' + cmPfAntroEsc(club.logo_url) + '" alt="Escudo" style="width:52px;height:52px;object-fit:contain">' : '') + '</div>';
+    h += '</div></div>';
+    h += cmPfAntroFormHtml();
+    if (!m) { ct.innerHTML = h + '<div class="cmpf-empty"><p>Este jugador todavía no tiene mediciones.<br>Pulsa «+ Nueva», o carga a todo el equipo desde la lista de jugadores.</p></div></div>'; return; }
+
+    // --- Tomas de la temporada ---
+    var temp = cmPfAntroTemporada(m.measure_date);
+    var tt = cmPfAntroTomas.filter(function(t) { return t.temporada === temp; }).sort(function(a, b) { return a.numero - b.numero; });
+    var porToma = {}; mm.forEach(function(x) { if (x.toma_id && !porToma[x.toma_id]) porToma[x.toma_id] = x; });
+    var sueltas = mm.filter(function(x) { return !x.toma_id; });
+    var hechas = tt.filter(function(t) { return porToma[t.id]; }).length + sueltas.length;
+    h += '<div class="cmpfa-card" style="padding:12px 16px"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline"><div class="cmpfa-cap" style="color:#e2e8f0">Tomas de la temporada ' + temp + '</div><div class="cmpfa-sub">' + hechas + (hechas === 1 ? ' hecha' : ' hechas') + ' · pulsa una toma para verla</div></div>';
+    h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px;margin-top:10px">';
+    var corta = function(f) { var d = new Date(f + 'T12:00:00'); return d.getDate() + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][d.getMonth()]; };
+    tt.forEach(function(t) { var x = porToma[t.id]; if (x) h += '<button type="button" class="cmpfa-chip hecha' + (x.id === m.id ? ' sel' : '') + '" onclick="cmPfAntroVer(\'' + x.id + '\')">T' + t.numero + '<span>' + corta(x.measure_date) + '</span></button>'; else h += '<div class="cmpfa-chip falta" title="El equipo tiene esta toma, pero este jugador no está medido">T' + t.numero + '<span>sin medir</span></div>'; });
+    sueltas.forEach(function(x) { h += '<button type="button" class="cmpfa-chip hecha' + (x.id === m.id ? ' sel' : '') + '" onclick="cmPfAntroVer(\'' + x.id + '\')">Suelta<span>' + corta(x.measure_date) + '</span></button>'; });
+    for (var n = tt.length + sueltas.length + 1; n <= 12; n++) h += '<div class="cmpfa-chip">T' + n + '<span>—</span></div>';
+    h += '</div></div>';
+
+    // --- Datos de la medicion elegida ---
+    var d = {}; CMPF_ANTRO_COLS.forEach(function(k) { d[k] = m[k] == null ? null : parseFloat(m[k]); });
+    var c = cmPfAntroCalcFila(m), talla = d.height_cm, grupo = cmPfAntroGrupo(m);
+    // medicion anterior del mismo jugador, para las diferencias
+    var ant = mm.filter(function(x) { return x.measure_date < m.measure_date; })[0] || null, ca = ant ? cmPfAntroCalcFila(ant) : null;
+    var dif = function(a, b, dec, u) { if (!ant || a == null || b == null) return ''; var x = a - b; return ' · ' + (x > 0 ? '+' : (x < 0 ? '−' : '')) + Math.abs(x).toFixed(dec).replace('.', ',') + (u ? ' ' + u : '') + ' desde la anterior'; };
+    var puesto = function(k) { var mt = CMPF_ANTRO_RANK.filter(function(x) { return x.k === k; })[0]; if (!mt) return ''; var p = cmPfAntroPuesto(grupo, mt, m.id); return p.n && p.de > 1 ? cmPfAntroOrd(p.n) + ' de ' + p.de + (mt.asc ? ' (de menor a mayor)' : ' (de mayor a menor)') : ''; };
+    var kpi = function(l, v, dec, u, nota, nota2) { return '<div class="cmpfa-card" style="padding:12px"><div class="cmpfa-cap">' + l + '</div><div class="cmpfa-num" style="font-size:26px;line-height:1.15;margin-top:4px">' + cmPfAntroTxt(v, dec) + ' <span style="font-size:12px;color:#94a3b8;font-weight:600">' + u + '</span></div><div class="cmpfa-sub" style="margin-top:3px">' + nota + '</div>' + (nota2 ? '<div class="cmpfa-sub" style="color:#5eead4">' + nota2 + '</div>' : '') + '</div>'; };
+    var zs = function(k, v) { var r = CMPF_ANTRO_REF_SUMA[k]; return v == null ? '' : 'Referencia ' + cmPfAntroTxt(r[0], 2) + ' ± ' + cmPfAntroTxt(r[1], 2); };
+    h += '<div class="cmpfa-kpis">';
+    h += kpi('Masa corporal', d.weight_kg, 1, 'kg', 'IMC ' + cmPfAntroTxt(c.imc, 2) + dif(d.weight_kg, ant ? parseFloat(ant.weight_kg) : null, 1, 'kg'), puesto('peso'));
+    h += kpi('Talla', talla, 1, 'cm', 'Cintura / talla ' + cmPfAntroTxt(c.cintura_talla, 2), '');
+    h += kpi('Suma 6 pliegues', c.suma6, 1, 'mm', zs('suma6', c.suma6) + dif(c.suma6, ca && ca.suma6, 1, 'mm'), puesto('suma6'));
+    h += kpi('Suma 8 pliegues', c.suma8, 1, 'mm', zs('suma8', c.suma8) + dif(c.suma8, ca && ca.suma8, 1, 'mm'), puesto('suma8'));
+    h += kpi('Tejido muscular', c.muscular_pct, 1, '%', cmPfAntroTxt(c.muscular_kg, 2) + ' kg' + dif(c.muscular_kg, ca && ca.muscular_kg, 2, 'kg'), puesto('muscular_pct'));
+    h += kpi('Tejido adiposo', c.adiposo_pct, 1, '%', cmPfAntroTxt(c.adiposo_kg, 2) + ' kg' + dif(c.adiposo_kg, ca && ca.adiposo_kg, 2, 'kg'), puesto('adiposo_pct'));
+    h += '</div>';
+
+    // --- Composicion corporal ---
+    var comp = [['Muscular', 'muscular', '#2dd4bf', 'Lee'], ['Óseo', 'oseo', '#e2e8f0', 'Rocha'], ['Residual', 'residual', '#64748b', 'por diferencia'], ['Adiposo', 'adiposo', '#f5c451', 'Kerr']];
+    h += '<div class="cmpfa-card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline"><h4 class="cmpfa-h">Composición corporal <span class="cmpfa-sub" style="font-weight:500">cuatro componentes · ' + cmPfAntroTxt(d.weight_kg, 2) + ' kg</span></h4><div class="cmpfa-sub">' + (ant ? 'Comparado con el ' + cmPfFormatFecha(ant.measure_date) : 'Primera medición: aún no hay con qué comparar') + '</div></div>';
+    if (c.residual_kg != null) {
+        h += '<div style="display:flex;height:30px;border-radius:7px;overflow:hidden;margin-top:12px;gap:2px">'; comp.forEach(function(x) { h += '<div title="' + x[0] + '" style="width:' + Math.max(0, c[x[1] + '_pct']).toFixed(1) + '%;background:' + x[2] + '"></div>'; }); h += '</div>';
+        h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px">';
+        comp.forEach(function(x) { var z = cmPfAntroZ(x[1] + '_kg', c[x[1] + '_kg'], talla); h += '<div style="display:flex;gap:8px;align-items:flex-start"><div style="width:10px;height:10px;border-radius:3px;margin-top:5px;background:' + x[2] + ';flex-shrink:0"></div><div><div style="font-size:12px;color:#cbd5e1">' + x[0] + '</div><div class="cmpfa-num" style="font-size:20px;line-height:1.15">' + cmPfAntroTxt(c[x[1] + '_pct'], 1) + ' % <span style="font-size:12px;color:#94a3b8;font-weight:600">' + cmPfAntroTxt(c[x[1] + '_kg'], 2) + ' kg</span></div><div class="cmpfa-sub">' + x[3] + (z != null ? ' · ' + cmPfAntroZTxt(z) : '') + (ca && ca[x[1] + '_kg'] != null ? dif(c[x[1] + '_kg'], ca[x[1] + '_kg'], 2, 'kg') : '') + '</div></div></div>'; });
+        h += '</div>';
+    } else h += '<div class="cmpfa-sub" style="margin-top:10px">Faltan medidas o la edad para calcular los cuatro componentes.</div>';
+    h += '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #334155">';
+    [['Índice músculo / óseo', c.musculo_oseo, 2, ''], ['Cintura / cadera', c.cintura_cadera, 2, ''], ['Cintura / talla', c.cintura_talla, 2, ''], ['Masa lipídica (2 comp.)', c.lipidica_pct, 1, ' %' + (c.lipidica_kg != null ? ' · ' + cmPfAntroTxt(c.lipidica_kg, 2) + ' kg' : '')]].forEach(function(x) { if (x[1] != null) h += '<span class="cmpfa-pill">' + x[0] + ' <b>' + cmPfAntroTxt(x[1], x[2]) + '</b>' + x[3] + '</span>'; });
+    h += '</div></div>';
+
+    // --- Medidas frente a la referencia ---
+    h += '<div><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline;margin-bottom:8px"><h4 class="cmpfa-h">Medidas frente a la referencia de 2ª Federación</h4><div class="cmpfa-sub">Línea central = media · franja = ±1 desviación · punto = el jugador, ajustado a su talla</div></div><div class="cmpfa-g2">';
+    CMPF_ANTRO_GRUPOS.slice(1).forEach(function(g, gi) {
+        var card = function(tit, u, filas) { return '<div class="cmpfa-card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="cmpfa-cap" style="color:#e2e8f0">' + tit + '</div><div class="cmpfa-sub">' + u + '</div></div>' + filas + '</div>'; };
+        var filas = ''; g.f.forEach(function(f) { filas += cmPfAntroFilaZ(f[1], d[f[0]], 1, cmPfAntroZ(f[0], d[f[0]], talla)); });
+        h += card(g.t, g.u, filas);
+        if (gi === 1) { var f2 = ''; [['Brazo', 'brazo'], ['Muslo', 'muslo'], ['Pierna', 'pierna']].forEach(function(x) { f2 += cmPfAntroFilaZ(x[0] + ' <span style="color:#94a3b8">· ' + cmPfAntroTxt(c['area_' + x[1]], 1) + ' cm²</span>', c['pc_' + x[1]], 1, cmPfAntroZ('pc_' + x[1], c['pc_' + x[1]], talla)); }); h += card('Perímetros corregidos y área muscular', 'cm', f2); }
+    });
+    h += '</div></div>';
+
+    // --- Somatotipo y evolucion ---
+    h += '<div class="cmpfa-g2"><div class="cmpfa-card"><h4 class="cmpfa-h">Somatotipo <span class="cmpfa-sub" style="font-weight:500">Heath-Carter</span></h4>';
+    h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0"><div><div class="cmpfa-num" style="font-size:26px;color:#f5c451">' + cmPfAntroTxt(c.endo, 1) + '</div><div style="font-size:12px">Endomorfia</div></div><div><div class="cmpfa-num" style="font-size:26px;color:#2dd4bf">' + cmPfAntroTxt(c.meso, 1) + '</div><div style="font-size:12px">Mesomorfia</div></div><div><div class="cmpfa-num" style="font-size:26px">' + cmPfAntroTxt(c.ecto, 1) + '</div><div style="font-size:12px">Ectomorfia</div></div></div>';
+    h += cmPfAntroSomatocarta(grupo, m.id) + '<div class="cmpfa-sub" style="text-align:center;margin-top:4px">Punto verde: el jugador' + (grupo.length > 1 ? ' · puntos grises: resto del equipo en esta toma' : '') + '</div></div>';
+    h += '<div class="cmpfa-card"><h4 class="cmpfa-h">Evolución entre tomas</h4>';
+    if (mm.length >= 2) h += '<div style="height:230px;margin-top:10px"><canvas id="cmpf-antro-evo"></canvas></div>';
+    else h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px"><div><div class="cmpfa-cap">Peso</div><div class="cmpfa-num" style="font-size:20px">' + cmPfAntroTxt(d.weight_kg, 1) + ' kg</div></div><div><div class="cmpfa-cap">Suma 6</div><div class="cmpfa-num" style="font-size:20px">' + cmPfAntroTxt(c.suma6, 1) + ' mm</div></div><div><div class="cmpfa-cap">Perím. corr.</div><div class="cmpfa-num" style="font-size:20px">' + cmPfAntroTxt(c.suma_pc, 1) + ' cm</div></div></div><div style="margin-top:12px;padding:12px;border:1px dashed #475569;border-radius:9px;font-size:13px;line-height:1.5;color:#cbd5e1">Con la segunda toma aparecerán aquí las curvas de peso, pliegues y masa muscular, y en cada dato la diferencia con la toma anterior.</div>';
+    h += '</div></div>';
+
+    // --- En el equipo ---
+    h += '<div class="cmpfa-card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline"><h4 class="cmpfa-h">En el equipo' + (toma ? ' · Toma ' + toma.numero : '') + '</h4><div class="cmpfa-sub">' + grupo.length + (grupo.length === 1 ? ' jugador medido' : ' jugadores medidos') + '</div></div><div id="cmpf-antro-rank">' + cmPfAntroRankHtml(grupo, m.id) + '</div></div>';
+
+    // --- Que dice la ciencia ---
+    h += '<div class="cmpfa-card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline"><h4 class="cmpfa-h">Qué dice la ciencia de estos datos</h4><div class="cmpfa-sub">Estudios con futbolistas profesionales</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px">';
+    [['Qué mirar', 'Para seguir a un futbolista, la suma de pliegues detecta mejor los cambios que el porcentaje de grasa. Y siempre con la misma fórmula: entre fórmulas los resultados no son comparables.', 'Iga 2014 · Bongiovanni 2024 · Yargıç 2020'],
+     ['Cuándo cambia', 'El mayor cambio llega tras la pretemporada: baja la grasa y sube la masa magra. En competición los cambios son pequeños y el peso apenas se mueve.', 'Carling 2010 · Milanese 2015 · Flannigan 2023'],
+     ['Con quién comparar', 'Los valores dependen del puesto: porteros y centrales no se leen igual que extremos o medios. Cada jugador, contra su línea y contra sí mismo.', 'Carling 2010 · Owen 2018 · Slimani 2019'],
+     ['Relación con el rendimiento', 'Más grasa se asocia a menos velocidad y peor capacidad de repetir sprints; más músculo en muslo y pierna, a mejor salto. Son asociaciones en grupos pequeños.', 'Brocherie 2014 · Rios-Limas 2025']].forEach(function(x) { h += '<div style="padding:12px;border-radius:9px;background:#0f172a;border:1px solid #334155"><div class="cmpfa-cap" style="color:#2dd4bf">' + x[0] + '</div><div style="font-size:12.5px;line-height:1.5;color:#cbd5e1;margin-top:5px">' + x[1] + '</div><div class="cmpfa-sub" style="margin-top:6px;font-size:11px">' + x[2] + '</div></div>'; });
+    h += '</div></div></div>';
     ct.innerHTML = h;
-    if (mm.length >= 2) cmPfRenderAntroChart(mm.slice().reverse());
+    if (mm.length >= 2) cmPfAntroEvo(mm.slice().reverse());
+}
+function cmPfAntroEvo(mm) {
+    var cv = document.getElementById('cmpf-antro-evo'); if (!cv || typeof Chart === 'undefined') return;
+    if (window.cmPfChartAntroEvo) window.cmPfChartAntroEvo.destroy();
+    var tomaDe = {}; cmPfAntroTomas.forEach(function(t) { tomaDe[t.id] = t; });
+    var cc = mm.map(cmPfAntroCalcFila);
+    // Cada dato como cambio en % desde la primera medicion, para que quepan todos en la misma escala
+    var serie = function(l, vals, col, u) { var base = null; vals.forEach(function(v) { if (base === null && v != null) base = v; }); return { label: l, reales: vals, unidad: u, data: vals.map(function(v) { return v == null || !base ? null : Math.round((v / base - 1) * 1000) / 10; }), borderColor: col, backgroundColor: col, tension: .3, pointRadius: 4, spanGaps: true }; };
+    window.cmPfChartAntroEvo = new Chart(cv, { type: 'line',
+        data: { labels: mm.map(function(m) { var t = tomaDe[m.toma_id]; return (t ? 'T' + t.numero + ' · ' : '') + cmPfFormatFecha(m.measure_date).substring(0, 5); }),
+            datasets: [serie('Peso', mm.map(function(m) { return m.weight_kg == null ? null : parseFloat(m.weight_kg); }), '#e2e8f0', 'kg'), serie('Muscular', cc.map(function(c) { return c.muscular_kg; }), '#2dd4bf', 'kg'), serie('Suma 6 pliegues', cc.map(function(c) { return c.suma6; }), '#f5c451', 'mm'), serie('Adiposo', cc.map(function(c) { return c.adiposo_kg; }), '#a78bfa', 'kg')] },
+        options: { responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 12 } }, tooltip: { callbacks: { label: function(x) { var v = x.dataset.reales[x.dataIndex]; return x.dataset.label + ': ' + (v == null ? '--' : String(Math.round(v * 100) / 100).replace('.', ',') + ' ' + x.dataset.unidad) + ' (' + (x.parsed.y > 0 ? '+' : '') + String(x.parsed.y).replace('.', ',') + ' %)'; } } } },
+            scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: '#263449' } }, y: { title: { display: true, text: 'Cambio desde la primera medición (%)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#263449' } } } } });
 }
 function cmPfAntroTomaCreadaFicha(id) { var s = document.getElementById('cmpf-antro-toma'); if (s) s.innerHTML = cmPfAntroOpcionesToma(id); }
 function cmPfAntroPonerEdad() {
@@ -235,6 +432,7 @@ async function cmPfGuardarAntropometria() {
         else { row.club_id = clubId; row.player_id = cmPfJugadorActual.id; rs = await supabaseClient.from('cm_pf_anthropometry').insert(row); }
         if (rs.error) throw rs.error;
         showToast(cmPfAntroEditId ? 'Medición actualizada' : 'Medición guardada', 'success');
+        if (!cmPfAntroEditId) cmPfAntroSel = null;   // al guardar una nueva, se abre la nueva
         cmPfOcultarFormAntro(); cmPfCargarAntropometria();
     } catch (e) { showToast('Error: ' + (e.message || e), 'error'); }
 }
@@ -361,4 +559,4 @@ async function cmPfAntroCargaGuardar() {
     } catch (e) { showToast('Error: ' + (e.message || e), 'error'); }
 }
 document.addEventListener('input', function(ev) { var t = ev.target; if (t && t.id && t.id.indexOf('cmpf-ac-edad-') === 0) t.setAttribute('data-manual', '1'); });
-console.log('[Prep. Fisica] cm-pf-antro.js v1.1 cargado');
+console.log('[Prep. Fisica] cm-pf-antro.js v2 cargado');
