@@ -2755,10 +2755,10 @@ root.innerHTML = `
 // texto, separadas por comas: "Cadete, Juvenil".
 // =====================================================================
 var EJ_LISTAS = {
-    categoria: ['Técnica individual', 'Posesión', 'Pressing', 'Ataque posicional', 'Defensa', 'Transiciones', 'Portería', 'Físico', 'Táctica',
-        'Evoluciones', 'Ruedas de pase', 'Rondos', 'Circuito técnico', 'Juegos de posición simple', 'Juegos de posición complejos',
-        'Partidos reducidos', 'Partidos condicionados', 'Partido libre', 'Circuitos físicos', 'Finalizaciones', 'Hábitos defensivos',
-        'Enfrentamientos', 'Juegos lúdicos'],
+    categoria: ['Técnica individual', 'Posesión', 'Pressing', 'Ataque posicional', 'Defensa', 'Transiciones', 'Portería', 'Físico', 'Táctica'],
+        
+        
+        
     edad: ['Prebenjamín', 'Benjamín', 'Alevín', 'Infantil', 'Cadete', 'Juvenil', 'Senior'],
     tema: ['Calentamiento', 'Cambios de orientación', 'Centros laterales', 'Contraataque', 'Defensa en bloque bajo', 'Defensa en inferioridad',
         'Duelos', 'Finalización', 'Físico-Técnico', 'Juego de posición', 'Juego interior', 'Juegos Lúdicos', 'Partidos', 'Porteros', 'Posesiones',
