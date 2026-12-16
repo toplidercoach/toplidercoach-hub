@@ -462,7 +462,7 @@ function ejUsosHtmlFrente(cu, c) {
 
 function ejUsosHtmlTu(id) {
     ejUsosRes.listas.tu = [];
-    if (!ejUsosRes.usos) return '<div class="ejusos-vacio">Cargando tu uso...</div>';
+    if (!ejUsosRes.usos) return '<div class="ejusos-vacio">Cargando tus sesiones...</div>';
     var u = ejUsosRes.usos[id];
     if (!u) return '<div class="ejusos-vacio"><b>Todavía no has usado este ejercicio</b>Cuando lo pongas en tus sesiones, verás aquí cómo lo usas.</div>';
     var cu = ejUsosCuentas(u);
@@ -485,7 +485,7 @@ function ejUsosHtmlTu(id) {
 
 function ejUsosHtmlCom(id) {
     ejUsosRes.listas.com = [];
-    if (!(id in ejUsosRes.global)) return '<div class="ejusos-vacio">Cargando el uso de la comunidad...</div>';
+    if (!(id in ejUsosRes.global)) return '<div class="ejusos-vacio">Cargando el uso en otros equipos...</div>';
     var c = ejUsosRes.global[id];
     if (!c || !c.n_sesiones) return '<div class="ejusos-vacio"><b>Todavía no hay datos de uso</b>Cuando los entrenadores lo pongan en sus sesiones, verás aquí cuándo y cómo lo usan.</div>' +
         '<div class="ejusos-nota">Se actualiza cada noche.</div>';
@@ -549,8 +549,8 @@ function ejUsosMontarFicha() {
     var tabs = document.createElement('div');
     tabs.className = 'ejusos-tabs';
     tabs.innerHTML = '<button type="button" data-p="res" class="on" onclick="ejUsosTab(\'res\')">Resumen</button>' +
-        '<button type="button" data-p="com" onclick="ejUsosTab(\'com\')"' + (ejUsosEsTlc(id) ? '' : ' style="display:none"') + '>Uso de la comunidad</button>' +
-        '<button type="button" data-p="tu" onclick="ejUsosTab(\'tu\')">Tu uso</button>';
+        '<button type="button" data-p="com" onclick="ejUsosTab(\'com\')"' + (ejUsosEsTlc(id) ? '' : ' style="display:none"') + '>En otros equipos</button>' +
+        '<button type="button" data-p="tu" onclick="ejUsosTab(\'tu\')">En tus sesiones</button>';
     var com = document.createElement('div'); com.className = 'ejusos-pane'; com.setAttribute('data-p', 'com');
     var tu = document.createElement('div'); tu.className = 'ejusos-pane'; tu.setAttribute('data-p', 'tu');
     det.setAttribute('data-ejusos-id', id);
