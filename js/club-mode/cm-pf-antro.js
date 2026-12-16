@@ -1,5 +1,5 @@
 // ============================================================
-// CM-PF-ANTRO.JS v1 · Antropometria segun el informe de valoracion (ISAK)
+// CM-PF-ANTRO.JS v1.1 · Antropometria segun el informe de valoracion (ISAK)
 // Club Mode · Preparacion Fisica. Se carga DESPUES de cm-prepfisica.js
 // y sustituye sus funciones de la pestana Antropometria.
 // Tablas: cm_pf_anthropometry, cm_pf_antro_tomas
@@ -60,9 +60,9 @@ function cmPfAntroCalc(d, edad) {
     // Tejido residual · lo que queda
     if (d.weight_kg && c.muscular_kg != null && c.oseo_kg != null && c.adiposo_kg != null) c.residual_kg = d.weight_kg - c.muscular_kg - c.oseo_kg - c.adiposo_kg;
     if (d.weight_kg) ['muscular', 'oseo', 'adiposo', 'residual'].forEach(function(k2) { if (c[k2 + '_kg'] != null) c[k2 + '_pct'] = c[k2 + '_kg'] / d.weight_kg * 100; });
-    // Masa lipidica, 2 componentes · Reilly (2009), futbolistas
-    if (ok('skf_thigh', 'skf_abdominal', 'skf_triceps', 'skf_calf')) {
-        c.lipidica_pct = 5.174 + 0.124 * d.skf_thigh + 0.147 * d.skf_abdominal + 0.196 * d.skf_triceps + 0.130 * d.skf_calf;
+    // Masa lipidica, 2 componentes · Yuhasz modificada por Carter, sobre la suma de 6 pliegues
+    if (c.suma6 != null) {
+        c.lipidica_pct = 0.1051 * c.suma6 + 2.585;
         if (d.weight_kg) c.lipidica_kg = d.weight_kg * c.lipidica_pct / 100;
     }
     if (c.muscular_kg != null && c.oseo_kg) c.musculo_oseo = c.muscular_kg / c.oseo_kg;
@@ -361,4 +361,4 @@ async function cmPfAntroCargaGuardar() {
     } catch (e) { showToast('Error: ' + (e.message || e), 'error'); }
 }
 document.addEventListener('input', function(ev) { var t = ev.target; if (t && t.id && t.id.indexOf('cmpf-ac-edad-') === 0) t.setAttribute('data-manual', '1'); });
-console.log('[Prep. Fisica] cm-pf-antro.js v1 cargado');
+console.log('[Prep. Fisica] cm-pf-antro.js v1.1 cargado');
