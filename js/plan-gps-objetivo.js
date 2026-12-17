@@ -243,7 +243,9 @@ function planGpsPedirObjetivo() {
     if (typeof clubId === 'undefined' || !clubId || typeof supabaseClient === 'undefined') return;
     var fecha = planGpsFechaSesion();
     var clave = fecha ? clubId + '|' + fecha : '';
-    if (clave === planGps.autoClave || clave === planGps.autoCargando) return;
+    if (clave === planGps.autoCargando) return;
+    if (clave === planGps.autoClave && Date.now() - (planGps.autoHora || 0) < 60000) return;
+    planGps.autoHora = Date.now();
     if (!fecha) { planGps.auto = null; planGps.autoClave = ''; return; }
     planGps.autoCargando = clave;
     planGpsCalcularObjetivo(fecha).then(function (res) {
@@ -635,7 +637,7 @@ function planGpsRender() {
     try { planGpsMarcarGrupos(auto); } catch (eG) { console.warn('[PlanGps] grupos:', eG); }
     caja.innerHTML = planGpsHtml(ses, planGps.mapa, planGps.obj, planGps.abierto, planGps.detalle, auto);
     if (typeof planBarraRender === 'function') { try { planBarraRender(); } catch (e) { console.warn('[PlanGps] barra:', e); } }
-    if (!planGps.mapa || planGps.mapaClub !== (typeof clubId !== 'undefined' ? clubId : null)) planGpsCargarMapa(false);
+    planGpsCargarMapa(false);
     planGpsPedirObjetivo();
 }
 // Resumen para la barra fija de la sesion: distancia y alta velocidad previstas frente al objetivo del dia.
