@@ -16,7 +16,8 @@ var ejBanda = {
     mia: null, rival: null, // plantillas ya cargadas, para cambiar de una a otra sin volver a pedirlas
     rivalNombre: '',
     pedida: false,          // ya se ha pedido mi plantilla
-    html: '', barHtml: '', firma: '', pulso: null
+    html: '', barHtml: '', firma: '', pulso: null,
+    fondoAntes: null        // fondo que había antes de pasar el ratón por otro
 };
 var EJ_BANDA_ANCHO = 1400;  // con este ancho libre la banda va al lado del campo; con menos se abre encima y el campo no encoge
 
@@ -53,7 +54,7 @@ function ejBandaRefrescar() {
     if (typeof ejPanelHueco === 'function') ejPanelHueco();
     if (typeof ejObjBar === 'function') ejObjBar();
 }
-function ejBandaHacer(fn, arg) { window[fn](arg); ejBandaRefrescar(); }
+function ejBandaHacer(fn, arg) { ejBanda.fondoAntes = null; window[fn](arg); ejBandaRefrescar(); }
 
 // ---- Plantillas: la mía y la del rival se guardan para cambiar al instante ----
 function ejBandaSincronizar() {
@@ -129,12 +130,89 @@ function ejBandaPulso() {
     clearTimeout(ejBandaPulso._t);
     ejBandaPulso._t = setTimeout(function () { ejBanda.pulso = null; ejBandaPintar(); }, 1600);
 }
+// Sitio en el que entra un jugador suelto: su línea, su lado, y el primer hueco libre
+function ejBandaSitio(j, g, rival) {
+    var ocupado = function (x, y) { return ejP.players.some(function (p) { return Math.abs(p.x - x) < 16 && Math.abs(p.y - y) < 16; }); };
+    var x = (rival ? 1 - g[2] : g[2]) * ejP.svgW;
+    var alto = ejP.svgH - 80;
+    var lado = g[0] === 'POR' ? 1 : ejJugLado(j.position);
+    if (rival) lado = 2 - lado;
+    var y0 = 40 + [0.22, 0.5, 0.78][lado] * alto;
+    var saltos = [0, 62, -62, 124, -124, 186, -186, 248, -248];
+    var y = y0, n;
+    for (n = 0; n < saltos.length; n++) {
+        var yy = y0 + saltos[n];
+        if (yy < 46 || yy > ejP.svgH - 46) continue;
+        if (!ocupado(x, yy)) { y = yy; break; }
+    }
+    for (n = 0; n < 12 && ocupado(x, y); n++) x += rival ? -26 : 26;
+    return { x: x, y: y };
+}
+// ¿Se pueden pasar puntos del campo a puntos de la pantalla? (sin cámara inclinada)
+function ejBandaPantalla(x, y) {
+    var svg = document.getElementById('ej-svg');
+    if (!svg || (ejP.camAngle || 0) > 0 || !svg.getScreenCTM) return null;
+    var m = svg.getScreenCTM();
+    if (!m) return null;
+    var pt = svg.createSVGPoint(); pt.x = x; pt.y = y; pt = pt.matrixTransform(m);
+    return { x: pt.x, y: pt.y, k: m.a };
+}
+function ejBandaSinMovimiento() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+// De dónde sale cada jugador: la ficha de la banda, con su aspecto
+function ejBandaOrigenes(indices) {
+    var o = {};
+    indices.forEach(function (i) {
+        var c = document.querySelector('#ej-banda .ejb-jug[data-i="' + i + '"] .ejb-cara');
+        if (!c) return;
+        var r = c.getBoundingClientRect();
+        if (!r.width) return;
+        o[i] = { x: r.left, y: r.top, w: r.width, estilo: c.getAttribute('style') || '', texto: c.textContent };
+    });
+    return o;
+}
+// El jugador sale del banquillo: su ficha vuela de la banda a su sitio en el campo
+function ejBandaVolar(nuevos, origenes) {
+    if (ejBandaSinMovimiento() || !document.body.animate) return false;
+    var hecho = false;
+    nuevos.forEach(function (nv, k) {
+        var o = origenes[nv.i];
+        var fin = ejBandaPantalla(nv.p.x, nv.p.y);
+        if (!o || !fin) return;
+        var g = document.querySelector('#ej-svg g[data-type="player"][data-id="' + nv.p.id + '"]');
+        if (g) g.style.opacity = '0';
+        var f = document.createElement('div');
+        f.className = 'ejb-vuelo';
+        f.setAttribute('style', o.estilo);
+        f.textContent = o.texto;
+        f.style.left = o.x + 'px'; f.style.top = o.y + 'px'; f.style.width = o.w + 'px'; f.style.height = o.w + 'px';
+        document.body.appendChild(f);
+        var esc = Math.max(0.35, (28 * (nv.p.scale || 1) * fin.k * 1.08) / o.w);
+        var dx = fin.x - (o.x + o.w / 2), dy = fin.y - (o.y + o.w / 2);
+        var an = f.animate([
+            { transform: 'translate(0,0) scale(1)', opacity: 1 },
+            { transform: 'translate(' + dx * 0.55 + 'px,' + (dy * 0.55 - 26) + 'px) scale(' + ((1 + esc) / 2 * 1.18) + ')', opacity: 1, offset: 0.55 },
+            { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + esc + ')', opacity: 1 }
+        ], { duration: 420, delay: k * 60, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'both' });
+        var llegar = function () {
+            f.remove();
+            var g2 = document.querySelector('#ej-svg g[data-type="player"][data-id="' + nv.p.id + '"]');
+            if (g2) { g2.style.opacity = ''; g2.classList.remove('ej-banda-pulso'); void g2.getBoundingClientRect(); g2.classList.add('ej-banda-pulso'); }
+        };
+        an.onfinish = llegar; an.oncancel = llegar;
+        hecho = true;
+    });
+    return hecho;
+}
+
 // Coloca en el campo los jugadores indicados. Varios de una línea se reparten a lo alto, como siempre;
 // uno solo va a su lado (izquierda arriba, derecha abajo) y busca hueco si el sitio está ocupado.
 function ejBandaMeter(indices, uno) {
     var rival = !!ejP._plantillaEsRival;
     var lista = ejP._plantilla || [];
     if (!indices.length) return;
+    var origenes = ejBandaOrigenes(indices);
+    var nuevos = [];
+    ejBandaVistaQuitar();
     ejSaveHistory();
     var lab = ejP._plantillaLabel || 'both';
     if (lab === 'nofoto') lab = 'both';
@@ -151,20 +229,12 @@ function ejBandaMeter(indices, uno) {
             var alto = ejP.svgH - 80;
             var y, n;
             if (uno) {
-                var lado = g[0] === 'POR' ? 1 : ejJugLado(j.position);
-                if (rival) lado = 2 - lado;
-                var y0 = 40 + [0.22, 0.5, 0.78][lado] * alto;
-                var saltos = [0, 62, -62, 124, -124, 186, -186, 248, -248];
-                y = y0;
-                for (n = 0; n < saltos.length; n++) {
-                    var yy = y0 + saltos[n];
-                    if (yy < 46 || yy > ejP.svgH - 46) continue;
-                    if (!ocupado(x, yy)) { y = yy; break; }
-                }
+                var sitio = ejBandaSitio(j, g, rival);
+                x = sitio.x; y = sitio.y;
             } else {
                 y = 40 + (k + 0.5) / grupo.length * alto;
+                for (n = 0; n < 12 && ocupado(x, y); n++) x += rival ? -26 : 26;
             }
-            for (n = 0; n < 12 && ocupado(x, y); n++) x += rival ? -26 : 26;
             var esGk = g[0] === 'POR';
             var nuevo = {
                 id: ejP.nextId++, x: x, y: y,
@@ -176,6 +246,7 @@ function ejBandaMeter(indices, uno) {
                 estilo: ejP.fichaEstilo || 'foto', anon: !!ejP.fichaAnon
             };
             ejP.players.push(nuevo);
+            nuevos.push({ i: i, p: nuevo });
             ultimo = nuevo;
         });
     });
@@ -183,11 +254,97 @@ function ejBandaMeter(indices, uno) {
     ejP.selectedId = null;
     ejSaveHistory();
     if (ejP.animMode) ejFrameSaveCurrent();
-    if (uno && ultimo) ejBanda.pulso = ultimo.id;
     ejRenderSVG();
     ejRenderToolbar();
-    if (uno) ejBandaPulso();
-    else ejToast(indices.length + (indices.length === 1 ? ' jugador añadido' : ' jugadores añadidos'), 'success');
+    var vuela = ejBandaVolar(nuevos, origenes);
+    if (uno && ultimo && !vuela) { ejBanda.pulso = ultimo.id; ejBandaPintar(); ejBandaPulso(); }
+    if (!uno) ejToast(indices.length + (indices.length === 1 ? ' jugador añadido' : ' jugadores añadidos'), 'success');
+}
+
+// ---- Marcador: cuántos hay en el campo y, si todos son de la plantilla, el dibujo que forman ----
+function ejBandaMarcador(lista, rival) {
+    var enCampo = ejP.players.filter(function (p) { return p.team !== 'tarea' && ejEsRival(p) === rival; });
+    var n = enCampo.length;
+    if (!n) return '';
+    var cuenta = { POR: 0, DEF: 0, MED: 0, DEL: 0 };
+    var claros = 0;
+    enCampo.forEach(function (p) {
+        if (!p.name) return;
+        var j = lista.find(function (q) { return q.name === p.name; });
+        var g = j ? ejJugGrupo(j.position) : 'OTR';
+        if (cuenta[g] !== undefined) { cuenta[g]++; claros++; }
+    });
+    var club = ejCfgClub();
+    var fmt = parseInt(club && club.team_format, 10) || 11;
+    var dibujo = '';
+    // El dibujo solo se enseña cuando tiene sentido: todos son de la plantilla, un portero como mucho y no más de un equipo
+    if (claros === n && n <= fmt && cuenta.POR <= 1 && (cuenta.DEF + cuenta.MED + cuenta.DEL) >= 2) {
+        dibujo = (cuenta.POR ? '1-' : '') + [cuenta.DEF, cuenta.MED, cuenta.DEL].filter(function (c) { return c > 0; }).join('-');
+    }
+    var completo = n === fmt;
+    var total = Math.max(n, fmt);
+    var barras = '';
+    [['POR', 'por'], ['DEF', 'def'], ['MED', 'med'], ['DEL', 'del']].forEach(function (l) {
+        if (cuenta[l[0]]) barras += '<i class="' + l[1] + '" style="flex:' + cuenta[l[0]] + '"></i>';
+    });
+    if (n - claros > 0) barras += '<i class="otr" style="flex:' + (n - claros) + '"></i>';
+    if (total - n > 0) barras += '<i class="hueco" style="flex:' + (total - n) + '"></i>';
+    return '<div class="ejb-marca' + (completo ? ' completo' : '') + '" role="status">'
+        + '<div class="ejb-marca-fila"><b>' + n + '</b><span>' + (completo ? 'Equipo completo' : 'en el campo') + '</span>'
+        + (dibujo ? '<em title="El dibujo que forman tus jugadores, por líneas">' + dibujo + '</em>' : '') + '</div>'
+        + '<div class="ejb-marca-barra" aria-hidden="true">' + barras + '</div></div>';
+}
+
+// ---- Ver antes de elegir: la silueta del jugador y el fondo del campo al pasar el ratón ----
+function ejBandaVistaQuitar() {
+    var v = document.getElementById('ej-banda-vista');
+    if (v) v.remove();
+}
+function ejBandaVistaJugador(i) {
+    ejBandaVistaQuitar();
+    var rival = !!ejP._plantillaEsRival;
+    var j = (ejP._plantilla || [])[i];
+    if (!j || ejBandaFichaEnCampo(j, rival)) return;
+    var clave = ejJugGrupo(j.position);
+    var g = EJ_JUG_GRUPOS.find(function (x) { return x[0] === clave; });
+    if (!g) return;
+    var sitio = ejBandaSitio(j, g, rival);
+    var pt = ejBandaPantalla(sitio.x, sitio.y);
+    if (!pt) return;
+    var escala = ejP.selectedSize === 'small' ? 0.6 : ejP.selectedSize === 'large' ? 1.4 : 1.0;
+    var d = Math.max(18, 28 * escala * pt.k * 1.08);
+    var v = document.createElement('div');
+    v.id = 'ej-banda-vista';
+    v.style.left = (pt.x - d / 2) + 'px'; v.style.top = (pt.y - d / 2) + 'px'; v.style.width = d + 'px'; v.style.height = d + 'px';
+    v.innerHTML = '<span>' + ejEscXml(j.name || '') + '</span>';
+    document.body.appendChild(v);
+}
+function ejBandaFondoVolver() {
+    if (ejBanda.fondoAntes === undefined || ejBanda.fondoAntes === null) return;
+    var antes = ejBanda.fondoAntes;
+    ejBanda.fondoAntes = null;
+    if (ejP.fieldFondo !== antes) { ejP.fieldFondo = antes; ejRenderSVG(); }
+}
+function ejBandaEscuchar(el) {
+    var conRaton = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    if (!conRaton) return;
+    el.addEventListener('mouseover', function (e) {
+        var t = e.target && e.target.closest ? e.target : null;
+        if (!t) return;
+        var jug = t.closest('.ejb-jug');
+        if (jug) { ejBandaVistaJugador(parseInt(jug.getAttribute('data-i'), 10)); return; }
+        ejBandaVistaQuitar();
+        var fondo = t.closest('.ej-fondos button');
+        if (fondo) {
+            var m = /'ejSetFondo','([a-z]+)'/.exec(fondo.getAttribute('onclick') || '');
+            if (!m) return;
+            if (ejBanda.fondoAntes === undefined || ejBanda.fondoAntes === null) ejBanda.fondoAntes = ejP.fieldFondo;
+            if (ejP.fieldFondo !== m[1]) { ejP.fieldFondo = m[1]; ejRenderSVG(); }
+            return;
+        }
+        ejBandaFondoVolver();
+    });
+    el.addEventListener('mouseleave', function () { ejBandaVistaQuitar(); ejBandaFondoVolver(); });
 }
 
 // ---- Pintado ----
@@ -213,7 +370,8 @@ function ejBandaPlantillaHtml() {
             + '</div>';
     }
     if (lista) {
-        h += '<p class="ejb-nota">Toca un jugador y entra al campo en su línea. Si ya está dentro, al tocarlo te lo señala.</p>';
+        var marca = ejBandaMarcador(lista, rival);
+        h += marca || '<p class="ejb-nota">Toca un jugador y entra al campo en su línea. Si ya está dentro, al tocarlo te lo señala.</p>';
         EJ_JUG_GRUPOS.forEach(function (g) {
             var idx = [];
             lista.forEach(function (j, i) { if (ejJugGrupo(j.position) === g[0]) idx.push(i); });
@@ -235,7 +393,7 @@ function ejBandaPlantillaHtml() {
                 else if (j.photo) cara = '<span class="ejb-cara foto" style="background-image:url(\'' + String(j.photo).replace(/'/g, '%27') + '\');border-color:' + col.stroke + '"></span>';
                 else cara = '<span class="ejb-cara" style="background:' + col.fill + ';border-color:' + col.stroke + ';color:' + tinta + '">' + num + '</span>';
                 var senal = ficha && ejBanda.pulso === ficha.id;
-                h += '<button type="button" class="ejb-jug' + (ficha ? ' dentro' : '') + (senal ? ' senal' : '') + '" aria-pressed="' + (!!ficha) + '" onclick="ejBandaTocar(' + i + ')" title="'
+                h += '<button type="button" class="ejb-jug' + (ficha ? ' dentro' : '') + (senal ? ' senal' : '') + '" data-i="' + i + '" aria-pressed="' + (!!ficha) + '" onclick="ejBandaTocar(' + i + ')" title="'
                     + ejEscXml((j.name || '?') + (j.position ? ', ' + j.position : '') + (ficha ? '. Ya está en el campo: tócalo para verlo' : '')) + '">'
                     + cara + '<span class="ejb-nom">' + ejEscXml(j.name || '?') + '</span></button>';
             });
@@ -314,6 +472,7 @@ function ejBandaPintar() {
         el.id = 'ej-banda';
         el.setAttribute('aria-label', 'Plantilla y campo');
         wrap.appendChild(el);
+        ejBandaEscuchar(el);
         ejBanda.html = '';
     }
     var abierta = ejBandaEstaAbierta();

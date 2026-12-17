@@ -65,6 +65,28 @@
 .ejb-jug.dentro .ejb-nom { color: #94a3b8; }
 .ejb-jug.senal .ejb-cara { border: 2px solid #fbbf24; color: #fde68a; box-shadow: 0 0 0 3px rgba(251, 191, 36, .28); }
 
+/* Marcador: cuántos hay en el campo y el dibujo que forman */
+.ejb-marca { display: flex; flex-direction: column; gap: 7px; padding: 9px 12px 10px; border-radius: 10px; background: #0b1020; border: 1px solid #263348; }
+.ejb-marca-fila { display: flex; align-items: baseline; gap: 8px; }
+.ejb-marca-fila b { font-size: 26px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ejb-marca-fila span { font-size: 13px; color: #cbd5e1; }
+.ejb-marca-fila em { margin-left: auto; font-style: normal; font-size: 20px; line-height: 1; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; color: #c4b5fd; }
+.ejb-marca-barra { display: flex; gap: 3px; height: 6px; }
+.ejb-marca-barra i { min-width: 0; border-radius: 3px; background: #a78bfa; transition: flex-grow .25s ease; }
+.ejb-marca-barra i.por { background: #fbbf24; }
+.ejb-marca-barra i.def { background: #7c3aed; }
+.ejb-marca-barra i.med { background: #a78bfa; }
+.ejb-marca-barra i.del { background: #ddd6fe; }
+.ejb-marca-barra i.otr { background: #64748b; }
+.ejb-marca-barra i.hueco { background: #1e293b; }
+.ejb-marca.completo { border-color: #22c55e; }
+.ejb-marca.completo .ejb-marca-fila span { color: #86efac; font-weight: 700; }
+
+/* El jugador que sale del banquillo y la silueta de dónde va a entrar */
+.ejb-vuelo { position: fixed; z-index: 99991; box-sizing: border-box; border-radius: 50%; border: 2px solid #f8fafc; display: flex; align-items: center; justify-content: center; font: 700 14px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; background-size: cover; background-position: center top; pointer-events: none; will-change: transform; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+#ej-banda-vista { position: fixed; z-index: 99979; box-sizing: border-box; border-radius: 50%; border: 2px dashed #fde68a; background: rgba(251, 191, 36, .22); pointer-events: none; }
+#ej-banda-vista span { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 3px); padding: 1px 6px; border-radius: 6px; background: rgba(11, 16, 32, .85); color: #fde68a; font: 600 11.5px/1.4 system-ui, sans-serif; white-space: nowrap; }
+
 /* Fichas sueltas y petos */
 .ejb-sueltas { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #263348; padding-top: 12px; }
 .ejb-petos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
