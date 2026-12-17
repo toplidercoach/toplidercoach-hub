@@ -780,9 +780,11 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             if (document.getElementById('bib-cabecera')) return;
             const f = document.createElement('div'); f.id = 'bib-fondo'; f.onclick = planBibCerrar;
             const c = document.createElement('div'); c.id = 'bib-cabecera';
-            c.innerHTML = '<div><span class="bib-cab-pre">Añadir tarea a</span> <select id="bib-cab-seccion" onchange="planBibCambiar(this.value)">'
-                + Object.keys(PLAN_BIB_NOMBRES).map(k => '<option value="' + k + '">' + PLAN_BIB_NOMBRES[k] + '</option>').join('') + '</select>'
-                + '<span id="bib-cab-cuenta"></span></div><button type="button" onclick="planBibCerrar()">Cerrar</button>';
+            c.innerHTML = '<div class="bib-cab-fila"><div><span class="bib-cab-pre">Añadir una tarea a</span> <select id="bib-cab-seccion" onchange="planBibCambiar(this.value)">'
+                + Object.keys(PLAN_BIB_NOMBRES).map(k => '<option value="' + k + '">' + PLAN_BIB_NOMBRES[k] + '</option>').join('') + '</select></div>'
+                + '<button type="button" onclick="planBibCerrar()">Volver a la sesión</button></div>'
+                + '<div class="bib-bloque"><div id="bib-cab-cuenta" class="bib-bloque-num"></div><div id="bib-cab-cinta" class="bib-cinta"></div></div>';
+            window.addEventListener('resize', planBibAlto);
             document.body.appendChild(f); document.body.appendChild(c);
             document.addEventListener('keydown', function (e) {
                 if (e.key !== 'Escape' || !planBibSeccion) return;
@@ -800,8 +802,23 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                     cab.appendChild(x);
                 }
                 new MutationObserver(function () {
-                    if (planBibSeccion && det.classList.contains('active')) document.body.classList.add('bib-detalle');
+                    if (planBibSeccion && det.classList.contains('active')) { document.body.classList.add('bib-detalle'); planBibDetalleColocar(); }
                 }).observe(det, { childList: true });
+            }
+            // La ficha se abre debajo de la fila que se ha tocado. Tocar otra vez esa fila la pliega.
+            const lis = document.getElementById('lista-ejercicios');
+            if (lis) {
+                lis.addEventListener('click', function (e) {
+                    const card = e.target && e.target.closest ? e.target.closest('.ejercicio-card') : null;
+                    if (!card || !planBibSeccion) return;
+                    if (e.target.closest('button')) return;
+                    if (card === planBibCard && document.body.classList.contains('bib-detalle')) { e.stopPropagation(); planBibDetalleCerrar(); return; }
+                    planBibCard = card;
+                }, true);
+                // Si la lista se vuelve a pintar con la ficha dentro, la ficha vuelve a su sitio para no perderse
+                new MutationObserver(function () {
+                    if (planBibDetPanel && !document.contains(planBibDetPanel)) { planBibDetalleACasa(); document.body.classList.remove('bib-detalle'); }
+                }).observe(lis, { childList: true });
             }
             // Los filtros de la biblioteca TopLiderCoach se aplican al cambiarlos, sin pulsar "Filtrar"
             const fb = document.getElementById('filtros-biblioteca');
@@ -810,13 +827,45 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 fb.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'filtro-buscar') cargarEjercicios(1); });
             }
         }
-        function planBibDetalleCerrar() { document.body.classList.remove('bib-detalle'); }
+        var planBibCard = null, planBibDetPanel = null, planBibDetCasa = null;
+        function planBibDetalleACasa() {
+            if (planBibDetPanel && planBibDetCasa) { planBibDetPanel.classList.remove('en-fila'); planBibDetCasa.appendChild(planBibDetPanel); }
+            document.querySelectorAll('#lista-ejercicios .ejercicio-card.abierta').forEach(function (c) { c.classList.remove('abierta'); });
+        }
+        function planBibDetalleColocar() {
+            const det = document.getElementById('detalle-ejercicio'), lis = document.getElementById('lista-ejercicios');
+            if (!det || !lis) return;
+            if (!planBibDetPanel) { planBibDetPanel = det.closest('.panel'); planBibDetCasa = planBibDetPanel ? planBibDetPanel.parentNode : null; }
+            if (!planBibDetPanel) return;
+            document.querySelectorAll('#lista-ejercicios .ejercicio-card.abierta').forEach(function (c) { c.classList.remove('abierta'); });
+            planBibDetPanel.classList.add('en-fila');
+            if (planBibCard && lis.contains(planBibCard)) {
+                if (planBibCard.nextSibling !== planBibDetPanel) planBibCard.after(planBibDetPanel);
+                planBibCard.classList.add('abierta');
+            } else if (lis.firstChild !== planBibDetPanel) lis.insertBefore(planBibDetPanel, lis.firstChild);
+        }
+        function planBibDetalleCerrar() { document.body.classList.remove('bib-detalle'); planBibDetalleACasa(); planBibCard = null; }
+        // La cabecera cambia de alto segun el bloque: la lista empieza justo debajo
+        function planBibAlto() {
+            const c = document.getElementById('bib-cabecera');
+            if (c && planBibSeccion) document.documentElement.style.setProperty('--bib-cab', c.offsetHeight + 'px');
+        }
         function planBibCuenta() {
             const el = document.getElementById('bib-cab-cuenta');
             if (!el || !planBibSeccion) return;
             const l = (typeof sesion !== 'undefined' && sesion && Array.isArray(sesion[planBibSeccion])) ? sesion[planBibSeccion] : [];
             const min = l.reduce((a, e) => a + (e.duracion || 0), 0);
-            el.textContent = l.length + (l.length === 1 ? ' tarea' : ' tareas') + ' · ' + min + ' min';
+            const hayIni = typeof planTareaInicio === 'function';
+            const ini = hayIni ? planTareaInicio(planBibSeccion, l.length) : null;
+            el.innerHTML = '<b>' + min + '′</b><span>' + (l.length ? 'en ' + l.length + (l.length === 1 ? ' tarea' : ' tareas') : 'sin tareas') + '</span>';
+            const ci = document.getElementById('bib-cab-cinta');
+            if (ci) ci.innerHTML = l.map(function (e, k) {
+                const d = Math.round(parseFloat(e.duracion) || 0);
+                if (d <= 0) return '';
+                const i0 = hayIni ? planTareaInicio(planBibSeccion, k) : null;
+                return '<div style="flex:' + d + ' 1 0" title="' + planEsc(e.titulo) + '"><b>' + planEsc(e.titulo) + '</b><span>' + (i0 === null ? d + ' min' : i0 + '–' + (i0 + d) + '′') + '</span></div>';
+            }).join('') + '<div class="hueco" style="flex:15 1 0"><b>' + (l.length ? 'Aquí entra la nueva' : 'La primera del bloque') + '</b><span>' + (ini === null ? 'elige un ejercicio' : 'desde el minuto ' + ini) + '</span></div>';
+            planBibAlto();
         }
         function planBibCambiar(seccion) { planBibSeccion = seccion; planBibCuenta(); }
         function planBibAbrir(seccion) {
@@ -825,9 +874,11 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             document.getElementById('bib-cab-seccion').value = planBibSeccion;
             planBibCuenta();
             document.body.classList.add('bib-abierta');
+            planBibAlto();
         }
         function planBibCerrar() {
             planBibSeccion = null;
+            planBibDetalleACasa(); planBibCard = null;
             document.body.classList.remove('bib-abierta', 'bib-detalle');
         }
         function planBibAnadir() {
@@ -954,7 +1005,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             return '<div class="tarea-card' + (libre ? ' libre' : '') + (abierta ? ' abierta' : '') + '"' + ((libre || ej.id === null || ej.id === undefined) ? '' : ' data-ejid="' + planEsc(ej.id) + '" data-min="' + (parseFloat(ej.duracion) || 0) + '"')
                 + ' data-sec="' + seccion + '" data-idx="' + idx + '"' + (total > 1 ? ' draggable="true" ondragstart="planTareaArrastra(event)" ondragover="planTareaSobre(event)" ondragleave="planTareaSale(event)" ondrop="planTareaSuelta(event)" ondragend="planTareaFin()"' : '') + '>'
                 + '<div class="tarea-fila">'
-                + (inicio === null ? '' : '<div class="tarea-inicio" title="Minuto de la sesión en que empieza la tarea">' + inicio + '′</div>')
+                + (inicio === null ? '' : '<div class="tarea-inicio" title="Minutos de la sesión que ocupa la tarea"><span>minuto</span>' + inicio + '–' + (inicio + p.total) + '</div>')
                 + (libre ? '<div class="tarea-img vacia">Bloque libre</div>'
                          : '<div class="tarea-img' + (ej.imagen ? '' : ' vacia') + '" onclick="planBibAbrir(\'' + seccion + '\'); seleccionarEjercicio(\'' + ej.id + '\')" title="Ver el ejercicio">' + (ej.imagen ? '<img src="' + planEsc(ej.imagen) + '" alt="" loading="lazy" draggable="false">' : 'Sin imagen') + '</div>')
                 + '<div class="tarea-cuerpo">'
