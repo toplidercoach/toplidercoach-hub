@@ -1,0 +1,47 @@
+/* =====================================================================
+   Pizarra · La órbita (lo que se puede hacer con el objeto seleccionado)
+   Acompaña a js/ej-orbita.js. Se carga después de ejercicios.css.
+   ===================================================================== */
+#ej-orbita { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; display: none; }
+#ej-orbita > * { pointer-events: auto; }
+#ej-orbita .ejo-trazos { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-height: none; overflow: visible; pointer-events: none; }
+.ejo-guia { fill: none; stroke: rgba(248, 250, 252, .55); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1 6; }
+.ejo-pista { fill: none; stroke: rgba(11, 16, 32, .82); stroke-width: 12; stroke-linecap: round; }
+.ejo-marca { stroke: #fde68a; stroke-width: 2; stroke-linecap: round; }
+.ejo-marca.fina { stroke: rgba(248, 250, 252, .7); stroke-width: 1.2; }
+
+/* Satélites */
+.ejo-sat { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 0; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #475569; background: #0b1020; color: #f1f5f9; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); font-family: inherit; }
+#ej-orbita .ejo-sat svg { width: 19px; height: 19px; max-height: none; flex: none; }
+.ejo-sat:hover { background: #1e293b; border-color: #94a3b8; }
+.ejo-sat.on { background: #4c1d95; border-color: #c4b5fd; color: #fff; }
+.ejo-sat.borrar { color: #fca5a5; }
+.ejo-sat.borrar:hover { background: #7f1d1d; border-color: #fca5a5; color: #fff; }
+.ejo-sat i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #f8fafc; display: block; }
+.ejo-num { background: #22c55e; border-color: #bbf7d0; color: #052e14; font-size: 14px; font-weight: 800; cursor: default; font-variant-numeric: tabular-nums; }
+.ejo-sat:focus-visible, .ejo-muestra:focus-visible, .ejo-paso:focus-visible, .ejo-pomo:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+
+/* Abanico de colores */
+.ejo-muestra { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; box-sizing: border-box; border-radius: 50%; border: 2px solid #f8fafc; cursor: pointer; box-shadow: 0 3px 8px rgba(0, 0, 0, .45); }
+.ejo-muestra:hover { transform: scale(1.18); }
+.ejo-muestra.on { box-shadow: 0 0 0 2px #0b1020, 0 0 0 4.5px #fbbf24; }
+
+/* Diales de tamaño y giro */
+.ejo-pomo { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-sizing: border-box; border-radius: 50%; background: #fbbf24; border: 3px solid #0b1020; box-shadow: 0 0 0 2px #fde68a, 0 4px 10px rgba(0, 0, 0, .5); cursor: grab; touch-action: none; }
+.ejo-pomo::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+#ej-orbita.arrastrando .ejo-pomo { cursor: grabbing; box-shadow: 0 0 0 2px #fde68a, 0 0 0 9px rgba(251, 191, 36, .25); }
+.ejo-paso { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #475569; background: #0b1020; color: #f1f5f9; font: 700 17px/1 system-ui, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.ejo-paso:hover { background: #1e293b; }
+.ejo-valor { position: absolute; transform: translate(-50%, -50%); padding: 3px 9px; border-radius: 10px; background: rgba(11, 16, 32, .9); color: #fde68a; font: 800 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+#ej-orbita.arrastrando .ejo-sat, #ej-orbita.arrastrando .ejo-guia { opacity: .25; }
+
+/* La órbita nace desde el objeto, satélite a satélite */
+#ej-orbita.nace .ejo-sat { animation: ejoNace .22s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: calc(var(--i) * 22ms); }
+#ej-orbita.nace .ejo-guia { animation: ejoGuia .3s ease-out both; }
+.ejo-muestra { animation: ejoNace .18s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: calc(var(--i) * 14ms); }
+@keyframes ejoNace { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes ejoGuia { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #ej-orbita.nace .ejo-sat, #ej-orbita.nace .ejo-guia, .ejo-muestra { animation: none; }
+  .ejo-muestra:hover { transform: none; }
+}
