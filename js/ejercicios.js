@@ -151,7 +151,7 @@ const ejP = {
     panX: 0,
     panY: 0,
     fieldColor: '#1a6b30',
-    fieldFondo: 'cruzado',
+    fieldFondo: 'rombos',
     escudo: { ver: true, op: 0.18, tam: 1 },
     svgW: 800, svgH: 500,
     fieldRealW: 105, fieldRealH: 68,
@@ -2015,7 +2015,7 @@ function ejLightenColor(hex, pct) {
 
 function ejSetFieldColor(color) {
     if (color === 'grid') { ejSetFondo('cuaderno'); return; }
-    if (ejFondoDef().color) ejP.fieldFondo = 'cruzado';
+    if (ejFondoDef().color) ejP.fieldFondo = 'rombos';
     ejP.fieldColor = color;
     ejRenderSVG();
     ejRenderToolbar();
