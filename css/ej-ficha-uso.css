@@ -1,0 +1,105 @@
+/* =====================================================================
+   Ficha del ejercicio · Cómo se usa
+   Acompaña a js/ej-ficha-uso.js. Se carga después de planificador.css.
+   Tú = morado relleno. Otros equipos = contorno oscuro.
+   ===================================================================== */
+.ejf-uso { clear: both; margin: 18px 0 0; padding-top: 16px; border-top: 2px solid #ddd6fe; color: #1e293b; font-size: 14px; line-height: 1.45; }
+.ejf-uso * { box-sizing: border-box; }
+.ejf-cab { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.ejf-uso h4 { margin: 0; font-size: 17px; font-weight: 800; color: #0f172a; }
+.ejf-uso h5 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #0f172a; }
+.ejf-leyenda { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #334155; }
+.ejf-leyenda i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.ejf-leyenda i.tu { background: #7c3aed; }
+.ejf-leyenda i.otros { border: 2.5px solid #0f172a; margin-left: 10px; }
+.ejf-frase { margin: 8px 0 14px; max-width: 78ch; }
+.ejf-frase p { margin: 0 0 4px; font-size: 16px; line-height: 1.5; color: #1e293b; }
+.ejf-frase p + p { font-size: 14.5px; color: #334155; }
+.ejf-frase b { color: #5b21b6; font-weight: 700; }
+.ejf-frase p + p b { color: #0f172a; }
+.ejf-espera { margin: 8px 0; font-size: 14px; color: #475569; }
+.ejf-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; }
+.ejf-caja { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.ejf-sub { margin: 2px 0 8px; font-size: 13px; color: #475569; }
+.ejf-sub b { color: #5b21b6; }
+.ejf-nota { margin: 8px 0 0; font-size: 12.5px; line-height: 1.4; color: #64748b; }
+
+/* La semana */
+.ejf-semana-caja { overflow-x: auto; }
+.ejf-semana { display: block; width: 100%; min-width: 500px; height: auto; max-width: 700px; margin: 0 auto; overflow: visible; }
+.ejf-eje { fill: none; stroke: #cbd5e1; stroke-width: 2; stroke-linecap: round; }
+.ejf-punto { fill: #94a3b8; }
+.ejf-hoy { fill: #f5f3ff; stroke: #c4b5fd; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.ejf-balon { fill: #fff; stroke: #0f172a; stroke-width: 2; }
+.ejf-balon-t { fill: #0f172a; }
+.ejf-tu { fill: #a78bfa; fill-opacity: .9; }
+.ejf-tu.max { fill: #7c3aed; }
+.ejf-otros { fill: none; stroke: #0f172a; stroke-width: 2.5; }
+.ejf-dia { font: 600 15px system-ui, sans-serif; fill: #334155; text-anchor: middle; }
+.ejf-dia.hoy { fill: #5b21b6; font-weight: 800; }
+.ejf-fila { font: 600 14px system-ui, sans-serif; fill: #475569; }
+svg .ejf-val { font: 700 15px system-ui, sans-serif; text-anchor: middle; font-variant-numeric: tabular-nums; }
+svg .ejf-val.tu { fill: #6d28d9; }
+svg .ejf-val.otros { fill: #0f172a; }
+svg .ejf-val.cero { fill: #94a3b8; font-weight: 500; }
+
+/* La sesión */
+.ejf-bloques { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ejf-bloque { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 8px; border-radius: 8px; border: 1.5px solid transparent; text-align: center; min-width: 0; }
+.ejf-bloque.aqui { background: #f5f3ff; border: 1.5px dashed #c4b5fd; }
+.ejf-vaso { position: relative; width: 100%; max-width: 74px; height: 70px; border-radius: 6px; background: #f1f5f9; overflow: hidden; }
+.ejf-vaso i.tu { position: absolute; left: 0; right: 0; bottom: 0; background: #7c3aed; border-radius: 4px 4px 0 0; }
+.ejf-vaso i.otros { position: absolute; left: 0; right: 0; height: 0; border-top: 3px solid #0f172a; }
+.ejf-bloque b { font-size: 12px; line-height: 1.2; font-weight: 600; color: #334155; min-height: 29px; display: flex; align-items: center; }
+.ejf-bloque.vacio b { color: #94a3b8; }
+.ejf-bloque .ejf-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ejf-bloque .ejf-val.tu { color: #6d28d9; }
+.ejf-bloque .ejf-val.otros { color: #0f172a; }
+.ejf-bloque .ejf-val.cero { color: #94a3b8; font-weight: 500; }
+
+/* Duración y GPS */
+.ejf-medidas { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.ejf-medida { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.ejf-medida > b { flex: 0 0 150px; font-size: 13.5px; color: #0f172a; }
+.ejf-regla { position: relative; flex: 1 1 180px; max-width: 320px; height: 8px; border-radius: 4px; background: #e2e8f0; }
+.ejf-regla i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; }
+.ejf-regla i.tu { background: #7c3aed; box-shadow: 0 0 0 2px #fff; }
+.ejf-regla i.otros { background: #fff; border: 2.5px solid #0f172a; width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+.ejf-medida-txt { font-size: 13.5px; color: #334155; }
+.ejf-medida-txt b { color: #0f172a; }
+.ejf-medida.gps > b { color: #0f766e; }
+
+/* Con quién va y últimas sesiones */
+.ejf-pie { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 18px 28px; }
+.ejf-juntos { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ejf-par { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid #f1f5f9; }
+.ejf-par > span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ejf-par b { font-size: 13.5px; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ejf-par em { font-style: normal; font-size: 12.5px; color: #64748b; }
+.ejf-btn { flex: none; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1.5px solid #c4b5fd; background: #fff; color: #5b21b6; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.ejf-btn:hover { background: #f5f3ff; }
+.ejf-btn.pri { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+.ejf-btn.pri:hover { background: #6d28d9; }
+.ejf-btn:disabled { opacity: .6; cursor: default; }
+.ejf-btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.ejf-ultimas { min-width: 0; }
+.ejf-ses { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto 52px; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid #f1f5f9; font-size: 13px; color: #475569; }
+.ejf-ses b { font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ejf-ses .f, .ejf-ses .m { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ejf-ses .m { text-align: right; }
+.ejf-ultimas .ejf-btn { margin-top: 10px; }
+
+@media (max-width: 560px) {
+  .ejf-bloques { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ejf-medida > b { flex-basis: 100%; }
+  .ejf-ses { grid-template-columns: 56px minmax(0, 1fr) 48px; }
+  .ejf-ses span:nth-of-type(2) { display: none; }
+}
+
+/* El dibujo de la ficha: a un lado y contenido, para que los datos se vean sin bajar.
+   El HUB envuelve el dibujo en .dl-wrap (la lupa), así que el tamaño se pone en el envoltorio. */
+.panel.en-fila #detalle-ejercicio .dl-wrap { float: left; display: block; width: min(38%, 420px); margin: 0 24px 12px 0; }
+.panel.en-fila #detalle-ejercicio .dl-wrap img { float: none; display: block; width: 100% !important; height: auto; margin: 0 !important; border-radius: 6px; }
+@media (max-width: 720px) {
+  .panel.en-fila #detalle-ejercicio .dl-wrap { float: none; width: 100%; max-width: 460px; margin: 0 0 12px; }
+}
