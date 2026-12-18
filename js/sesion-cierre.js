@@ -1,8 +1,11 @@
-// ========== SESION-CIERRE.JS (v1) - Ventana de cierre de la sesion: PDF, enlace para compartir y siguientes pasos ==========
+// ========== SESION-CIERRE.JS (v2) - Ventana de cierre de la sesion: PDF, enlace para compartir y siguientes pasos ==========
 // Se abre sola al guardar una sesion NUEVA, y con el boton de PDF (barra de "Crear sesion" y tarjetas de "Mis Sesiones").
 // El enlace: training_sessions.share_token (lo pone y lo quita esta ventana) + pagina publica sesion.html, que lee la
 // sesion con la funcion de Supabase fn_sesion_compartida(token). El enlace ensena siempre la sesion tal como esta guardada.
-var sesCierre = { id: null, ses: null, formato: 'titulos', recien: false };
+var sesCierre = { id: null, ses: null, formato: 'titulos', recien: false, jug: false };
+// v2: el enlace puede incluir los jugadores de la sesion y los equipos de cada tarea (training_sessions.share_jugadores).
+// La casilla recuerda en este navegador lo ultimo que se eligio.
+function sesCierreJugPref() { try { return localStorage.getItem('tlc_compartir_jugadores') === '1'; } catch (e) { return false; } }
 var SESCIERRE_BLOQUES = [['pre_field_work', 'Previo'], ['warm_up', 'Calentamiento'], ['main_part', 'Principal'], ['cool_down', 'Vuelta a la calma'], ['post_field_work', 'Post campo'], ['gk_work', 'Porteros']];
 
 function sesCierreEsc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -49,6 +52,7 @@ function sesCierreCss() {
         '.sc8-enl{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px}.sc8-enl.sin{background:#f8fafc;border-color:#e2e8f0}' +
         '.sc8-url{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sc8-url input{flex:1;min-width:150px;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:9px 11px;font-size:12.5px;color:#334155}' +
         '.sc8-inc{font-size:12.5px;color:#475569;margin:12px 0 0;line-height:1.5}.sc8-inc b{color:#0f172a}' +
+        '.sc8-jug{align-items:flex-start;margin:12px 0 0;line-height:1.35}.sc8-jug.pri{margin:0}.sc8-jug input{margin-top:2px;accent-color:#7c3aed;width:16px;height:16px;flex:none}.sc8-jug b{color:#0f172a}.sc8-jug small{color:#64748b;font-size:12px}' +
         '.sc8-rev{border:0;background:none;padding:0;font-size:12.5px;color:#b91c1c;margin-top:10px;font-weight:600;cursor:pointer}' +
         '.sc8-pie{display:flex;gap:8px;align-items:center;padding:15px 26px;border-top:1px solid #e2e8f0;background:#f8fafc;flex-wrap:wrap}.sc8-pie .sc8-rot{margin:0 6px 0 0}.sc8-sp{margin-left:auto;display:flex;gap:8px}' +
         '@media (max-width:820px){.sc8-cols{grid-template-columns:minmax(0,1fr)}.sc8-col+.sc8-col{border-left:0;border-top:1px solid #e2e8f0}.sc8-sp{margin-left:0}}';
@@ -62,7 +66,7 @@ async function sesCierreAbrir(id, recien) {
     if (!id || typeof supabaseClient === 'undefined') return;
     sesCierreCss();
     sesCierreCerrar();
-    sesCierre.id = id; sesCierre.recien = !!recien; sesCierre.ses = null; sesCierre.formato = 'titulos';
+    sesCierre.id = id; sesCierre.recien = !!recien; sesCierre.ses = null; sesCierre.formato = 'titulos'; sesCierre.jug = sesCierreJugPref();
     var ov = document.createElement('div');
     ov.id = 'ses-cierre';
     ov.onclick = function (e) { if (e.target === ov) sesCierreCerrar(); };
@@ -70,11 +74,12 @@ async function sesCierreAbrir(id, recien) {
     document.body.appendChild(ov);
     try {
         var r = await supabaseClient.from('training_sessions')
-            .select('id, name, session_date, session_time, match_day, share_token, pre_field_work, warm_up, main_part, cool_down, post_field_work, gk_work')
+            .select('id, name, session_date, session_time, match_day, share_token, share_jugadores, pre_field_work, warm_up, main_part, cool_down, post_field_work, gk_work')
             .eq('id', id).single();
         if (r.error || !r.data) throw (r.error || new Error('sin datos'));
         if (sesCierre.id !== id || !document.getElementById('ses-cierre')) return;
         sesCierre.ses = r.data;
+        if (r.data.share_token) sesCierre.jug = !!r.data.share_jugadores;
         sesCierrePintar();
     } catch (e) {
         console.error('[SesCierre] abrir:', e);
@@ -110,14 +115,18 @@ function sesCierrePintar() {
         var celdas = ''; for (var i = 0; i < n; i++) celdas += '<i></i>';
         return '<button type="button" class="sc8-f' + (f === k ? ' on' : '') + '" onclick="sesCierreFormato(\'' + k + '\')"><div class="sc8-hoja" style="grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + filas + ',1fr)">' + celdas + '</div>' + txt + '</button>';
     };
-    var compartir;
+    var compartir, conJug = !!sesCierre.jug;
+    var casilla = '<label class="sc8-op sc8-jug"><input type="checkbox" id="sc8-jug"' + (conJug ? ' checked' : '') + ' onchange="sesCierreJugadores(this.checked)"> <span><b>Incluir jugadores y equipos</b><br><small>Lista de jugadores de la sesión y los equipos montados en cada tarea.</small></span></label>';
+    var seVe = conJug
+        ? '<b>' + (s.share_token ? 'Se ve' : 'Se verá') + ':</b> tareas, dibujos, tiempos, explicación, <b>jugadores y equipos</b>.' + (s.share_token ? ' Si cambias la sesión, el enlace enseña la versión nueva.' : '') + '<br><b>' + (s.share_token ? 'No se ve' : 'No se verá') + ':</b> asistencia ni bienestar.'
+        : '<b>' + (s.share_token ? 'Se ve' : 'Se verá') + ':</b> tareas, dibujos, tiempos y explicación.' + (s.share_token ? ' Si cambias la sesión, el enlace enseña la versión nueva.' : '') + '<br><b>' + (s.share_token ? 'No se ve' : 'No se verá') + ':</b> asistencia, jugadores ni equipos.';
     if (s.share_token) {
         compartir = '<div class="sc8-enl"><div class="sc8-url"><input type="text" id="sc8-url" readonly value="' + sesCierreEsc(sesCierreUrl(s.share_token)) + '" onclick="this.select()">' +
             '<button type="button" class="sc8-btn" onclick="sesCierreCopiar()">Copiar</button><button type="button" class="sc8-btn w" onclick="sesCierreWhatsApp()">WhatsApp</button></div>' +
-            '<div class="sc8-inc"><b>Se ve:</b> tareas, dibujos, tiempos y explicación. Si cambias la sesión, el enlace enseña la versión nueva.<br><b>No se ve:</b> asistencia, jugadores ni equipos.</div>' +
+            casilla + '<div class="sc8-inc">' + seVe + '</div>' +
             '<button type="button" class="sc8-rev" onclick="sesCierreDejarDeCompartir()">Dejar de compartir este enlace</button></div>';
     } else {
-        compartir = '<div class="sc8-enl sin"><div class="sc8-inc" style="margin:0 0 12px"><b>Se verá:</b> tareas, dibujos, tiempos y explicación.<br><b>No se verá:</b> asistencia, jugadores ni equipos.<br>Puedes anular el enlace cuando quieras.</div>' +
+        compartir = '<div class="sc8-enl sin">' + casilla.replace('sc8-op sc8-jug', 'sc8-op sc8-jug pri') + '<div class="sc8-inc" style="margin:10px 0 12px">' + seVe + '<br>Puedes anular el enlace cuando quieras.</div>' +
             '<button type="button" class="sc8-btn p" id="sc8-crear" onclick="sesCierreCrearEnlace()">Crear enlace para compartir</button></div>';
     }
     var a = "'" + sesCierreEsc(id) + "'";
@@ -161,9 +170,35 @@ function sesCierrePdf(porteros) {
 }
 
 async function sesCierreGuardarToken(token) {
-    var r = await supabaseClient.from('training_sessions').update({ share_token: token }).eq('id', sesCierre.id);
+    var jug = token ? !!sesCierre.jug : false;
+    var r = await supabaseClient.from('training_sessions').update({ share_token: token, share_jugadores: jug }).eq('id', sesCierre.id);
     if (r.error) throw r.error;
-    if (sesCierre.ses) sesCierre.ses.share_token = token;
+    if (sesCierre.ses) { sesCierre.ses.share_token = token; sesCierre.ses.share_jugadores = jug; }
+}
+// Casilla "Incluir jugadores y equipos": si el enlace ya existe, se aplica al momento
+async function sesCierreJugadores(on) {
+    sesCierre.jug = !!on;
+    try { localStorage.setItem('tlc_compartir_jugadores', on ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+    var s = sesCierre.ses;
+    if (!s || !s.share_token) { sesCierrePintarConFormato(); return; }
+    try {
+        var r = await supabaseClient.from('training_sessions').update({ share_jugadores: !!on }).eq('id', sesCierre.id);
+        if (r.error) throw r.error;
+        s.share_jugadores = !!on;
+        if (typeof showToast === 'function') showToast(on ? 'El enlace ya enseña jugadores y equipos' : 'El enlace ya no enseña jugadores ni equipos', 'success');
+    } catch (e) {
+        console.error('[SesCierre] jugadores en el enlace:', e);
+        sesCierre.jug = !on;
+        if (typeof showToast === 'function') showToast('No se pudo cambiar el enlace', 'error');
+    }
+    sesCierrePintarConFormato();
+}
+// Repinta sin perder la casilla "Una hoja por ejercicio"
+function sesCierrePintarConFormato() {
+    var c0 = document.getElementById('sc8-hoja-ej'), marcado = !!(c0 && c0.checked);
+    sesCierrePintar();
+    var c = document.getElementById('sc8-hoja-ej');
+    if (c && !c.disabled) c.checked = marcado;
 }
 async function sesCierreCrearEnlace() {
     var b = document.getElementById('sc8-crear');
@@ -216,4 +251,4 @@ function sesCierreNueva() {
     window.scrollTo(0, 0);
 }
 
-console.log('[SesCierre] sesion-cierre.js v1 cargado');
+console.log('[SesCierre] sesion-cierre.js v2 cargado');
