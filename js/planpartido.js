@@ -2390,7 +2390,7 @@ function ppAbpVer(idx){
     h+='<button id="pp-abp-ver-full" onclick="ppAbpVerPantalla()" style="'+btn+'">'+ppAbpVerBotonHtml(window._ppAbpVerFull)+'</button><button onclick="ppAbpVerCerrar()" style="background:none;border:none;color:#9ca3af;font-size:22px;cursor:pointer;padding:0 4px" title="Cerrar">✕</button></div>';
     h+='<div style="padding:16px 18px;overflow-y:auto">';
     if(c.video)h+='<div style="margin-bottom:'+(hasImg?'16':'0')+'px">'+ppAbpVideoHtml(c.video)+'</div>';
-    if(hasImg)h+='<div id="pp-abp-anim" data-ficha="'+ppEsc(c.id)+'" style="text-align:center"><img src="'+c.imagen+'" onclick="ppMostrarVisor(this.src)" title="Clic para verla a pantalla completa" style="max-width:100%;max-height:'+(c.video?'46':'70')+'vh;border-radius:10px;border:2px solid '+color+';cursor:zoom-in"></div>';
+    if(hasImg)h+='<div id="pp-abp-anim" data-ficha="'+ppEsc(c.id)+'" style="text-align:center"><div id="pp-abp-zoom-img" title="Rueda del raton o doble clic para ampliar" style="display:inline-block;max-width:100%;line-height:0;border-radius:10px;border:2px solid '+color+';overflow:hidden"><img src="'+c.imagen+'" draggable="false" style="max-width:100%;max-height:'+(c.video?'46':'70')+'vh;display:block;user-select:none"></div></div>';
     if(!c.video&&!hasImg)h+='<div style="padding:24px;text-align:center;color:#94a3b8;font-size:13px">Esta ABP no tiene video ni imagen.</div>';
     if(c.sena)h+='<div style="margin-top:12px;font-size:13px;color:#e2e8f0"><span style="color:#c084fc;font-weight:700">Seña:</span> '+ppEsc(c.sena)+'</div>';
     if(c.explicacion)h+='<div style="margin-top:10px;font-size:13px;color:#cbd5e1;line-height:1.6;white-space:pre-wrap">'+ppEsc(c.explicacion)+'</div>';
@@ -2701,7 +2701,7 @@ function ppAbpVerAjustar(){
     if(b){b.innerHTML=ppAbpVerBotonHtml(full);b.title=full?'Salir de pantalla completa (Esc)':'Pantalla completa (tecla F)'}
     // Alto que queda libre debajo de la cabecera para el campo, la imagen o el video
     var libre=Math.max(200,window.innerHeight-(cab?cab.offsetHeight:56)-36);
-    ppAbpVerEstilo(ov.querySelector('#pp-abp-anim > img'),'maxHeight',full?libre+'px':null);
+    ppAbpVerEstilo(ov.querySelector('#pp-abp-zoom-img img'),'maxHeight',full?libre+'px':null);
     var lienzo=document.getElementById('pp-abp-anim-lienzo');
     if(lienzo){
         var svg=lienzo.querySelector('svg'),vb=svg&&svg.viewBox&&svg.viewBox.baseVal;
@@ -2713,6 +2713,7 @@ function ppAbpVerAjustar(){
     ppAbpVerEstilo(ov.querySelector('video'),'maxHeight',full?(libre-30)+'px':null);
     var yt=ov.querySelector('iframe');
     if(yt&&yt.parentElement){ppAbpVerEstilo(yt.parentElement,'maxWidth',full?Math.floor((libre-30)*16/9)+'px':null);ppAbpVerEstilo(yt.parentElement,'margin',full?'0 auto':null)}
+    try{ppAbpZoomMontar()}catch(eZ){console.warn('Zoom ABP:',eZ)}
 }
 // Entra o sale de pantalla completa (sin parametro: cambia de una a otra)
 function ppAbpVerPantalla(on){
@@ -2755,3 +2756,99 @@ function ppAbpMiniHtml(c){
     else if(v.indexOf('data:video')===0||/\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(v))medio='<video src="'+ppEsc(v)+(v.indexOf('data:')===0?'':'#t=1')+'" muted playsinline preload="metadata" tabindex="-1" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none"></video>';
     return caja+ppAbpMiniFondo()+medio+ppAbpMiniPlay()+'</div>';
 }
+
+// =============================================
+// ABPs: zoom en el visor (rueda del raton, doble clic, botones + / -, pellizco en tactil; arrastrar para moverse)
+// =============================================
+var _ppAbpZoom = null;
+function ppAbpZoomMontar() {
+    var lienzo = document.getElementById('pp-abp-anim-lienzo'), caja = lienzo || document.getElementById('pp-abp-zoom-img');
+    var obj = caja ? caja.querySelector(lienzo ? 'svg' : 'img') : null;
+    if (!caja || !obj) { _ppAbpZoom = null; return; }
+    if (_ppAbpZoom && _ppAbpZoom.obj === obj) { ppAbpZoomAplicar(); return; }
+    var Z = _ppAbpZoom = { caja: caja, obj: obj, s: 1, x: 0, y: 0, dedos: {}, arrastre: null, pellizco: null };
+    caja.style.position = 'relative'; caja.style.overflow = 'hidden'; caja.style.touchAction = 'none';
+    obj.style.transformOrigin = '0 0'; obj.style.willChange = 'transform';
+    var b = 'width:30px;height:30px;border-radius:7px;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.78);color:#fff;font-size:17px;font-weight:700;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0';
+    var m = document.createElement('div');
+    m.id = 'pp-abp-zoom-mandos';
+    m.style.cssText = 'position:absolute;top:8px;right:8px;display:flex;gap:5px;align-items:center;z-index:2;line-height:1';
+    m.innerHTML = '<span id="pp-abp-zoom-pct" style="display:none;font-size:11px;font-weight:700;color:#fff;background:rgba(15,23,42,.78);border-radius:6px;padding:5px 7px"></span>' +
+        '<button type="button" title="Alejar (tecla -)" onclick="ppAbpZoomPaso(-1)" style="' + b + '">&minus;</button>' +
+        '<button type="button" title="Acercar (tecla +). Tambien con la rueda del raton o doble clic" onclick="ppAbpZoomPaso(1)" style="' + b + '">+</button>' +
+        '<button type="button" id="pp-abp-zoom-reset" title="Volver al tamaño normal (tecla 0)" onclick="ppAbpZoomReset()" style="' + b + ';display:none;font-size:14px">&#8634;</button>';
+    ['pointerdown', 'dblclick', 'click'].forEach(function (ev) { m.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    caja.appendChild(m);
+    caja.addEventListener('wheel', function (e) {
+        if (_ppAbpZoom !== Z) return;
+        e.preventDefault();
+        var r = caja.getBoundingClientRect();
+        ppAbpZoomA(Z.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    caja.addEventListener('dblclick', function (e) {
+        if (_ppAbpZoom !== Z) return;
+        e.preventDefault();
+        var r = caja.getBoundingClientRect();
+        ppAbpZoomA(Z.s > 1.05 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top, true);
+    });
+    caja.addEventListener('pointerdown', function (e) {
+        if (_ppAbpZoom !== Z || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        Z.dedos[e.pointerId] = { x: e.clientX, y: e.clientY };
+        var ids = Object.keys(Z.dedos);
+        if (ids.length === 2) {
+            var a = Z.dedos[ids[0]], c = Z.dedos[ids[1]];
+            Z.pellizco = { d: Math.hypot(a.x - c.x, a.y - c.y) || 1, s: Z.s }; Z.arrastre = null;
+        } else if (ids.length === 1 && Z.s > 1) {
+            Z.arrastre = { px: e.clientX, py: e.clientY, x: Z.x, y: Z.y };
+            try { caja.setPointerCapture(e.pointerId); } catch (er) { }
+        }
+    });
+    caja.addEventListener('pointermove', function (e) {
+        if (_ppAbpZoom !== Z || !Z.dedos[e.pointerId]) return;
+        Z.dedos[e.pointerId] = { x: e.clientX, y: e.clientY };
+        var ids = Object.keys(Z.dedos);
+        if (Z.pellizco && ids.length >= 2) {
+            var a = Z.dedos[ids[0]], c = Z.dedos[ids[1]], r = caja.getBoundingClientRect();
+            ppAbpZoomA(Z.pellizco.s * Math.hypot(a.x - c.x, a.y - c.y) / Z.pellizco.d, (a.x + c.x) / 2 - r.left, (a.y + c.y) / 2 - r.top);
+        } else if (Z.arrastre) {
+            Z.x = Z.arrastre.x + (e.clientX - Z.arrastre.px); Z.y = Z.arrastre.y + (e.clientY - Z.arrastre.py);
+            ppAbpZoomAplicar();
+        }
+    });
+    var soltar = function (e) { delete Z.dedos[e.pointerId]; Z.pellizco = null; Z.arrastre = null; if (_ppAbpZoom === Z) ppAbpZoomAplicar(); };
+    caja.addEventListener('pointerup', soltar); caja.addEventListener('pointercancel', soltar);
+    if (!window._ppAbpZoomTecla) {
+        window._ppAbpZoomTecla = function (e) {
+            if (!_ppAbpZoom || !document.getElementById('pp-abp-ver') || document.getElementById('pp-img-viewer')) return;
+            if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === '+' || e.key === '=') { e.preventDefault(); ppAbpZoomPaso(1); }
+            else if (e.key === '-') { e.preventDefault(); ppAbpZoomPaso(-1); }
+            else if (e.key === '0') { e.preventDefault(); ppAbpZoomReset(); }
+        };
+        document.addEventListener('keydown', window._ppAbpZoomTecla);
+    }
+    ppAbpZoomAplicar();
+}
+// Pone el zoom en s manteniendo quieto el punto (cx, cy) de la caja
+function ppAbpZoomA(s, cx, cy, suave) {
+    var Z = _ppAbpZoom; if (!Z) return;
+    s = Math.max(1, Math.min(6, s));
+    var k = s / Z.s;
+    Z.x = cx - (cx - Z.x) * k; Z.y = cy - (cy - Z.y) * k; Z.s = s;
+    ppAbpZoomAplicar(suave);
+}
+function ppAbpZoomAplicar(suave) {
+    var Z = _ppAbpZoom; if (!Z || !Z.obj.isConnected) return;
+    var w = Z.obj.offsetWidth || Z.obj.clientWidth || Z.caja.clientWidth, h = Z.obj.offsetHeight || Z.obj.clientHeight || Z.caja.clientHeight;
+    if (Z.s <= 1.001) { Z.s = 1; Z.x = 0; Z.y = 0; }
+    Z.x = Math.min(0, Math.max(w * (1 - Z.s), Z.x)); Z.y = Math.min(0, Math.max(h * (1 - Z.s), Z.y));
+    Z.obj.style.transition = suave ? 'transform .18s ease-out' : 'none';
+    Z.obj.style.transform = Z.s === 1 ? '' : 'translate(' + Z.x.toFixed(1) + 'px,' + Z.y.toFixed(1) + 'px) scale(' + Z.s.toFixed(3) + ')';
+    Z.caja.style.cursor = Z.s > 1 ? (Z.arrastre ? 'grabbing' : 'grab') : 'zoom-in';
+    Z.obj.style.cursor = 'inherit';
+    var p = document.getElementById('pp-abp-zoom-pct'), r = document.getElementById('pp-abp-zoom-reset');
+    if (p) { p.style.display = Z.s > 1 ? '' : 'none'; p.textContent = Math.round(Z.s * 100) + '%'; }
+    if (r) r.style.display = Z.s > 1 ? 'flex' : 'none';
+}
+function ppAbpZoomPaso(d) { var Z = _ppAbpZoom; if (!Z) return; ppAbpZoomA(Z.s * (d > 0 ? 1.4 : 1 / 1.4), Z.caja.clientWidth / 2, Z.caja.clientHeight / 2, true); }
+function ppAbpZoomReset() { var Z = _ppAbpZoom; if (!Z) return; Z.s = 1; ppAbpZoomAplicar(true); }
