@@ -1390,6 +1390,28 @@ function descargarPDFSesion(conTitulos) {
     cerrarModalPDFSesion();
     exportarSesionPDF(sesionPDFId, conTitulos, hojaPorEjercicio);
 }
+// Jugadores de la plantilla que NO estan seleccionados en la sesion: salen en los PDF como "no aptos para entrenar".
+// Misma plantilla que la rejilla de "Mi Sesion" (equipo del selector, sin los dados de baja en la fecha de la sesion).
+async function planNoAptosSesion(s) {
+    try {
+        if (!s || !s.season_id || !Array.isArray(s.players) || !s.players.length) return [];
+        let q = supabaseClient.from('season_players').select('id, player_id, shirt_number, players(name, position, status, fecha_baja)').eq('season_id', s.season_id);
+        if (typeof cmAplicarFiltroEquipo === 'function') q = cmAplicarFiltroEquipo(q);
+        else if (s.team_id) q = q.or('team_id.eq.' + s.team_id + ',team_id.is.null');
+        const { data, error } = await q.order('shirt_number');
+        if (error || !data) return [];
+        const sel = {};
+        s.players.forEach(function (j) { if (!j) return; if (j.id) sel['s' + j.id] = true; if (j.player_id) sel['p' + j.player_id] = true; });
+        const f = s.session_date || new Date().toISOString().slice(0, 10);
+        return data.filter(function (sp) {
+            const p = sp.players || {};
+            if (!p.name) return false;
+            if (p.status === 'baja' && p.fecha_baja && f >= p.fecha_baja) return false;
+            return !sel['s' + sp.id] && !sel['p' + sp.player_id];
+        }).map(function (sp) { return { name: sp.players.name, shirt_number: sp.shirt_number, position: sp.players.position || null }; })
+          .sort(function (a, b) { return (parseInt(a.shirt_number) || 999) - (parseInt(b.shirt_number) || 999); });
+    } catch (e) { console.warn('No aptos de la sesion:', e); return []; }
+}
 async function exportarSesionPDF(id, conTitulos = true, hojaPorEjercicio = false, soloPorteros = false) {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
@@ -1563,6 +1585,26 @@ if (s.players && s.players.length > 0) {
     }
 }
             
+            // ===== No aptos para entrenar (jugadores de la plantilla sin seleccionar) =====
+            const noAptosPDF = await planNoAptosSesion(s);
+            if (noAptosPDF.length) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7);
+                const lineasNA = doc.splitTextToSize(noAptosPDF.map(j => `${j.shirt_number || '?'}.${j.name}`).join('  |  '), 126);
+                const altoNA = 6 + lineasNA.length * 4;
+                doc.setFillColor(254, 242, 242);
+                doc.rect(10, y, 190, altoNA, 'F');
+                doc.setFontSize(8);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(185, 28, 28);
+                doc.text('NO APTOS PARA ENTRENAR (' + noAptosPDF.length + '):', 12, y + 5);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7);
+                doc.setTextColor(50, 50, 50);
+                lineasNA.forEach((linea, idx) => { doc.text(linea, 68, y + 5 + idx * 4); });
+                y += altoNA + 4;
+            }
+
             y += 3;
             
             // ===== OBJETIVO GENERAL =====
@@ -3693,6 +3735,7 @@ async function exportarSesionPDFResumida(id) {
     for (const t of tareas) { if ((!t.imagen || t.imagen.indexOf('data:') !== 0) && typeof t.id === 'string' && t.id.indexOf('-') > 0) { try { const rI = await supabaseClient.from('custom_exercises').select('thumbnail_svg').eq('id', t.id).single(); const th = rI.data && rI.data.thumbnail_svg; if (th) t.imagen = th.indexOf('data:') === 0 ? th : await ejSvgToPng(th); } catch (e) {} } }
     const imgs = await Promise.all(tareas.map(t => cargarImagen(t.imagen)));
     const escudo = club && club.logo_url ? await cargarImagen(club.logo_url) : null;
+    const noAptos = await planNoAptosSesion(s);
 
     function celda(x, y, w, h, etiqueta, valor, fill) {
         if (fill) { doc.setFillColor(...fill); doc.rect(x, y, w, h, 'F'); }
@@ -3777,6 +3820,18 @@ async function exportarSesionPDFResumida(id) {
             pz.x = px; pz.l = linea;
             px += pz.w + (pz.b ? 1.8 : 2.6);
         });
+        // No aptos para entrenar: en su propia fila, debajo de los disponibles
+        const piezasNA = [], lineaNA0 = linea + 1;
+        if (noAptos.length) {
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(FS);
+            px = x0; linea = lineaNA0;
+            noAptos.forEach(j => {
+                const t = (j.shirt_number || '?') + '.' + limpiar(j.name), w = doc.getTextWidth(t);
+                if (px + w > xMax && px > x0) { linea++; px = x0; }
+                piezasNA.push({ t: t, x: px, l: linea });
+                px += w + 2.6;
+            });
+        }
         // Dibujar (pegada a la fila de tipos de tareas)
         const y0 = yIni - 2, alto = (linea + 1) * LH + 2.4;
         doc.setFillColor(255, 255, 255); doc.setDrawColor(...LINE); doc.rect(M, y0, CW, alto, 'FD');
@@ -3787,6 +3842,13 @@ async function exportarSesionPDFResumida(id) {
             if (pz.b) doc.setTextColor(180, 83, 9); else doc.setTextColor(...NAVY);
             doc.text(pz.t, pz.x, y0 + 3.8 + pz.l * LH);
         });
+        if (piezasNA.length) {
+            doc.setDrawColor(...LINE); doc.line(M, y0 + 1.3 + lineaNA0 * LH, M + CW, y0 + 1.3 + lineaNA0 * LH);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(185, 28, 28);
+            doc.text('NO APTOS (' + noAptos.length + ')', M + 2, y0 + 3.8 + lineaNA0 * LH);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(FS); doc.setTextColor(127, 29, 29);
+            piezasNA.forEach(pz => doc.text(pz.t, pz.x, y0 + 3.8 + pz.l * LH));
+        }
         return y0 + alto + 2;
     }
     const porPagina = tareas.length <= 4 ? 4 : 6, total = Math.ceil(tareas.length / porPagina);

@@ -1,4 +1,4 @@
-// ========== PLAN-GPS-OBJETIVO.JS (v6) - Carga estimada de la sesion con datos GPS ==========
+// ========== PLAN-GPS-OBJETIVO.JS (v7) - Carga estimada de la sesion con datos GPS ==========
 // En el editor de sesion (Planificador > Mi Sesion) pinta un panel con la carga fisica
 // estimada: ritmo GPS de cada ejercicio del banco (vista cm_pf_ej_gps_resumen) x minutos.
 // v2: el objetivo del dia se carga SOLO desde Periodizacion (bandas MD del club o los
@@ -7,10 +7,11 @@
 // v3: buscador de ejercicios por carga ("que aporte X sin aportar Y") con boton para anadirlos a la sesion.
 // v5: los 8 datos de carga (antes 5), su equivalente en partidos y como queda la SEMANA con esta sesion.
 // v6: en la primera sesion tras el partido cada tarea dice quien la hace (todos / jugaron / compensan) y hay un total por grupo.
+// v7: el panel aparece siempre cerrado; lo abre el usuario. Se vuelve a cerrar al cargar otra sesion o al empezar una nueva.
 // Tambien anade una etiqueta con el ritmo GPS en las tarjetas de "Mis ejercicios".
 // No modifica planificador.js. Cargar DESPUES de planificador.js.
 
-var planGps = { mapa: null, mapaClub: null, cargando: false, ultimaCarga: 0, obj: {}, abierto: true, detalle: false,
+var planGps = { mapa: null, mapaClub: null, cargando: false, ultimaCarga: 0, obj: {}, abierto: false, detalle: false, sesId: null,
                 auto: null, autoClave: null, autoCargando: null,
                 buscaAbierto: false, quiero: null, evitar: null, verAltos: false, banco: null, bancoCargando: false, grupoVer: 'J' };
 
@@ -630,6 +631,13 @@ function planGpsRender() {
         caja.style.cssText = 'margin-bottom:12px';
         seccion.parentNode.insertBefore(caja, seccion);
     }
+    // Al pasar a otra sesion (cargar una guardada o "Nueva Sesion") el panel vuelve a cerrado.
+    // Guardar una sesion nueva (pasa de no tener id a tenerlo) no lo cierra.
+    var idSes = (typeof sesionEditandoId !== 'undefined' && sesionEditandoId) ? String(sesionEditandoId) : null;
+    if (idSes !== planGps.sesId) {
+        if (planGps.sesId !== null) { planGps.abierto = false; planGps.detalle = false; }
+        planGps.sesId = idSes;
+    }
     var ses = (typeof sesion !== 'undefined') ? sesion : null;
     var fecha = planGpsFechaSesion();
     var claveActual = (fecha && typeof clubId !== 'undefined' && clubId) ? clubId + '|' + fecha : '';
@@ -715,4 +723,4 @@ function planGpsMarcarBiblioteca() {
 }
 setInterval(planGpsMarcarBiblioteca, 1500);
 
-console.log('[PlanGps] plan-gps-objetivo.js v6 cargado');
+console.log('[PlanGps] plan-gps-objetivo.js v7 cargado');
