@@ -3861,7 +3861,7 @@ var ejBancoFuente = 'mio';
 var ejBancoEnvios = {};
 function ejBancoFiltroFuente() {
     if (ejBancoFuente === 'com') return 'and(visibility.eq.community,approval_status.eq.approved)';
-    if (ejBancoFuente === 'rev') return 'and(visibility.eq.community,or(approval_status.eq.pending_review,retirada_solicitada_at.not.is.null))';
+    if (ejBancoFuente === 'rev') return 'or(and(visibility.eq.community,or(approval_status.eq.pending_review,retirada_solicitada_at.not.is.null)),and(visibility.eq.private,coach_id.eq.comunidad,approval_status.eq.draft))';
     return window.ejClubId ? ('club_id.eq.' + window.ejClubId + ',coach_id.eq.' + String(window.ejCoachId)) : ('coach_id.eq.' + String(window.ejCoachId));
 }
 function ejBancoPintarTabs() {
@@ -4088,7 +4088,7 @@ async function ejBancoLoad(conservarEdicion) {
                 var ejSol = await supabaseClient.from('custom_exercises').select('id,approval_status,retirada_solicitada_at,retirada_motivo,shared_by_name').in('id', ejTodos.map(function (e) { return e.id; }));
                 var ejSolMapa = {};
                 (ejSol.data || []).forEach(function (x) { ejSolMapa[x.id] = x; });
-                ejTodos.forEach(function (e) { var x = ejSolMapa[e.id] || {}; e._retirada = (x.approval_status === 'approved' && x.retirada_solicitada_at) ? (x.retirada_motivo || 'sin motivo') : null; e._autor = x.shared_by_name || null; });
+                ejTodos.forEach(function (e) { var x = ejSolMapa[e.id] || {}; e._retirada = (x.approval_status === 'approved' && x.retirada_solicitada_at) ? (x.retirada_motivo || 'sin motivo') : null; e._autor = x.shared_by_name || null; e._oculto = x.approval_status === 'draft'; });
             } catch (e) { /* sin detalle */ }
             if (ejFuenteCarga !== ejBancoFuente) return;
         }
@@ -4557,6 +4557,25 @@ async function ejComunidadRetiradaResolver(id, retirar) {
     ejBancoAporte();
 }
 
+ // Ocultar (sin borrar) un ejercicio publicado en la Comunidad, o volver a publicarlo. Solo administradores.
+// Oculto = visibility 'private' + approval_status 'draft': ninguna consulta de la Comunidad lo devuelve y no suma puntos.
+async function ejComunidadOcultar(id, ocultar) {
+    if (!ejComunidadEsAdmin() || !id) return;
+    try {
+        var q = supabaseClient.from('custom_exercises')
+            .update(ocultar ? { visibility: 'private', approval_status: 'draft' } : { visibility: 'community', approval_status: 'approved' })
+            .eq('id', id).eq('coach_id', 'comunidad')
+            .eq('visibility', ocultar ? 'community' : 'private').eq('approval_status', ocultar ? 'approved' : 'draft');
+        var w = await q.select('id');
+        if (w.error) throw w.error;
+        if (!(w.data || []).length) { ejToast('No se ha cambiado nada: el ejercicio ya no está en ese estado.', 'warning'); return; }
+        ejComunidadCerrar();
+        ejToast(ocultar ? 'Ejercicio oculto: ya no se ve en la Comunidad.' : 'Ejercicio publicado de nuevo en la Comunidad.', 'success');
+    } catch (e) { ejToast('No se ha podido guardar: ' + (e.message || e), 'error'); return; }
+    if (document.getElementById('ej-banco-grid')) { ejBancoCache = []; ejBancoLoad(true); }
+    ejBancoPendientes();
+    ejBancoAporte();
+}
 function ejComEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 // Ficha de solo lectura de un ejercicio de la Comunidad (no se puede editar: para cambiarlo hay que clonarlo)
 async function ejComunidadVer(id) {
@@ -4756,13 +4775,16 @@ function ejBancoRender(list) {
                 + '<button onclick="ejComunidadVer(\'' + e.id + '\')" style="flex:1;padding:5px;font-size:11px;background:#1e293b;border:1px solid #334155;color:#93c5fd;border-radius:6px;cursor:pointer">Ver</button>'
                 + '<button onclick="ejComunidadRetiradaResolver(\'' + e.id + '\', false)" style="flex:1;padding:5px;font-size:11px;font-weight:700;background:#16a34a;border:1px solid #16a34a;color:#fff;border-radius:6px;cursor:pointer">Mantener</button>'
                 + '<button onclick="ejConfirm(\'¿Retirar este ejercicio de la Comunidad? No se puede deshacer.\', function(){ ejComunidadRetiradaResolver(\'' + e.id + '\', true); })" style="flex:1;padding:5px;font-size:11px;background:#1e293b;border:1px solid #7f1d1d;color:#fca5a5;border-radius:6px;cursor:pointer">Retirar</button>'
+                + '</div></div>' : (esRev && e._oculto) ? '<div style="font-size:11px;color:#cbd5e1;background:#1e293b;border-left:3px solid #64748b;border-radius:5px;padding:5px 7px;margin-bottom:6px"><b>Oculto</b>' + (e._autor ? ' (' + ejComEsc(e._autor) + ')' : '') + ': no lo ve nadie en la Comunidad.</div><div style="display:flex;gap:4px">'
+                + '<button onclick="ejComunidadVer(\'' + e.id + '\')" style="flex:1;padding:5px;font-size:11px;background:#1e293b;border:1px solid #334155;color:#93c5fd;border-radius:6px;cursor:pointer">Ver</button>'
+                + '<button onclick="ejComunidadOcultar(\'' + e.id + '\', false)" style="flex:2;padding:5px;font-size:11px;font-weight:700;background:#16a34a;border:1px solid #16a34a;color:#fff;border-radius:6px;cursor:pointer">Volver a publicar</button>'
                 + '</div></div>' : esRev ? '<div style="display:flex;gap:4px">'
                 + '<button onclick="ejComunidadVer(\'' + e.id + '\')" style="flex:1;padding:5px;font-size:11px;background:#1e293b;border:1px solid #334155;color:#93c5fd;border-radius:6px;cursor:pointer">Ver</button>'
                 + '<button onclick="ejComunidadRevisar(\'' + e.id + '\', true)" style="flex:1;padding:5px;font-size:11px;font-weight:700;background:#16a34a;border:1px solid #16a34a;color:#fff;border-radius:6px;cursor:pointer">Aprobar</button>'
                 + '<button onclick="ejComunidadRechazarAbrir(\'' + e.id + '\')" style="flex:1;padding:5px;font-size:11px;background:#1e293b;border:1px solid #7f1d1d;color:#fca5a5;border-radius:6px;cursor:pointer">Rechazar</button>'
                 + '</div></div>' : esCom ? '<div style="display:flex;gap:4px">'
                 + '<button onclick="ejComunidadVer(\'' + e.id + '\')" style="flex:1;padding:5px;font-size:11px;background:#1e293b;border:1px solid #334155;color:#93c5fd;border-radius:6px;cursor:pointer">Ver</button>'
-                + '<button onclick="ejComunidadClonar(\'' + e.id + '\')" style="flex:2;padding:5px;font-size:11px;font-weight:700;background:#7c3aed;border:1px solid #7c3aed;color:#fff;border-radius:6px;cursor:pointer" title="Copiar a Mis ejercicios para usarlo y cambiarlo">Clonar a mis ejercicios</button>'
+                + '<button onclick="ejComunidadClonar(\'' + e.id + '\')" style="flex:2;padding:5px;font-size:11px;font-weight:700;background:#7c3aed;border:1px solid #7c3aed;color:#fff;border-radius:6px;cursor:pointer" title="Copiar a Mis ejercicios para usarlo y cambiarlo">Clonar a mis ejercicios</button>' + (ejComunidadEsAdmin() ? '<button onclick="ejConfirm(\'¿Ocultar este ejercicio? Dejará de verse en la Comunidad para todos los usuarios. Podrás volver a publicarlo desde «Por revisar».\', function(){ ejComunidadOcultar(\'' + e.id + '\', true); })" title="Ocultar de la Comunidad sin borrarlo (solo administrador)" style="padding:5px 8px;font-size:11px;background:#1e293b;border:1px solid #92400e;color:#fbbf24;border-radius:6px;cursor:pointer">Ocultar</button>' : '') + (ejComunidadEsAdmin() ? '<button onclick="ejConfirm(\'¿Retirar este ejercicio de la Comunidad? Dejará de verse para todos. No se puede deshacer.\', function(){ ejComunidadRetirar(\'' + e.id + '\'); })" title="Retirar de la Comunidad (solo administrador)" style="padding:5px 8px;font-size:11px;background:#1e293b;border:1px solid #7f1d1d;color:#fca5a5;border-radius:6px;cursor:pointer">Retirar</button>' : '')
                 + '</div></div>' : '')
             + (esCom ? '' : '<div style="display:flex;gap:4px">'
             + '<button onclick="ejVerFicha(\'' + e.id + '\')" style="flex:1;padding:5px;font-size:11px;background:#1e293b;border:1px solid #334155;color:#93c5fd;border-radius:6px;cursor:pointer">Ver ficha</button>'
