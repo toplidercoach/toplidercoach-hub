@@ -3,7 +3,10 @@
 // El enlace: training_sessions.share_token (lo pone y lo quita esta pantalla) + pagina publica sesion.html, que lee la
 // sesion con la funcion de Supabase fn_sesion_compartida(token). El enlace ensena siempre la sesion tal como esta guardada.
 // La pantalla esta completa sin GPS. Si el club tiene ritmos GPS medidos de sus ejercicios, se anade la curva de carga.
-var sesCierre = { id: null, ses: null, formato: 'titulos', hojaEj: false, recien: false, cats: null, plantilla: null, habitual: null };
+var sesCierre = { id: null, ses: null, formato: 'titulos', hojaEj: false, recien: false, cats: null, plantilla: null, habitual: null, jug: false };
+// El enlace puede incluir los jugadores de la sesion y los equipos de cada tarea (training_sessions.share_jugadores).
+// El interruptor recuerda en este navegador lo ultimo que se eligio.
+function sesCierreJugPref() { try { return localStorage.getItem('tlc_compartir_jugadores') === '1'; } catch (e) { return false; } }
 var SESCIERRE_BLOQUES = [['pre_field_work', 'Previo', '#8b5cf6'], ['warm_up', 'Calentamiento', '#f97316'], ['main_part', 'Principal', '#6d28d9'], ['cool_down', 'Vuelta a la calma', '#15803d'], ['post_field_work', 'Post campo', '#0369a1'], ['gk_work', 'Porteros', '#b45309']];
 
 function sesCierreEsc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -86,18 +89,19 @@ async function sesCierreAbrir(id, recien) {
     sesCierreCss();
     sesCierreCerrar();
     sesCierre.id = id; sesCierre.recien = !!recien; sesCierre.ses = null; sesCierre.formato = 'titulos'; sesCierre.hojaEj = false;
-    sesCierre.cats = null; sesCierre.plantilla = null; sesCierre.habitual = null;
+    sesCierre.cats = null; sesCierre.plantilla = null; sesCierre.habitual = null; sesCierre.jug = sesCierreJugPref();
     var ov = document.createElement('div');
     ov.id = 'ses-cierre';
     ov.innerHTML = '<div class="sc9"><div class="sc9-cab"><div><h2>Cargando la sesión...</h2></div><div class="sc9-acc"><button type="button" class="sc9-btn" onclick="sesCierreCerrar()">Cerrar</button></div></div></div>';
     document.body.appendChild(ov);
     try {
         var r = await supabaseClient.from('training_sessions')
-            .select('id, name, session_date, session_time, match_day, share_token, season_id, team_id, pre_field_work, warm_up, main_part, cool_down, post_field_work, gk_work')
+            .select('id, name, session_date, session_time, match_day, share_token, share_jugadores, season_id, team_id, pre_field_work, warm_up, main_part, cool_down, post_field_work, gk_work')
             .eq('id', id).single();
         if (r.error || !r.data) throw (r.error || new Error('sin datos'));
         if (sesCierre.id !== id || !document.getElementById('ses-cierre')) return;
         sesCierre.ses = r.data;
+        if (r.data.share_token) sesCierre.jug = !!r.data.share_jugadores;
         sesCierrePintar();
         sesCierreCargarExtras(id);
     } catch (e) {
@@ -297,11 +301,12 @@ function sesCierrePintar() {
         '<label class="sc9-chk"' + (f === 'resumen' ? ' style="opacity:.45"' : '') + '><input type="checkbox" id="sc9-hoja-ej"' + (sesCierre.hojaEj ? ' checked' : '') + (f === 'resumen' ? ' disabled' : '') + ' onchange="sesCierreHojaEj(this.checked)"> Una hoja por ejercicio</label>' +
         '</div></div><div class="sc9-acc"><button type="button" class="sc9-btn p" onclick="sesCierrePdf()">Descargar PDF</button>' +
         (gk.length ? '<button type="button" class="sc9-btn" onclick="sesCierrePdf(true)">PDF de porteros</button>' : '') + '</div></div>';
-    var hayEnlace = !!s.share_token;
+    var hayEnlace = !!s.share_token, conJug = !!sesCierre.jug;
+    var swJug = '<button type="button" id="sc9-jug" class="sc9-sw' + (conJug ? ' on' : '') + '" aria-pressed="' + conJug + '" onclick="sesCierreJugadores(' + (!conJug) + ')"><span style="text-align:left">Incluir jugadores y equipos<small style="display:block;font-weight:400;font-size:12.5px;color:#475569">La lista de jugadores de la sesión y los equipos montados en cada tarea.</small></span><i style="flex:none;margin-left:auto"><u></u></i></button>';
     var movil = '<div class="sc9-sec"><div class="sc9-tit" style="align-items:center"><h3>Al móvil</h3>' +
         '<button type="button" id="sc9-sw" class="sc9-sw' + (hayEnlace ? ' on' : '') + '" aria-pressed="' + hayEnlace + '" onclick="sesCierreEnlace()">' + (hayEnlace ? 'Enlace activo' : 'Enlace apagado') + '<i><u></u></i></button></div>' +
         '<div class="sc9-fila"><div class="sc9-movil' + (hayEnlace ? '' : ' off') + '" aria-hidden="true"><i></i><s></s><u></u><s></s><u></u></div><div class="sc9-ops" style="gap:10px">' +
-        '<p class="sc9-txt">Quien abra el enlace ve tareas, dibujos, tiempos y explicación, sin entrar en TopLiderCoach. No ve asistencia, jugadores ni equipos.</p>' +
+        '<p class="sc9-txt">Quien abra el enlace ve tareas, dibujos, tiempos y explicación' + (conJug ? ', y también <b>jugadores y equipos</b>' : '') + ', sin entrar en TopLiderCoach. No ve ' + (conJug ? 'la asistencia' : 'asistencia, jugadores ni equipos') + '.' + (hayEnlace ? ' Si cambias la sesión, el enlace enseña la versión nueva.' : '') + '</p>' + swJug +
         (hayEnlace ? '<input type="text" id="sc9-url" class="sc9-url" readonly value="' + sesCierreEsc(sesCierreUrl(s.share_token)) + '" onclick="this.select()">' : '<p class="sc9-txt">Enciende el interruptor para crear el enlace. Puedes apagarlo cuando quieras.</p>') +
         '</div></div>' + (hayEnlace ? '<div class="sc9-acc"><button type="button" class="sc9-btn p" onclick="sesCierreCopiar()">Copiar enlace</button><button type="button" class="sc9-btn" onclick="sesCierreWhatsApp()">Enviar por WhatsApp</button></div>' : '') + '</div>';
     var ir = function (k, nombre, nota) { return '<button type="button" class="sc9-ir" onclick="sesCierreIr(\'' + k + '\')"><span><b>' + nombre + '</b><small>' + nota + '</small></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"></path></svg></button>'; };
@@ -336,9 +341,28 @@ function sesCierrePdf(porteros) {
 }
 
 async function sesCierreGuardarToken(token) {
-    var r = await supabaseClient.from('training_sessions').update({ share_token: token }).eq('id', sesCierre.id);
+    var jug = token ? !!sesCierre.jug : false;
+    var r = await supabaseClient.from('training_sessions').update({ share_token: token, share_jugadores: jug }).eq('id', sesCierre.id);
     if (r.error) throw r.error;
-    if (sesCierre.ses) sesCierre.ses.share_token = token;
+    if (sesCierre.ses) { sesCierre.ses.share_token = token; sesCierre.ses.share_jugadores = jug; }
+}
+// Interruptor "Incluir jugadores y equipos": si el enlace ya existe, se aplica al momento
+async function sesCierreJugadores(on) {
+    sesCierre.jug = !!on;
+    try { localStorage.setItem('tlc_compartir_jugadores', on ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+    var s = sesCierre.ses;
+    if (!s || !s.share_token) { sesCierrePintar(); return; }
+    try {
+        var r = await supabaseClient.from('training_sessions').update({ share_jugadores: !!on }).eq('id', sesCierre.id);
+        if (r.error) throw r.error;
+        s.share_jugadores = !!on;
+        if (typeof showToast === 'function') showToast(on ? 'El enlace ya enseña jugadores y equipos' : 'El enlace ya no enseña jugadores ni equipos', 'success');
+    } catch (e) {
+        console.error('[SesCierre] jugadores en el enlace:', e);
+        sesCierre.jug = !on;
+        if (typeof showToast === 'function') showToast('No se pudo cambiar el enlace', 'error');
+    }
+    sesCierrePintar();
 }
 // El interruptor de "Al movil": apagado crea el enlace, encendido lo anula
 function sesCierreEnlace() {
@@ -396,4 +420,4 @@ function sesCierreNueva() {
     window.scrollTo(0, 0);
 }
 
-console.log('[SesCierre] sesion-cierre.js v2 cargado');
+console.log('[SesCierre] sesion-cierre.js v3 cargado');
