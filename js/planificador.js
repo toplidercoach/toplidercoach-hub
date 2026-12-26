@@ -17,7 +17,9 @@ registrarModulo('planificador', function() {
 registrarSubTab('planificador', 'mis-sesiones', cargarMisSesiones);
 registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
 
+        var cargarEjerciciosTurno = 0;
         async function cargarEjercicios(pagina = 1) {
+            const turno = ++cargarEjerciciosTurno;   // si se busca otra cosa antes de que llegue la respuesta, manda la ultima
             paginaEjercicios = pagina;
             const lista = document.getElementById('lista-ejercicios');
             lista.innerHTML = '<div class="loading">Cargando...</div>';
@@ -33,7 +35,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 const dificultad = document.getElementById('filtro-dificultad')?.value;
                 const numJugadores = document.getElementById('filtro-jugadores')?.value;
                 
-                if (buscar) url += `&search=${encodeURIComponent(buscar)}`;
+                if (buscar && buscar.trim()) url += `&buscar=${encodeURIComponent(buscar.trim())}`;
                 if (numJugadores) url += `&num_jugadores=${encodeURIComponent(numJugadores)}`;
                 if (entrenador) url += `&entrenador=${encodeURIComponent(entrenador)}`;
                 if (equipo) url += `&equipo=${encodeURIComponent(equipo)}`;
@@ -42,6 +44,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 
                 const response = await fetch(url);
                 const data = await response.json();
+                if (turno !== cargarEjerciciosTurno) return;
                 
                 if (!data.ejercicios || data.ejercicios.length === 0) {
                     lista.innerHTML = '<p style="text-align:center;color:#9ca3af;">No hay ejercicios</p>';
@@ -824,7 +827,10 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             const fb = document.getElementById('filtros-biblioteca');
             if (fb) {
                 fb.addEventListener('change', function (e) { if (e.target && e.target.tagName === 'SELECT') cargarEjercicios(1); });
-                fb.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'filtro-buscar') cargarEjercicios(1); });
+                fb.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'filtro-buscar') { clearTimeout(planBusEspera); cargarEjercicios(1); } });
+                // Al escribir en el buscador se filtra solo, medio segundo despues de la ultima letra
+                var planBusEspera = null;
+                fb.addEventListener('input', function (e) { if (e.target && e.target.id === 'filtro-buscar') { clearTimeout(planBusEspera); planBusEspera = setTimeout(function () { if (bibliotecaFuente === 'tlc') cargarEjercicios(1); }, 500); } });
             }
         }
         var planBibCard = null, planBibDetPanel = null, planBibDetCasa = null;
