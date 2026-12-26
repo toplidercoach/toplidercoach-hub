@@ -7,7 +7,7 @@
 // Para volver al dibujo de antes basta con quitar el ejercicio de lista.json. Si algo falla, sale el original.
 (function () {
     if (window.ejAnimados) return;
-    var BASE = new URL('animados/', location.href.split(/[?#]/)[0]).href, lista = {}, pruebas = false;
+    var BASE = new URL('animados/', location.href.split(/[?#]/)[0]).href, lista = {}, pruebas = false, seccion = '';
     try {
         var q = new URLSearchParams(location.search).get('animados');
         if (q === '1') localStorage.setItem('ej_animados_prueba', '1');
@@ -17,7 +17,7 @@
 
     var pedir = window.fetch.bind(window);
     var cargada = pedir(BASE + 'lista.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; })
-        .then(function (d) { lista = d.ejercicios || {}; }).catch(function () { lista = {}; });
+        .then(function (d) { lista = d.ejercicios || {}; seccion = d.seccion || ''; }).catch(function () { lista = {}; });
     var espera = Promise.race([cargada, new Promise(function (ok) { setTimeout(ok, 3000); })]);
 
     function vale(id) { var x = lista[id]; return !!x && (x.estado === 'publicado' || (pruebas && x.estado === 'prueba')); }
@@ -45,6 +45,7 @@
         + '.eja-p{border-radius:10px;overflow:hidden;background:#0f172a}.eja-p svg,.eja-p canvas{display:block;width:100%;height:auto}.eja-p canvas{aspect-ratio:1.6;touch-action:pan-y;cursor:grab}.eja [hidden]{display:none!important}'
         + '.eja .eja-fase{margin:0;color:#fff;font-size:15px;font-weight:600;line-height:1.35;padding:10px 14px;min-height:60px;display:flex;align-items:center}.eja-m{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.eja-m input{flex:1 1 140px;min-width:0;height:32px;accent-color:#6d28d9}'
         + '.eja details{margin-top:8px}.eja summary{cursor:pointer;font-weight:600;padding:8px 0}.eja ol{list-style:none;margin:0;padding:0}.eja li button{width:100%;text-align:left;border-color:transparent;background:none;line-height:1.35}.eja li [aria-current=true]{background:#ede9fe;border-color:#6d28d9}.eja .eja-aviso{margin:8px 0 0;color:#475569;font-size:13px}'
+        + '.eja-tag{display:inline-block;background:#dcfce7;color:#166534;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px}'
         + '.panel.en-fila .eja{float:left;width:min(56%,640px);margin:0 24px 14px 0}@media(max-width:900px){.panel.en-fila .eja{float:none;width:auto;margin-right:0}}'
         + '#detalle-ejercicio img.eja-tapada,#detalle-ejercicio .dl-wrap:has(> .eja-tapada){display:none!important}'
         // con la animacion a la vista, el boton del video de la web ya no hace falta
@@ -166,20 +167,24 @@
         var img = det.querySelector('img:not(.eja-tapada)'), id = idDe(img);
         if (!id || det.querySelector('.eja')) return;
         var caja = document.createElement('div'); caja.className = 'eja'; caja.hidden = true; (img.closest('.dl-wrap') || img).after(caja);   // .dl-wrap: la lupa del HUB
-        pedir(BASE + id + '.json?v=' + (lista[id].version || 1)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-            .then(function (d) { if (!caja.isConnected) return; montar(caja, d); caja.hidden = false; img.classList.add('eja-tapada'); })
-            .catch(function (e) { console.warn('[EjAnimados]', id, e); caja.remove(); });
+        poner(caja, id).then(function (ok) { if (ok) img.classList.add('eja-tapada'); });
+    }
+    // Pone el reproductor del ejercicio en la caja (oculta hasta que esta listo). Devuelve si lo ha conseguido
+    function poner(caja, id) {
+        return pedir(BASE + id + '.json?v=' + (lista[id].version || 1)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (d) { if (!caja.isConnected) return; montar(caja, d); caja.hidden = false; return true; })
+            .catch(function (e) { console.warn('[EjAnimados]', id, e); caja.remove(); return false; });
     }
     function tarjetas(l) {
         l.querySelectorAll('.ejercicio-card').forEach(function (c) {
             var g = c.querySelector('.tags'); if (!g || !idDe(c.querySelector('img')) || g.querySelector('.eja-tag')) return;
-            var s = document.createElement('span'); s.className = 'tag eja-tag'; s.textContent = '▶ Animado'; g.prepend(s);
+            var s = document.createElement('span'); s.className = 'eja-tag'; s.textContent = '▶ Animado'; g.prepend(s);
         });
     }
     [['detalle-ejercicio', ficha], ['lista-ejercicios', tarjetas]].forEach(function (p) {
         var el = document.getElementById(p[0]); if (!el) return;
         new MutationObserver(function () { p[1](el); }).observe(el, { childList: true });
     });
-    window.ejAnimados = { montar: montar, vale: vale, lista: function () { return lista; } };
+    window.ejAnimados = { montar: montar, poner: poner, vale: vale, pruebas: pruebas, lista_ok: espera, base: BASE, imagen: function (id) { return BASE + id + '.jpg?v=' + (lista[id].version || 1); }, seccion: function () { return seccion; }, lista: function () { return lista; } };
     console.log('[EjAnimados] ej-animados.js v1 cargado');
 })();
