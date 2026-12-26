@@ -18,6 +18,29 @@ registrarSubTab('planificador', 'mis-sesiones', cargarMisSesiones);
 registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
 
         var cargarEjerciciosTurno = 0;
+        // WordPress no filtra por dificultad (devuelve siempre 0 ejercicios). Se pide la biblioteca con los demas filtros,
+        // de 50 en 50, y se eligen aqui. Solo se pide lo necesario para la pagina, y lo ya pedido se guarda.
+        var planBibDif = {};
+        async function planBibPorDificultad(url, dificultad, pagina, avisar) {
+            const base = url.replace(/([?&])page=\d+&per_page=\d+/, '$1per_page=50');
+            const c = planBibDif[base] || (planBibDif[base] = { lista: [], leidas: 0, total: 1 });
+            const elegir = function () {
+                return c.lista.filter(function (e) { return String(e.dificultad || '').split(',').some(function (x) { return x.trim() === String(dificultad); }); });
+            };
+            let ok = elegir();
+            while (ok.length <= pagina * 10 && c.leidas < c.total) {
+                if (!avisar(ok.length)) return { ejercicios: [] };
+                const desde = c.leidas, cuantas = desde === 0 ? 1 : Math.min(4, c.total - desde), pedidas = [];
+                for (let i = 1; i <= cuantas; i++) pedidas.push(fetch(base + '&page=' + (desde + i)).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
+                const res = await Promise.all(pedidas);
+                if (c.leidas === desde) {      // otra busqueda igual puede haberlas guardado ya
+                    res.forEach(function (d) { c.lista = c.lista.concat(d.ejercicios || []); if (d.pagination) c.total = d.pagination.total_pages; });
+                    c.leidas += cuantas;
+                }
+                ok = elegir();
+            }
+            return { ejercicios: ok.slice((pagina - 1) * 10, pagina * 10), ultima: ok.length <= pagina * 10 };
+        }
         async function cargarEjercicios(pagina = 1) {
             const turno = ++cargarEjerciciosTurno;   // si se busca otra cosa antes de que llegue la respuesta, manda la ultima
             paginaEjercicios = pagina;
@@ -40,10 +63,14 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 if (entrenador) url += `&entrenador=${encodeURIComponent(entrenador)}`;
                 if (equipo) url += `&equipo=${encodeURIComponent(equipo)}`;
                 if (tema) url += `&tema=${encodeURIComponent(tema)}`;
-                if (dificultad) url += `&dificultad=${dificultad}`;
                 
-                const response = await fetch(url);
-                const data = await response.json();
+                const data = dificultad
+                    ? await planBibPorDificultad(url, dificultad, pagina, function (n) {
+                        if (turno !== cargarEjerciciosTurno) return false;
+                        lista.innerHTML = '<div class="loading">Buscando en toda la biblioteca... ' + (n ? n + ' encontrados' : '') + '</div>';
+                        return true;
+                    })
+                    : await (await fetch(url)).json();
                 if (turno !== cargarEjerciciosTurno) return;
                 
                 if (!data.ejercicios || data.ejercicios.length === 0) {
@@ -83,7 +110,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 pag.innerHTML = `
                     <button class="btn-secondary" onclick="cargarEjercicios(${pagina - 1})" ${pagina <= 1 ? 'disabled' : ''}>Anterior</button>
                     <span style="margin: 0 15px;">Pagina ${pagina}</span>
-                    <button class="btn-secondary" onclick="cargarEjercicios(${pagina + 1})" ${data.ejercicios.length < 10 ? 'disabled' : ''}>Siguiente</button>
+                    <button class="btn-secondary" onclick="cargarEjercicios(${pagina + 1})" ${data.ultima || data.ejercicios.length < 10 ? 'disabled' : ''}>Siguiente</button>
                 `;
                 
             } catch (error) {
