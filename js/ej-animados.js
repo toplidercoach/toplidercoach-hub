@@ -126,7 +126,8 @@
             if (t === 0) f = 0;
             foco = f;
             var v = on ? vel.value * 1000 / d.dur : 0;
-            if (on) q3.chut.forEach(function (c) { if (tk <= c[0] && t > c[0] && t - tk < .9) V.chuta(c[1]); });
+            var ade = .17 * v; // el gesto empieza antes para que el pie llegue al balón cuando sale
+            if (on) q3.chut.forEach(function (c) { var c0 = Math.max(0, c[0] - ade); if (tk <= c0 && t > c0 && t - tk < .9) V.chuta(c[1]); });
             tk = t;
             var J = d.F[0].players.map(function (o, i) {
                 var p = pos(t, 'players', o.id), k = Math.min(t, n - .02), a = pos(k, 'players', o.id), b = pos(k + .02, 'players', o.id);
