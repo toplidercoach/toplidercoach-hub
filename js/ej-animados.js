@@ -46,7 +46,9 @@
         + '.eja .eja-fase{margin:0;color:#fff;font-size:15px;font-weight:600;line-height:1.35;padding:10px 14px;min-height:60px;display:flex;align-items:center}.eja-m{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.eja-m input{flex:1 1 140px;min-width:0;height:32px;accent-color:#6d28d9}'
         + '.eja details{margin-top:8px}.eja summary{cursor:pointer;font-weight:600;padding:8px 0}.eja ol{list-style:none;margin:0;padding:0}.eja li button{width:100%;text-align:left;border-color:transparent;background:none;line-height:1.35}.eja li [aria-current=true]{background:#ede9fe;border-color:#6d28d9}.eja .eja-aviso{margin:8px 0 0;color:#475569;font-size:13px}'
         + '.panel.en-fila .eja{float:left;width:min(56%,640px);margin:0 24px 14px 0}@media(max-width:900px){.panel.en-fila .eja{float:none;width:auto;margin-right:0}}'
-        + '#detalle-ejercicio img.eja-tapada,#detalle-ejercicio .dl-wrap:has(> .eja-tapada){display:none!important}';
+        + '#detalle-ejercicio img.eja-tapada,#detalle-ejercicio .dl-wrap:has(> .eja-tapada){display:none!important}'
+        // con la animacion a la vista, el boton del video de la web ya no hace falta
+        + '#detalle-ejercicio:has(.eja:not([hidden])) .btn-ver-completo{display:none!important}';
     document.head.appendChild(css);
 
     var tres = null;
