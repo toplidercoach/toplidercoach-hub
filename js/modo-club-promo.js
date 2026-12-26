@@ -23,7 +23,6 @@
             items: [
                 { icono: '&#129658;', nombre: 'M&eacute;dico' },
                 { icono: '&#129657;', nombre: 'Fisio' },
-                { icono: '&#127939;', nombre: 'Prep. F&iacute;sica' },
                 { icono: '&#128230;', nombre: 'Utillero' },
                 { icono: '&#128270;', nombre: 'Scouting' }
             ]
@@ -140,7 +139,7 @@
                     '<div style="color:#f59e0b;font-size:12px;font-weight:700;letter-spacing:0.08em;margin-top:4px;">LA PLATAFORMA COMPLETA PARA CLUBES</div>' +
                 '</div>' +
                 '<div style="padding:22px 24px;text-align:center;">' +
-                    '<p style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 8px;">Esta secci&oacute;n pertenece al <strong>Modo Club</strong>: gesti&oacute;n m&eacute;dica, fisioterapia, preparaci&oacute;n f&iacute;sica, utiller&iacute;a, scouting, direcci&oacute;n deportiva, pagos, econom&iacute;a y mucho m&aacute;s, con un espacio privado para cada miembro del cuerpo t&eacute;cnico.</p>' +
+                    '<p style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 8px;">Esta secci&oacute;n pertenece al <strong>Modo Club</strong>: gesti&oacute;n m&eacute;dica, fisioterapia, utiller&iacute;a, scouting, direcci&oacute;n deportiva, pagos, econom&iacute;a y mucho m&aacute;s, con un espacio privado para cada miembro del cuerpo t&eacute;cnico.</p>' +
                     '<p style="color:#374151;font-size:15px;line-height:1.6;margin:0 0 18px;">Si tu club est&aacute; interesado en acceder, <strong>ponte en contacto con nosotros</strong>.</p>' +
                     '<a href="mailto:administracion@toplidercoach.com?subject=Interesados%20en%20el%20Modo%20Club" style="display:inline-block;background:#f59e0b;color:#1f2937;font-weight:800;text-decoration:none;border-radius:10px;padding:13px 26px;font-size:15px;">&#9993; Contactar</a>' +
                     '<div style="margin-top:10px;font-size:12px;color:#9ca3af;">administracion@toplidercoach.com</div>' +
