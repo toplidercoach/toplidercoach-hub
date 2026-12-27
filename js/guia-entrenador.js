@@ -146,6 +146,7 @@
     + '#tg-link:hover{background:rgba(148,163,184,.28)}'
     + '#tg-link.ej{border-color:#f59e0b;color:#b45309;background:#fffbeb}'
     + '#tg-pill{position:fixed;right:18px;bottom:18px;z-index:9000;display:flex;align-items:center;gap:8px;background:#0f172a;color:#fff;border:1px solid rgba(245,158,11,.6);border-radius:999px;padding:9px 8px 9px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer}'
+    + 'body:has(#tg-pill){padding-bottom:64px}'
     + '#tg-pill .n{background:#f59e0b;color:#1a1200;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:700}'
     + '#tg-pill .x{background:none;border:0;color:rgba(255,255,255,.6);font-size:17px;line-height:1;cursor:pointer;padding:2px 6px}'
     + '#tg-pill .x:hover{color:#fff}'

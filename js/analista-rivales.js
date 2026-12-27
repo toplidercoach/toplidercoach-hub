@@ -162,7 +162,8 @@ async function arCargarDossier() {
         .select('*')
         .eq('equipo_rival_id', arEquipoSel)
         .order('dorsal');
-    arJugadores = rj.data || [];
+    // Dorsal ordenado como numero (se guarda como texto)
+    arJugadores = (rj.data || []).slice().sort(function(a, b) { var na = parseInt(a.dorsal, 10), nb = parseInt(b.dorsal, 10); if (isNaN(na)) na = 9999; if (isNaN(nb)) nb = 9999; return na - nb; });
 }
 
 async function arSeleccionarEquipo(id) {
@@ -504,7 +505,8 @@ async function arRefrescarJugadores() {
         .select('*')
         .eq('equipo_rival_id', arEquipoSel)
         .order('dorsal');
-    arJugadores = rj.data || [];
+    // Dorsal ordenado como numero (se guarda como texto)
+    arJugadores = (rj.data || []).slice().sort(function(a, b) { var na = parseInt(a.dorsal, 10), nb = parseInt(b.dorsal, 10); if (isNaN(na)) na = 9999; if (isNaN(nb)) nb = 9999; return na - nb; });
     arRender();
 }
 
