@@ -516,6 +516,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24389": {
+   "titulo": "EDIN TERZIC PARTIDILLO 3X3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "24424": {
    "titulo": "DESCHAMPS FINALIZACIÓN",
    "estado": "prueba",
@@ -534,6 +540,18 @@
    "version": 2,
    "fecha": "2026-12-27"
   },
+  "24448": {
+   "titulo": "EMERY, ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24533": {
+   "titulo": "KOVAC, JUEGO LÚDICO DE CABEZA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "24537": {
    "titulo": "KLOPP, FINALIZACIÓN CRUZADA",
    "estado": "prueba",
@@ -544,6 +562,42 @@
    "titulo": "NUNO,FÍSICO TÉCNICO FINALIZACIÓN",
    "estado": "prueba",
    "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24785": {
+   "titulo": "NUNO, DUELOS Y JUEGO AÉREO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24789": {
+   "titulo": "XAVI HERNÁNDEZ, TRABAJO FÍSICO TÉCNICO INDIVIDUAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24926": {
+   "titulo": "IRAOLA,DUELOS 1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24930": {
+   "titulo": "LUIS ENRIQUE,POSESIÓN 5X3+2",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "24939": {
+   "titulo": "NAGELSMANN, RUEDA DE PASES EN ROMBO",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "24947": {
+   "titulo": "SERGIO CONCEIÇAO , FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 2,
    "fecha": "2026-12-27"
   },
   "24951": {
@@ -558,14 +612,50 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "25446": {
+   "titulo": "IRAOLA, ATAQUE EXTERIOR 2X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "25454": {
+   "titulo": "LUIS DE LA FUENTE, ACTIVACIÓN PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "25462": {
    "titulo": "TUCHEL, RUEDA DE PASES CON FINALIZACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "25526": {
+   "titulo": "KOEMAN, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "25554": {
    "titulo": "SOUTHGATE, FINALIZACIÓN DELANTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "25616": {
+   "titulo": "SIMEONE, RUEDA DE PASES, PAREDES",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "25654": {
+   "titulo": "EMERY FINALIZACIÓN+RÚPTURA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "25662": {
+   "titulo": "GUARDIOLA, 1X1 Y TRANSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
