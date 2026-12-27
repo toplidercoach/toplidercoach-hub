@@ -19,9 +19,9 @@ function aPizarra(t) {
   const X = x => +(x0 + x * k).toFixed(1), Y = y => +(y0 + y * k).toFixed(1), E = +Math.max(.62, Math.min(1.1, .82 * k / 14)).toFixed(2), r = 14 * E;
   let id = 1; const num = { mi: 1, rival: 1 }, com = colorComodin(); let bal = null;
   const players = t.jugadores.map(j => {
-    const N = j.equipo === 'comodin', R = j.equipo === 'rival';
-    const p = { id: id++, x: X(j.x), y: Y(j.y), color: N ? com : (R ? '@rival' : '@mi') + (j.portero ? 'Gk' : ''), team: N ? 'tarea' : R ? 'rival' : 'my', number: N ? 0 : j.portero ? 1 : ++num[j.equipo], scale: E, showNumber: !N, showName: false, name: '', estilo: 'circulo', hasVest: false };
-    if (N) p.rol = 'comodin'; if (j.id === t.balon) bal = p; return p;
+    const G = j.portero, N = j.equipo === 'comodin', R = j.equipo === 'rival'; // un portero de apoyo juega con los dos equipos, pero lleva el 1 y el color de portero
+    const p = { id: id++, x: X(j.x), y: Y(j.y), color: N && !G ? com : (R ? '@rival' : '@mi') + (G ? 'Gk' : ''), team: N ? 'tarea' : R ? 'rival' : 'my', number: G ? 1 : N ? 0 : ++num[j.equipo], scale: E, showNumber: G || !N, showName: false, name: '', estilo: 'circulo', hasVest: false };
+    if (N) { if (G) p.porteroApoyo = true; else p.rol = 'comodin'; } if (j.id === t.balon) bal = p; return p;
   });
   const shapes = t.zonas.map(z => ({ id: id++, type: 'rect', x: X(z.x), y: Y(z.y), w: +(z.largo * k).toFixed(1), h: +(z.ancho * k).toFixed(1), color: '#ffffff', strokeWidth: 3, dashed: false, fill: 'none' }));
   const lines = t.lineas.map(l => ({ id: id++, type: 'line', x1: X(l.x1), y1: Y(l.y1), x2: X(l.x2), y2: Y(l.y2), color: '#ffffff', strokeWidth: 2, dashed: true, hasArrow: false }));

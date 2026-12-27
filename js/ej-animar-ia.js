@@ -49,7 +49,7 @@ function nombreColor(c) {
 function datosPizarra(bd) {
   const color = p => { const q = ejColoresResolver([{ ...p }])[0]; return nombreColor(q.hasVest && q.vestColor ? q.vestColor : ejFichaColores(q, q.color).fill); }; // el mismo color con el que la pinta la pizarra
   // En los dibujos de «tarea» el rol solo elige la camiseta (hay quien usa la de portero para un equipo entero): manda el color
-  const eq = p => { const c = color(p), con = t => (c ? `${t} (${c})` : t); return p.team === 'my' ? con('mi equipo') : p.team === 'rival' ? con('rival') : p.rol === 'comodin' ? con('comodín o portero') : 'color ' + (c || p.color); };
+  const eq = p => { const c = color(p), con = t => (c ? `${t} (${c})` : t); return p.team === 'my' ? con('mi equipo') : p.team === 'rival' ? con('rival') : p.porteroApoyo ? con('portero, apoya a todos') : p.rol === 'comodin' ? con('comodín o portero') : 'color ' + (c || p.color); };
   const dorsal = p => p.showNumber !== false && p.number > 0;
   const flechas = [], lineas = [];
   (bd.lines || []).forEach(l => {
@@ -60,7 +60,7 @@ function datosPizarra(bd) {
   });
   return {
     campo: bd.fieldType || 'full', flechas, lineas,
-    jugadores: (bd.players || []).map(p => ({ id: p.id, equipo: eq(p), numero: dorsal(p) ? p.number : '', portero: dorsal(p) && p.number == 1 && p.team !== 'tarea', x: p.x, y: p.y })),
+    jugadores: (bd.players || []).map(p => ({ id: p.id, equipo: eq(p), numero: dorsal(p) ? p.number : '', portero: dorsal(p) && p.number == 1 && (p.team !== 'tarea' || !!p.porteroApoyo), x: p.x, y: p.y })),
     material: (bd.equipment || []).map(m => ({ id: m.id, tipo: m.eqType, x: m.x, y: m.y, giro: m.rotation || 0 })),
     zonas: (bd.shapes || []).map(s => s.type === 'rect' ? { forma: 'rectangulo', x: s.x, y: s.y, ancho: s.w, alto: s.h } : { forma: 'elipse', x: s.cx - s.rx, y: s.cy - s.ry, ancho: 2 * s.rx, alto: 2 * s.ry }).filter(z => isFinite(z.x) && isFinite(z.ancho)),
     textos: (bd.texts || []).map(t => ({ texto: t.text, x: t.x, y: t.y }))
