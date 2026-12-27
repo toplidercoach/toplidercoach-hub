@@ -34,14 +34,14 @@ var cmPfAct = {
                     var b = document.createElement('button');
                     b.className = 'cmpfses2-vbtn';
                     b.id = 'cmpfact-btn';
-                    b.textContent = 'Anadir actividad';
+                    b.textContent = 'Añadir actividad';
                     b.onclick = cmPfActAbrir;
                     var grupo = barra.querySelector('div[style*="margin-left:auto"]');
                     if (grupo) grupo.insertBefore(b, grupo.firstChild);
                     else barra.appendChild(b);
                 }
             };
-            console.log('[PrepFisica] Actividades por ejercicio enganchadas al informe de sesion');
+            console.log('[PrepFisica] Actividades por ejercicio enganchadas al informe de sesión');
         }
     }, 300);
 })();
@@ -104,11 +104,11 @@ async function cmPfActAbrir() {
     '</style>' +
     '<div class="cmpfact-modal">' +
         '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<h3>Anadir actividad a la sesion</h3>' +
+            '<h3>Añadir actividad a la sesión</h3>' +
             '<button style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer" onclick="cmPfActCerrar()">x</button>' +
         '</div>' +
         '<h4>1. Elige el ejercicio</h4>' +
-        '<div id="cmpfact-ejercicios"><p style="color:#94a3b8;font-size:12px">Buscando la sesion planificada de ese dia...</p></div>' +
+        '<div id="cmpfact-ejercicios"><p style="color:#94a3b8;font-size:12px">Buscando la sesión planificada de ese día...</p></div>' +
         '<h4>2. Sube los CSV del ejercicio (los 6 de golpe, o los que tengas)</h4>' +
         '<input type="file" accept=".csv" multiple style="color:#e2e8f0;font-size:13px" onchange="cmPfActLeerArchivos(this)">' +
         '<div id="cmpfact-archivos"></div>' +
@@ -155,7 +155,7 @@ async function cmPfActCargarPlanificada() {
         }
         cmPfActRenderEjercicios();
     } catch (e) {
-        if (cont) cont.innerHTML = '<p style="color:#fca5a5;font-size:12px">Error buscando la sesion planificada: ' + (e.message || e) + '</p>';
+        if (cont) cont.innerHTML = '<p style="color:#fca5a5;font-size:12px">Error buscando la sesión planificada: ' + (e.message || e) + '</p>';
         cmPfActRenderEjercicios(true);
     }
 }
@@ -165,14 +165,14 @@ function cmPfActRenderEjercicios(soloLibre) {
     if (!cont) return;
     var h = '';
     if (!soloLibre && cmPfAct.ejercicios.length) {
-        h += '<div style="color:#94a3b8;font-size:11px">Sesion planificada: <b style="color:#e2e8f0">' + (cmPfAct.planificada.name || '') + '</b></div>';
+        h += '<div style="color:#94a3b8;font-size:11px">Sesión planificada: <b style="color:#e2e8f0">' + (cmPfAct.planificada.name || '') + '</b></div>';
         cmPfAct.ejercicios.forEach(function (ej, i) {
             h += '<label class="cmpfact-ej" id="cmpfact-ej-' + i + '" onclick="cmPfActElegir(' + i + ')">' +
                 '<span class="sec">' + ej.seccion + (ej.duracion ? ' &middot; ' + ej.duracion + ' min' : '') + '</span><br>' + ej.titulo +
             '</label>';
         });
     } else if (!soloLibre) {
-        h += '<p style="color:#94a3b8;font-size:12px">No hay sesion planificada en el HUB para ese dia.</p>';
+        h += '<p style="color:#94a3b8;font-size:12px">No hay sesión planificada en el HUB para ese día.</p>';
     }
     cmPfAct.bancoSel = null;
     h += '<div style="margin-top:12px;color:#94a3b8;font-size:11px">O busca el ejercicio en tu banco:</div>' +
@@ -223,9 +223,9 @@ async function cmPfActBuscarBanco(q) {
     if (nq.length < 2) { cont.innerHTML = ''; return; }
     try {
         var banco = await cmPfActCargarBanco();
-        if (!banco.length) { cont.innerHTML = '<p style="color:#fca5a5;font-size:12px">No se ha encontrado ningun ejercicio en tu banco.</p>'; return; }
+        if (!banco.length) { cont.innerHTML = '<p style="color:#fca5a5;font-size:12px">No se ha encontrado ningún ejercicio en tu banco.</p>'; return; }
         var res = banco.filter(function (e) { return norm(e.name).indexOf(nq) !== -1; }).slice(0, 8);
-        if (!res.length) { cont.innerHTML = '<p style="color:#94a3b8;font-size:12px">Ningun ejercicio del banco coincide.</p>'; return; }
+        if (!res.length) { cont.innerHTML = '<p style="color:#94a3b8;font-size:12px">Ningún ejercicio del banco coincide.</p>'; return; }
         var h = '';
         res.forEach(function (e) {
             h += '<div class="cmpfact-ej" onclick="cmPfActElegirBanco(\'' + e.id + '\')">' +
@@ -449,8 +449,8 @@ async function cmPfActGuardar() {
     if (!dorsales.length) { if (typeof showToast === 'function') showToast('No hay jugadores emparejados'); return; }
 
     var hayStats = cmPfAct.archivos.some(function (a) { return a.tipo === 'stats'; });
-    if (!hayStats) { if (typeof showToast === 'function') showToast('Falta el archivo "Estadisticas de equipo" (trae el tiempo y la distancia). Subelo junto a los demas.', 'error'); return; }
-    if (!ref && !confirm('Esta actividad NO esta vinculada a ningun ejercicio del banco, asi que sus datos no iran a ninguna ficha. Guardar igualmente?')) return;
+    if (!hayStats) { if (typeof showToast === 'function') showToast('Falta el archivo "Estadísticas de equipo" (trae el tiempo y la distancia). Subelo junto a los demas.', 'error'); return; }
+    if (!ref && !confirm('Esta actividad NO esta vinculada a ningún ejercicio del banco, así que sus datos no iran a ninguna ficha. Guardar igualmente?')) return;
 
     var btn = document.getElementById('cmpfact-guardar');
     if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }

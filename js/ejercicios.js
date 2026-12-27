@@ -1286,7 +1286,7 @@ async function ejProyListar() {
     const { data, error } = await supabaseClient.from('pizarra_proyectos').select('id,nombre').or(window.ejClubId ? ('club_id.eq.' + window.ejClubId + ',coach_id.eq.' + ejProyCoachId()) : ('coach_id.eq.' + ejProyCoachId())).order('updated_at', { ascending: false });
     if (error) { body.innerHTML = '<span style="color:#f87171">Error: ' + error.message + '</span>'; return; }
     let html = '<button onclick="ejProyCrear()" style="width:100%;padding:8px;background:#7c3aed;border:none;color:#fff;border-radius:8px;cursor:pointer;font-weight:600;margin-bottom:10px">+ Nuevo proyecto</button>';
-    if (!data || !data.length) html += '<p style="color:#64748b">Sin proyectos todavia. Crea el primero (ej: "Presion alta").</p>';
+    if (!data || !data.length) html += '<p style="color:#64748b">Sin proyectos todavía. Crea el primero (ej: "Presión alta").</p>';
     else html += data.map(pr =>
         '<div style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;border-radius:8px;padding:8px 10px;margin-bottom:6px">' +
         '<span onclick="ejProyAbrir(\'' + pr.id + '\',\'' + (pr.nombre || '').replace(/'/g, "\\'") + '\')" style="cursor:pointer;font-weight:600;flex:1">' + pr.nombre + '</span>' +
@@ -1296,7 +1296,7 @@ async function ejProyListar() {
 }
 
 async function ejProyCrear() {
-    const nombre = prompt('Nombre del proyecto (ej: Presion alta):');
+    const nombre = prompt('Nombre del proyecto (ej: Presión alta):');
     if (!nombre || !nombre.trim()) return;
     const { error } = await supabaseClient.from('pizarra_proyectos').insert({ coach_id: ejProyCoachId(), nombre: nombre.trim(), club_id: window.ejClubId || null });
     if (error) { ejToast('Error: ' + error.message, 'error'); return; }
@@ -1304,7 +1304,7 @@ async function ejProyCrear() {
 }
 
 async function ejProyBorrar(id) {
-    if (!confirm('Eliminar el proyecto? (las pizarras NO se borran, solo la coleccion)')) return;
+    if (!confirm('Eliminar el proyecto? (las pizarras NO se borran, solo la colección)')) return;
     await supabaseClient.from('pizarra_proyectos').delete().eq('id', id);
     ejProyListar();
 }
@@ -1330,11 +1330,11 @@ function ejProyPintar() {
         '<strong style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + ejProyActual.nombre + '</strong>' +
         '<button onclick="ejProyNav(-1)" title="Fase anterior (flecha izquierda)" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:4px 10px;cursor:pointer">◀</button>' +
         '<button onclick="ejProyNav(1)" title="Fase siguiente (flecha derecha)" style="background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:6px;padding:4px 10px;cursor:pointer">▶</button></div>' +
-        '<button onclick="ejProyAnadirFase()" style="width:100%;padding:7px;background:#16a34a;border:none;color:#fff;border-radius:8px;cursor:pointer;font-weight:600;margin-bottom:6px">+ Anadir fase (captura el dibujo actual)</button>' +
+        '<button onclick="ejProyAnadirFase()" style="width:100%;padding:7px;background:#16a34a;border:none;color:#fff;border-radius:8px;cursor:pointer;font-weight:600;margin-bottom:6px">+ Añadir fase (captura el dibujo actual)</button>' +
         '<div style="display:flex;gap:6px;margin-bottom:10px">' +
         '<button onclick="ejProyEnviarBanco()" title="Crea una ficha en Mis Ejercicios para poder meterla en sesiones" style="flex:1;padding:6px;background:#1e293b;border:1px solid #7c3aed;color:#c4b5fd;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600">📤 Enviar al banco</button>' +
         '<button onclick="ejProyPDF()" title="PDF del proyecto con todas las fases" style="flex:1;padding:6px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600">📄 PDF</button></div>';
-    if (!ejProyItems.length) html += '<p style="color:#64748b">Proyecto vacio. Dibuja la fase en la pizarra y pulsa "Anadir fase".</p>';
+    if (!ejProyItems.length) html += '<p style="color:#64748b">Proyecto vacío. Dibuja la fase en la pizarra y pulsa "Añadir fase".</p>';
     else html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + ejProyItems.map(function(it, i) {
         const ex = it.custom_exercises || {};
         const nombreItem = it.nombre || ex.name || '(pizarra)';
@@ -1346,7 +1346,7 @@ function ejProyPintar() {
             '<button onclick="event.stopPropagation();ejProyRenombrar(\'' + it.id + '\')" title="Renombrar fase" style="position:absolute;top:4px;right:26px;background:rgba(0,0,0,.5);border:none;color:#93c5fd;border-radius:4px;cursor:pointer;font-size:11px">✎</button>' +
             '<button onclick="event.stopPropagation();ejProyQuitar(\'' + it.id + '\')" title="Quitar del proyecto" style="position:absolute;top:4px;right:4px;background:rgba(0,0,0,.5);border:none;color:#f87171;border-radius:4px;cursor:pointer;font-size:11px">✕</button>' +
             (i > 0 ? '<button onclick="event.stopPropagation();ejProyMover(\'' + it.id + '\',-1)" title="Mover antes" style="position:absolute;top:4px;left:4px;background:rgba(0,0,0,.5);border:none;color:#e2e8f0;border-radius:4px;cursor:pointer;font-size:11px">◀</button>' : '') +
-            (i < ejProyItems.length - 1 ? '<button onclick="event.stopPropagation();ejProyMover(\'' + it.id + '\',1)" title="Mover despues" style="position:absolute;top:4px;left:26px;background:rgba(0,0,0,.5);border:none;color:#e2e8f0;border-radius:4px;cursor:pointer;font-size:11px">▶</button>' : '') + '</div>';
+            (i < ejProyItems.length - 1 ? '<button onclick="event.stopPropagation();ejProyMover(\'' + it.id + '\',1)" title="Mover después" style="position:absolute;top:4px;left:26px;background:rgba(0,0,0,.5);border:none;color:#e2e8f0;border-radius:4px;cursor:pointer;font-size:11px">▶</button>' : '') + '</div>';
     }).join('') + '</div>';
     body.innerHTML = html;
 }
@@ -1354,7 +1354,7 @@ function ejProyPintar() {
 async function ejProyAnadirFase() {
     if (!ejProyActual) return;
     const hayDibujo = ejP.players.length > 0 || ejP.lines.length > 0 || ejP.shapes.length > 0 || ejP.equipment.length > 0 || ejP.texts.length > 0;
-    if (!hayDibujo) { ejToast('La pizarra esta vacia: dibuja la fase antes de anadirla', 'warning'); return; }
+    if (!hayDibujo) { ejToast('La pizarra esta vacía: dibuja la fase antes de anadirla', 'warning'); return; }
     const nombre = prompt('Nombre de la fase:', 'Fase ' + (ejProyItems.length + 1));
     if (nombre === null) return;
     const bd = ejProyBoardDataActual();
@@ -1382,7 +1382,7 @@ async function ejProyRenombrar(itemId) {
     const nuevo = prompt('Nuevo nombre de la fase:', actual);
     if (nuevo === null) return;
     const limpio = nuevo.trim();
-    if (!limpio) { ejToast('El nombre no puede quedar vacio', 'warning'); return; }
+    if (!limpio) { ejToast('El nombre no puede quedar vacío', 'warning'); return; }
     const { error } = await supabaseClient.from('pizarra_proyecto_items').update({ nombre: limpio }).eq('id', itemId);
     if (error) { ejToast('Error: ' + error.message, 'error'); return; }
     it.nombre = limpio;
@@ -1418,7 +1418,7 @@ async function ejProyEnviarBanco() {
     if (ejProyIdx < 0) { ejToast('Selecciona primero la fase que hara de portada (clic en su miniatura)', 'warning'); return; }
     const it = ejProyItems[ejProyIdx];
     if (!it.board_data && it.exercise_id) { ejToast('Esa fase ya es una pizarra del banco', 'warning'); return; }
-    const desc = prompt('Descripcion para la ficha del banco (opcional):', '');
+    const desc = prompt('Descripción para la ficha del banco (opcional):', '');
     if (desc === null) return;
     const item = {
         club_id: window.ejClubId || null,
@@ -1433,7 +1433,7 @@ async function ejProyEnviarBanco() {
     };
     const { error } = await supabaseClient.from('custom_exercises').insert(item);
     if (error) { ejToast('Error: ' + error.message, 'error'); return; }
-    ejToast('Ficha creada en Mis Ejercicios: ya puedes anadirla a una sesion');
+    ejToast('Ficha creada en Mis Ejercicios: ya puedes anadirla a una sesión');
 }
 
 // jpeg = true devuelve JPEG (para el PDF del proyecto: en PNG cada campo pesaba casi 4 MB)
@@ -1829,7 +1829,7 @@ function ejPanelParametrosSVG(s) {
     var px = cx + 12, py = cy + 16;
     var g = '<g style="pointer-events:none" font-family="system-ui">';
     g += '<rect x="' + cx + '" y="' + cy + '" width="' + cardW + '" height="' + cardH + '" rx="9" fill="rgba(15,23,42,0.96)" stroke="' + col + '" stroke-width="1.5"/>';
-    g += '<text x="' + px + '" y="' + py + '" fill="#64748b" font-size="9" font-weight="700" letter-spacing="1">PARAMETROS</text>';
+    g += '<text x="' + px + '" y="' + py + '" fill="#64748b" font-size="9" font-weight="700" letter-spacing="1">PARÁMETROS</text>';
     py += 26;
     var eiiTxt = z.eii.toFixed(0);
     g += '<text x="' + px + '" y="' + py + '" fill="#fff" font-size="26" font-weight="800">' + eiiTxt + '</text>';
@@ -2528,7 +2528,7 @@ ${ejP.animMode ? `<div style="background:#7c3aed;border:1px solid #a855f7;margin
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
         ${ejP.animMode && ejEditandoId ? '' : '<button class="ej-act-btn purple full" onclick="ejCapturarParaFicha()" style="width:100%;padding:10px;background:#7c3aed;border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600"><i class="ej-ico ej-ico-guardar"></i> Guardar ejercicio</button>'}
         <button class="ej-act-btn green full" onclick="ejExportPNG()" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;color:#94a3b8;border-radius:8px;cursor:pointer;font-size:12px"><i class="ej-ico ej-ico-descargar"></i> Exportar PNG</button>
-        <button class="ej-act-btn full" onclick="ejMontajeAbrir()" style="width:100%;padding:8px;background:#7c2d12;border:1px solid #9a3412;color:#fdba74;border-radius:8px;cursor:pointer;font-size:12px;margin-top:6px"><i class="ej-ico ej-ico-montaje"></i> Guardar montaje de sesion</button>
+        <button class="ej-act-btn full" onclick="ejMontajeAbrir()" style="width:100%;padding:8px;background:#7c2d12;border:1px solid #9a3412;color:#fdba74;border-radius:8px;cursor:pointer;font-size:12px;margin-top:6px"><i class="ej-ico ej-ico-montaje"></i> Guardar montaje de sesión</button>
         <button class="ej-act-btn red full" onclick="ejDelete()" ${!sel?'disabled':''} style="width:100%;padding:8px;background:#7f1d1d;border:1px solid #dc2626;color:#fca5a5;border-radius:8px;cursor:pointer;font-size:12px"><i class="ej-ico ej-ico-papelera"></i> Eliminar seleccionado</button>
     </div>
     `;
@@ -3227,11 +3227,11 @@ function ejGenerarPDF(nombre) {
     const espacio = (a && l) ? a + ' x ' + l + ' m' : '';
 
     const campos = [
-        { label: 'Categoria',    value: getValue('ej-categoria') },
+        { label: 'Categoría',    value: getValue('ej-categoria') },
         { label: 'Edad',         value: getValue('ej-edad') },
         { label: 'Tema',         value: getValue('ej-tema') },
         { label: 'Fase de juego',value: getValue('ej-fase') },
-        { label: 'Duracion',     value: getValue('ej-duracion') ? getValue('ej-duracion') + ' min' : '' },
+        { label: 'Duración',     value: getValue('ej-duracion') ? getValue('ej-duracion') + ' min' : '' },
         { label: 'Jugadores',    value: getValue('ej-jugadores') },
         { label: 'Porteros',     value: getValue('ej-porteros') },
         { label: 'Dificultad',   value: dif },
@@ -3282,7 +3282,7 @@ function ejGenerarPDF(nombre) {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7);
         doc.setTextColor(...gray);
-        doc.text('ANALISIS JUEGOS REDUCIDOS', mL + 4, y + 4);
+        doc.text('ANÁLISIS JUEGOS REDUCIDOS', mL + 4, y + 4);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(9);
         doc.setTextColor(...black);
@@ -3295,7 +3295,7 @@ function ejGenerarPDF(nombre) {
     // ======================================================
     var sections = [
         { t: 'Objetivos', v: getValue('ej-objetivos') || '—' },
-        { t: 'Descripcion / Desarrollo', v: getValue('ej-descripcion') || '—' },
+        { t: 'Descripción / Desarrollo', v: getValue('ej-descripcion') || '—' },
         { t: 'Variantes', v: getValue('ej-variantes') || '—' },
         { t: 'Notas del entrenador', v: getValue('ej-notas') || '—' }
     ];
@@ -6548,7 +6548,7 @@ async function ejMontajeAbrir() {
         (ses || []).forEach(function(s) {
             opts += '<option value="' + s.id + '">' + s.session_date + ' · ' + (s.name || 'Sesion') + '</option>';
         });
-        if (!opts) { showToast('No hay sesiones futuras. Crea la sesion primero.'); return; }
+        if (!opts) { showToast('No hay sesiones futuras. Crea la sesión primero.'); return; }
 
         const ov = document.createElement('div');
         ov.id = 'ej-montaje-modal';
@@ -6556,9 +6556,9 @@ async function ejMontajeAbrir() {
         ov.innerHTML =
             '<div style="background:#1e293b;border-radius:12px;padding:22px;width:380px;max-width:92%;color:#fff">' +
                 '<h3 style="margin:0 0 14px;font-size:16px">🏟️ Guardar montaje de campo</h3>' +
-                '<label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Sesion</label>' +
+                '<label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Sesión</label>' +
                 '<select id="ej-montaje-sesion" style="width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:13px;margin-bottom:12px">' + opts + '</select>' +
-                '<label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Titulo del montaje</label>' +
+                '<label style="display:block;color:#94a3b8;font-size:12px;margin-bottom:4px">Título del montaje</label>' +
                 '<input type="text" id="ej-montaje-titulo" placeholder="Ej: Montaje 1 - Ej.1 dcha + Ej.2 izda" style="width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:13px;box-sizing:border-box">' +
                 '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">' +
                     '<button onclick="document.getElementById(\'ej-montaje-modal\').remove()" style="padding:8px 16px;border-radius:8px;border:1px solid #475569;background:transparent;color:#fff;cursor:pointer">Cancelar</button>' +
@@ -6576,7 +6576,7 @@ async function ejMontajeAbrir() {
 async function ejMontajeGuardar() {
     const sesionId = document.getElementById('ej-montaje-sesion').value;
     const titulo = (document.getElementById('ej-montaje-titulo').value || '').trim();
-    if (!sesionId) { showToast('Elige una sesion'); return; }
+    if (!sesionId) { showToast('Elige una sesión'); return; }
     const btn = document.getElementById('ej-montaje-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
     try {
@@ -6600,7 +6600,7 @@ async function ejMontajeGuardar() {
         });
         if (ins.error) throw ins.error;
 
-        showToast('Montaje ' + orden + ' guardado en la sesion');
+        showToast('Montaje ' + orden + ' guardado en la sesión');
         const m = document.getElementById('ej-montaje-modal');
         if (m) m.remove();
     } catch (err) {

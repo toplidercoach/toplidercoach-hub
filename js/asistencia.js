@@ -1154,7 +1154,7 @@ async function generarPDFJugador(jugadorId) {
         
         doc.setFillColor(241,245,249); doc.rect(12,y,186,8,'F');
         doc.setTextColor(71,85,105); doc.setFontSize(8); doc.setFont('helvetica','bold');
-        doc.text('FECHA',18,y+5.5); doc.text('SESION',50,y+5.5); doc.text('ESTADO',115,y+5.5);
+        doc.text('FECHA',18,y+5.5); doc.text('SESIÓN',50,y+5.5); doc.text('ESTADO',115,y+5.5);
         doc.text('PESO',145,y+5.5); doc.text('WELL',163,y+5.5); doc.text('MUSC',180,y+5.5);
         y += 10;
         

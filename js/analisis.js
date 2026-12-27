@@ -816,7 +816,7 @@ async function generarPDFAnalisis() {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(20);
     doc.setFont(undefined, 'bold');
-    doc.text('ANALISIS DE PARTIDO', 105, 15, { align: 'center' });
+    doc.text('ANÁLISIS DE PARTIDO', 105, 15, { align: 'center' });
     
     // Fecha
     doc.setFontSize(10);
@@ -973,7 +973,7 @@ async function generarPDFAnalisis() {
         doc.setFontSize(9);
         doc.setTextColor(0, 0, 0);
         doc.setFont(undefined, 'bold');
-        doc.text('Alineacion ' + teamFormation, campoX + campoAncho/2, campoY - 3, { align: 'center' });
+        doc.text('Alineación ' + teamFormation, campoX + campoAncho/2, campoY - 3, { align: 'center' });
         
         // Fondo verde del campo
         doc.setFillColor(45, 90, 39);
@@ -1055,7 +1055,7 @@ async function generarPDFAnalisis() {
     }
      addCampo('Puntos fuertes:', document.getElementById('team-strengths').value);
     addCampo('Aspectos a mejorar:', document.getElementById('team-improvements').value);
-    addCampo('Notas tacticas:', document.getElementById('team-tactical-notes').value);
+    addCampo('Notas tácticas:', document.getElementById('team-tactical-notes').value);
     
  
     // ===== RIVAL =====
@@ -1099,8 +1099,8 @@ async function generarPDFAnalisis() {
         doc.setPage(i);
         doc.setFontSize(8);
         doc.setTextColor(colorGris[0], colorGris[1], colorGris[2]);
-        doc.text('TopLiderCoach - Analisis de Partido', 105, 290, { align: 'center' });
-        doc.text('Pagina ' + i + ' de ' + totalPages, 195, 290, { align: 'right' });
+        doc.text('TopLiderCoach - Análisis de Partido', 105, 290, { align: 'center' });
+        doc.text('Página ' + i + ' de ' + totalPages, 195, 290, { align: 'right' });
     }
     
     // Guardar

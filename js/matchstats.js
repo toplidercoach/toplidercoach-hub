@@ -1151,7 +1151,7 @@ function renderizarConvocatoria() {
                     </div>
                     <input type="number" class="stat-min" value="${s.minutes_played || 0}" min="0" max="120" placeholder="Min">
                     <input type="number" class="stat-goles" value="${s.goals || 0}" min="0" placeholder="Gol">
-                    <input type="number" class="stat-asist" value="${s.assists || 0}" min="0" placeholder="Asi">
+                    <input type="number" class="stat-asist" value="${s.assists || 0}" min="0" placeholder="Así">
                     <input type="number" class="stat-amarillas" value="${s.yellow_cards || 0}" min="0" max="2" placeholder="TA">
                     <input type="number" class="stat-rojas" value="${s.red_cards || 0}" min="0" max="1" placeholder="TR">
                 </div>
@@ -1345,7 +1345,7 @@ function renderizarConvocatoria() {
             const ordenados = statsOrdenar(window.statsJugCache);
             
             if (ordenados.length === 0) {
-                tablaBody.innerHTML = '<tr><td colspan="' + STATS_COLS.length + '" style="text-align:center;color:#9ca3af;">No hay estadisticas</td></tr>';
+                tablaBody.innerHTML = '<tr><td colspan="' + STATS_COLS.length + '" style="text-align:center;color:#9ca3af;">No hay estadísticas</td></tr>';
             } else {
                tablaBody.innerHTML = ordenados.map(statsFilaHtml).join('');
             }
@@ -1755,13 +1755,13 @@ function renderRadares() {
     var cats = _radarCategorias.categories || [];
 
     if (!groups.length) {
-        container.innerHTML = '<div style="text-align:center;padding:20px;color:#9ca3af">Sin categorias configuradas. <a href="#" onclick="abrirGestionCategorias();return false" style="color:#7c3aed">Configurar</a></div>';
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:#9ca3af">Sin categorías configuradas. <a href="#" onclick="abrirGestionCategorias();return false" style="color:#7c3aed">Configurar</a></div>';
         return;
     }
 
     var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">';
     h += '<h4 style="font-size:14px;color:#374151;margin:0">Valoraciones del Jugador</h4>';
-    h += '<button onclick="abrirGestionCategorias()" style="padding:4px 12px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;cursor:pointer;font-size:12px;color:#6b7280">Gestionar categorias</button>';
+    h += '<button onclick="abrirGestionCategorias()" style="padding:4px 12px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;cursor:pointer;font-size:12px;color:#6b7280">Gestionar categorías</button>';
     h += '</div>';
 
     h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px;margin-top:12px">';
@@ -1919,11 +1919,11 @@ function renderGestionCategorias(ov) {
     var cats = _radarCategorias.categories || [];
 
     var h = '<div class="modal-content" style="max-width:600px;max-height:85vh;overflow-y:auto" onclick="event.stopPropagation()">';
-    h += '<div class="modal-header"><h3>Gestionar categorias de valoracion</h3><button class="modal-close" onclick="document.getElementById(\'modal-gestion-cats\').remove()">&times;</button></div>';
+    h += '<div class="modal-header"><h3>Gestionar categorías de valoración</h3><button class="modal-close" onclick="document.getElementById(\'modal-gestion-cats\').remove()">&times;</button></div>';
     h += '<div class="modal-body">';
 
     // Info limites
-    h += '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#0369a1">Max 5 grupos, max 10 categorias por grupo. Escala 0-100.</div>';
+    h += '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#0369a1">Max 5 grupos, max 10 categorías por grupo. Escala 0-100.</div>';
 
     // Grupos
     groups.forEach(function(g, gi) {
@@ -1947,11 +1947,11 @@ function renderGestionCategorias(ov) {
         // Anadir categoria
         if (gCats.length < 10) {
             h += '<div style="display:flex;gap:6px;margin-top:8px">';
-            h += '<input type="text" id="cat-nueva-' + g.id + '" placeholder="Nueva categoria..." style="flex:1;padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:12px">';
-            h += '<button onclick="catAgregarCategoria(\'' + g.id + '\')" style="padding:5px 12px;background:#7c3aed;border:none;color:#fff;border-radius:6px;cursor:pointer;font-size:12px">+ Anadir</button>';
+            h += '<input type="text" id="cat-nueva-' + g.id + '" placeholder="Nueva categoría..." style="flex:1;padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:12px">';
+            h += '<button onclick="catAgregarCategoria(\'' + g.id + '\')" style="padding:5px 12px;background:#7c3aed;border:none;color:#fff;border-radius:6px;cursor:pointer;font-size:12px">+ Añadir</button>';
             h += '</div>';
         } else {
-            h += '<div style="font-size:11px;color:#9ca3af;margin-top:4px">Limite alcanzado (10)</div>';
+            h += '<div style="font-size:11px;color:#9ca3af;margin-top:4px">Límite alcanzado (10)</div>';
         }
 
         h += '</div>';
@@ -1964,7 +1964,7 @@ function renderGestionCategorias(ov) {
         h += '<button onclick="catAgregarGrupo()" style="padding:8px 16px;background:#374151;border:none;color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">+ Grupo</button>';
         h += '</div>';
     } else {
-        h += '<div style="font-size:12px;color:#9ca3af;margin-bottom:16px">Limite de grupos alcanzado (5)</div>';
+        h += '<div style="font-size:12px;color:#9ca3af;margin-bottom:16px">Límite de grupos alcanzado (5)</div>';
     }
 
     h += '<div style="display:flex;justify-content:flex-end"><button onclick="catGuardar()" style="padding:8px 20px;background:linear-gradient(135deg,#7c3aed,#6d28d9);border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600">Guardar cambios</button></div>';
@@ -2031,7 +2031,7 @@ async function catGuardar() {
     try {
         var { error } = await supabaseClient.from('clubs').update({ rating_categories: _radarCategorias }).eq('id', clubId);
         if (error) throw error;
-        showToast('Categorias guardadas');
+        showToast('Categorías guardadas');
         var ov = document.getElementById('modal-gestion-cats');
         if (ov) ov.remove();
         renderRadares();

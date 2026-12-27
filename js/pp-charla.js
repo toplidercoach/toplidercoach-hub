@@ -723,7 +723,7 @@
             // aviso arriba
             var p = tmp.querySelector('p'); if (p) p.insertAdjacentHTML('afterend', '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:-6px 0 14px;padding:10px 12px;background:#111c33;border:1px solid #1e3a5f;border-radius:10px;font-size:12px;color:#94a3b8">📺 Lo que escribas y las imágenes de cada tarjeta son lo que verán los jugadores en la <b style="color:#e2e8f0">charla</b> (pantalla partida). Con la casilla <b style="color:#86efac">📺 En la charla</b> de cada bloque eliges qué entra; al marcar la fase del rival entra también nuestra respuesta de enfrente. <span id="ch-conf-n" style="color:#fbbf24;font-weight:700">' + candidatas().filter(function (c) { return !(cfgLeer().off || {})[c.key]; }).length + ' diapositivas marcadas</span> <button onclick="ppPresentacion()" style="margin-left:auto;padding:6px 14px;background:#065f46;border:1px solid #10b981;color:#6ee7b7;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700">📺 Preparar charla</button></div>');
             return tmp.innerHTML;
-        } catch (e) { console.warn('[charla] confrontacion', e); return html; }
+        } catch (e) { console.warn('[charla] confrontación', e); return html; }
     };
 
     /* ---------- Boton Charla ---------- */
