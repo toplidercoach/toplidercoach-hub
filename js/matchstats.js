@@ -1525,12 +1525,17 @@ async function abrirFichaJugador(playerId) {
     `;
     
     // Cargar estadísticas del jugador en la temporada
-    const { data: stats } = await supabaseClient
+    const { data: statsTodas } = await supabaseClient
         .from('match_player_stats')
-        .select('*, matches!inner(id, opponent, match_date, home_away, team_goals, opponent_goals, result, season_id)')
+        .select('*, matches!inner(id, opponent, match_date, home_away, team_goals, opponent_goals, result, season_id, competition)')
         .eq('player_id', playerId)
         .eq('matches.season_id', tempId)
         .order('matches(match_date)', { ascending: false });
+    // Respetar el filtro de competicion elegido en la pantalla de Estadisticas
+    // (solo si ese selector esta a la vista: la ficha tambien se abre desde otras pantallas)
+    const _selCompFicha = document.getElementById('stats-competicion');
+    const _compFicha = (_selCompFicha && _selCompFicha.offsetParent !== null) ? _selCompFicha.value : '';
+    const stats = (statsTodas || []).filter(s => !_compFicha || (s.matches && s.matches.competition === _compFicha));
     
     // Calcular resumen
     let totalPJ = 0, totalMin = 0, totalGoles = 0, totalAsist = 0, totalTA = 0, totalTR = 0;
