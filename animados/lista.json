@@ -1,5 +1,65 @@
 {
  "ejercicios": {
+  "8668": {
+   "titulo": "KLOPP FINALIZACIÓN FRANJA CENTRAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "8727": {
+   "titulo": "ARTETA, RUEDA DE PASE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "8911": {
+   "titulo": "ZIDANE PASES POR TRIOS + DUELOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "8930": {
+   "titulo": "KLOPP FINALIZACIÓN DELANTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "8961": {
+   "titulo": "CONTE RUEDAS DE PASE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "8975": {
+   "titulo": "ARTETA RUEDA DE PASES PARED",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "8978": {
+   "titulo": "XAVI HERNÁNDEZ RUEDA DE PASES CON FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9004": {
+   "titulo": "NAGELSMANN FINALIZACIÓN DOS SECTORES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9101": {
+   "titulo": "NAGELSMANN RUEDA DE PASES MOSTRARSE AL POSEEDOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9131": {
+   "titulo": "ANCELOTTI FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "9239": {
    "titulo": "OLIVER GLASNER RUEDA DE PASES CONTROL ORIENTADO",
    "estado": "prueba",
@@ -20,6 +80,12 @@
   },
   "9371": {
    "titulo": "XAVI HERNANDEZ RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9391": {
+   "titulo": "SPALLETTI RUEDA DE PASES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
