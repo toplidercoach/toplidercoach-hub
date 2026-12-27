@@ -95,7 +95,7 @@
     ];
     var VISITAS = [
         { id: 'calendario', ico: '🗓️', title: 'Calendario', sub: 'La temporada de un vistazo', steps: [
-            { go: sub('planificador', 'calendario'), sel: '#planificador-calendario', title: 'Tu calendario', text: 'Sesiones y partidos en el mismo mes. Pulsa un día para abrir lo que hay, o descárgalo en PDF para colgarlo en el vestuario.' }
+            { go: sub('planificador', 'calendario'), sel: '#planificador-calendario', title: 'Tu calendario', text: 'Sesiones y partidos en el mismo mes. Pulsa una sesión o un partido para abrirlo, o descárgalo en PDF para colgarlo en el vestuario.' }
         ] },
         { id: 'periodizacion', ico: '📅', title: 'Periodización', sub: 'Macro, meso y microciclos', steps: [
             { go: sub('planificador', 'periodizacion'), sel: '#planificador-periodizacion', title: 'Planifica la temporada', text: 'Divide el año en macrociclos, mesociclos y microciclos. Cada bloque tiene su objetivo y sus fechas.' },

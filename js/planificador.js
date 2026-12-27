@@ -2320,6 +2320,9 @@ function calPdfMenu(btn) {
     menu.style.top = (window.scrollY + rect.bottom + 4) + 'px';
     menu.style.left = (window.scrollX + rect.left) + 'px';
     document.body.appendChild(menu);
+    // Si no cabe por la derecha se arrima al borde de la ventana (antes quedaba cortado)
+    const sobra = rect.left + menu.offsetWidth + 8 - document.documentElement.clientWidth;
+    if (sobra > 0) menu.style.left = Math.max(8, window.scrollX + rect.left - sobra) + 'px';
     setTimeout(function() {
         document.addEventListener('click', function cerrar(e) {
             if (!menu.contains(e.target) && e.target !== btn) {
