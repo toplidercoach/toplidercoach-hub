@@ -990,6 +990,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "28904": {
+   "titulo": "BRUNO LAGE, DUELOS 1X1 Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "28923": {
    "titulo": "KOMPANY, FINALIZACIÓN",
    "estado": "prueba",
@@ -1002,8 +1008,38 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "28945": {
+   "titulo": "DE ZERBI,JUEGO INTERIOR, ATAQUE Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "28957": {
    "titulo": "ADDI HUTTER FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28965": {
+   "titulo": "MARESCA,POSESIÓN 5X5 Y MULTIPORTERIAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28969": {
+   "titulo": "LOPETEGUI, RUEDA DE PASES POSICIONAL FÍSICO-TÉCNICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29011": {
+   "titulo": "THOMAS FRANK,COMBINACIÓN POSICIONAL Y ATAQUE DEFENSA 5X5",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29015": {
+   "titulo": "INZAGHI, ACCIÓN COMBINATIVA Y DUELO 1 X 1",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1014,8 +1050,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "29331": {
+   "titulo": "KOMPANY RONDO 4x4x4",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29344": {
+   "titulo": "ANCELOTTI,FINALIZACIÓN FÍSICO TÉCNICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "29416": {
    "titulo": "BRUNO LAGE, CONDUCCIÓN, VELOCIDAD Y DUELOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29423": {
+   "titulo": "CONTE, VELOCIDAD RELEVOS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1034,6 +1088,12 @@
   },
   "29511": {
    "titulo": "MARESCA,FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29515": {
+   "titulo": "ARTETA, 7X7X7 Y TRANSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1092,8 +1152,32 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "29743": {
+   "titulo": "KOMPANY, SALIDA DE BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29747": {
+   "titulo": "SIMEONE, CERRAR ESPACIO INTERIOR Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29751": {
+   "titulo": "CONTE, PRESIÓN ALTA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "29796": {
    "titulo": "SEAN DYCHE, FINALIZACIÓN FÍSICO TÉCNICA Y DUELO 2X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29824": {
+   "titulo": "KOMPANY JUEGO DE POSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1116,14 +1200,50 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "29864": {
+   "titulo": "DE ZERBI,RONDO 5X3 + TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "30074": {
    "titulo": "THIAGO MOTTA SALIDA DE BALÓN Y JUEGO INTERIOR",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "30084": {
+   "titulo": "KOMPANY, RONDO POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30088": {
+   "titulo": "MARESCA, FINALIZACIÓN FÍSICO TÉCNICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30092": {
+   "titulo": "KOMPANY, ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "30096": {
    "titulo": "IRAOLA, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30153": {
+   "titulo": "EMERY, JUEGO DE POSICIÓN Y SUPERIORIDADES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30157": {
+   "titulo": "ARTETA, RONDO + TRANSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1136,6 +1256,36 @@
   },
   "30237": {
    "titulo": "ARNE SLOT, FINALIZACIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30241": {
+   "titulo": "XABI ALONSO, COMBINACIÓN Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30277": {
+   "titulo": "ARNE SLOT, RONDO POSICIONAL+ DUELO Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30291": {
+   "titulo": "MARESCA, 4X3 EN SECTOR LATERAL Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30309": {
+   "titulo": "NIKO KOVAC, SALIDA DE BALÓN, FINALIZACIÓN + TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30313": {
+   "titulo": "EMERY, RONDO 3 EQUIPOS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
