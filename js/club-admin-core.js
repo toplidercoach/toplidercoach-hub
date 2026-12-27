@@ -2,9 +2,19 @@
 // Conexión, estado global, navegación, utilidades compartidas
 
 // ===== SUPABASE =====
+// El carnet de WordPress (si lo hay y no es sesión de miembro de club) viaja en cada petición,
+// igual que en el HUB (core.js): así Supabase sabe quién eres cuando se active la protección por club.
+var SB_OPCIONES = {};
+try {
+    var sbJwt = localStorage.getItem('hub_supabase_jwt');
+    if (sbJwt && localStorage.getItem('cm_auth') !== 'supabase') {
+        SB_OPCIONES.global = { headers: { Authorization: 'Bearer ' + sbJwt } };
+    }
+} catch (e) {}
 var SB = window.supabase.createClient(
     'https://cqteodxyvavyroxeshoz.supabase.co',
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxdGVvZHh5dmF2eXJveGVzaG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUyNzc2OTksImV4cCI6MjA4MDg1MzY5OX0.8sJC6twae2pnrf8NDVlOV2KnSOhBC1RrqWC0IiuE614'
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxdGVvZHh5dmF2eXJveGVzaG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUyNzc2OTksImV4cCI6MjA4MDg1MzY5OX0.8sJC6twae2pnrf8NDVlOV2KnSOhBC1RrqWC0IiuE614',
+    SB_OPCIONES
 );
 var SB_URL = 'https://cqteodxyvavyroxeshoz.supabase.co';
 
