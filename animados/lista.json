@@ -132,6 +132,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "3574": {
+   "titulo": "NAGELSMANN, RUEDA FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "3584": {
    "titulo": "MANCINI FINALIZACIÓN",
    "estado": "prueba",
@@ -146,6 +152,12 @@
   },
   "3757": {
    "titulo": "XAVI HERNANDEZ FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "3867": {
+   "titulo": "POSTECOGLOU,FINALIZACIÓN 3X2+1",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -170,6 +182,12 @@
   },
   "4078": {
    "titulo": "TUCHEL POSESIÓN OCTOGONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "4320": {
+   "titulo": "GUARDIOLA RUPTURAS SEGUNDA LÍNEA",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -234,6 +252,18 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "6752": {
+   "titulo": "ROGER SCHMIDT RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "7843": {
+   "titulo": "NAGELSMANN RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "7846": {
    "titulo": "ARTETA FÍSICO TÉCNICO Y 2X2",
    "estado": "prueba",
@@ -242,6 +272,12 @@
   },
   "8333": {
    "titulo": "STEFANO PIOLI RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "8477": {
+   "titulo": "SIMEONE RUEDA ACTIVACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -414,11 +450,29 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "12282": {
+   "titulo": "DE ZERBI RONDO CONTINUO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "12779": {
    "titulo": "STEFANO PIOLI TRANSICIONES 3X2",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-26"
+  },
+  "12792": {
+   "titulo": "VALVERDE CENTROS LATERALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "12830": {
+   "titulo": "XABI ALONSO RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
   },
   "12840": {
    "titulo": "EMERY RONDO 3X1",
