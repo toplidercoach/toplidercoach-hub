@@ -71,16 +71,20 @@ const CSS = `#eia.crea .g2{display:grid;grid-template-columns:repeat(3,minmax(0,
 #eia.crea .ej{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px}#eia.crea .ej button{font-size:14px;text-align:left}#eia.crea .dat{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 4px;padding:0}#eia.crea .dat div{display:grid}#eia.crea .dat dt{font-size:13px;color:#a9b6c9}#eia.crea .dat dd{margin:0;color:#fff;font-weight:600}
 #eia.crea .fi{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}#eia.crea .fi h3{margin-top:16px}#eia.crea ul,#eia.crea ol{margin:0;padding-left:20px}#eia.crea li{margin-bottom:5px}#eia.crea .dos{width:100%;margin-top:8px}#eia.crea .mov{list-style:none;padding:0;margin:0}#eia.crea .mov li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #334155;margin:0}#eia.crea .mov b{font-variant-numeric:tabular-nums;color:#fff}
 @media (max-width:900px){#eia.crea .g2{grid-template-columns:1fr}#eia.crea .fi{grid-template-columns:1fr}}
-.eic-an{min-height:64px;border:2px solid #c4b5fd;background:#fff;color:#6d28d9;border-radius:10px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;padding:8px 14px}.eic-an:hover{background:#ede9fe;border-color:#7c3aed}.eic-fila{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eic-fila .tarea-anadir{width:100%}#eic-saldo{height:40px;padding:0 14px;border:1px solid #c4b5fd;background:#f5f3ff;color:#5b21b6;border-radius:8px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}#eic-saldo:hover{background:#ede9fe}
-#eia button:focus-visible,.eic-an:focus-visible,#eic-saldo:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}@media (max-width:520px){.eic-fila{grid-template-columns:1fr}}
-#eic-piz{align-self:center;margin:0 0 4px 12px;min-height:32px;padding:0 14px;border:0;border-radius:7px;background:#7c3aed;color:#fff;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}#eic-piz:hover,#eic-tar .p:hover{background:#6d28d9}
-#eic-tar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(480px,calc(100% - 24px));box-sizing:border-box;display:grid;gap:8px;padding:18px 20px;background:#0f172a;border:1px solid #475569;border-radius:12px;color:#e2e8f0;font:14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 30px #0008}#eic-tar b{font-size:18px;color:#fff;padding-right:34px}#eic-tar div{display:flex;gap:8px}#eic-tar input{flex:1;min-width:0;box-sizing:border-box;min-height:42px;padding:8px 10px;font:inherit;font-size:16px;background:#1e293b;color:#fff;border:1px solid #64748b;border-radius:8px}#eic-tar small{font-size:13px;color:#a9b6c9}#eic-tar button{font:700 14px Inter,system-ui,sans-serif;cursor:pointer;border:0;border-radius:8px;color:#fff}#eic-tar .p{background:#7c3aed;padding:0 16px;white-space:nowrap}#eic-tar>button{position:absolute;right:8px;top:8px;width:36px;height:36px;background:none;font-size:22px;color:#cbd5e1}#eic-tar>button:hover{background:#1e293b}
-#eic-piz:focus-visible,#eic-tar button:focus-visible,#eic-tar input:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}`;
+.eic-an{min-height:64px;border:2px solid #c4b5fd;background:#fff;color:#6d28d9;border-radius:10px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;padding:8px 14px}.eic-an:hover{background:#ede9fe;border-color:#7c3aed}.eic-fila{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eic-fila .tarea-anadir{width:100%}.eic-cr{display:inline-flex;flex:none;border:1px solid #7c3aed;border-radius:8px;overflow:hidden}.eic-cr button{height:38px;padding:0 13px;border:0;background:#f5f3ff;color:#5b21b6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.eic-cr button:hover{background:#ede9fe}.eic-cr .com{background:#7c3aed;color:#fff}.eic-cr .com:hover{background:#6d28d9}.eic-cr .cor{display:none}.ej-module.ej-fr3 .eic-cr .cor{display:inline}
+#eia button:focus-visible,.eic-an:focus-visible,.eic-cr button:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}@media (max-width:520px){.eic-fila{grid-template-columns:1fr}}
+#eic-barra{display:flex;flex:none;align-items:center;align-self:center;gap:6px;margin:0 0 4px 12px}#eic-barra>button,#eic-barra .eic-cr button{height:32px;padding:0 12px;font:700 12.5px Inter,system-ui,sans-serif;white-space:nowrap}#eic-barra>button{border:0;border-radius:7px;background:#7c3aed;color:#fff;cursor:pointer}#eic-barra>button:hover{background:#6d28d9}#eic-barra .eic-cr button{height:30px}#eic-barra .eic-s{background:#1e1b4b;color:#e9e5ff}#eic-barra .eic-s:hover{background:#2e1065}
+.ej-module:has(#ej-tab-pizarra[style*="display: none"]) #eia-piz{display:none}.ej-module.ej-fr3 #eic-barra{gap:4px;margin-left:6px}.ej-module.ej-fr3 #eic-barra button{padding:0 8px}.ej-module.ej-fr3 #eic-barra .lar,.ej-module.ej-fr4 #eic-barra .lar2{display:none}
+@media (max-width:900px) and (orientation:portrait){#eic-barra{order:9;flex:1 0 100%;margin:0;padding:0 0 4px;box-sizing:border-box}#eic-barra .eic-cr{margin-left:auto}}@media (max-width:599px){.ej-nav{flex-wrap:wrap;row-gap:6px}#eic-barra>button{padding:0 10px}#eic-barra .lar{display:none}#eic-barra .cor{display:inline}}@media (max-width:599px){#eic-barra .com .lar2{display:none}#plan-barra .eic-cr{margin-left:auto}}@media (max-width:1700px){#plan-barra .com .lar2{display:none}#plan-barra:has(.eic-cr){gap:8px 14px}#plan-barra .eic-cr button{padding:0 10px}#plan-barra:has(.eic-cr) .pb-leyenda span{white-space:normal}}@media (min-width:1301px){#plan-barra:has(.eic-cr) .pb-acciones button{white-space:nowrap;flex:none}}@media (min-width:901px) and (max-width:1300px){#plan-barra:has(.eic-cr) .pb-reparto{min-width:80px}#plan-barra:has(.eic-cr){gap:10px}#plan-barra:has(.eic-cr) .pb-acciones button{padding-left:10px;padding-right:10px;font-size:13px}}@media (min-width:600px) and (max-width:1300px){#plan-barra .eic-cr .lar{display:none}#plan-barra .eic-cr .cor{display:inline}}@media (min-width:901px) and (max-width:1100px){#plan-barra:has(.eic-cr) .pb-leyenda{display:none}#plan-barra:has(.eic-cr) .pb-reparto{min-width:40px}}@media (min-width:600px) and (max-width:900px) and (orientation:portrait){.ej-module:has(#eic-barra) #ej-pizarra-topbar{top:-131px}}
+#eic-barra button:focus-visible{outline:3px solid #c4b5fd;outline-offset:-2px}`;
 const EJEMPLOS = ['Transiciones tras pérdida para un MD-4', 'Rondo 5 contra 2 con cambio de zona para calentar', 'Finalización tras centro lateral, con portero y dos defensas'];
 let S = null; // último saldo recibido del servidor
 const LS = () => 'ej_crear_ia_' + quien();
 const leer = () => { try { return JSON.parse(localStorage.getItem(LS()) || 'null'); } catch (e) { return null; } };
-const pinSaldo = () => { const b = document.getElementById('eic-saldo'); if (b) b.textContent = S ? 'Créditos: ' + S.saldo : 'Créditos'; };
+const pinSaldo = () => document.querySelectorAll('.eic-s').forEach(b => { const h = S ? '<span class="lar">Créditos: </span>' + S.saldo + '<span class="cor"> cr.</span>' : 'Créditos'; if (b.innerHTML !== h) b.innerHTML = h; b.setAttribute('aria-label', S ? `Tienes ${cred(S.saldo)}. Ver detalle` : 'Ver tus créditos'); });
+// Saldo y compra, siempre a la vista en el planificador y en la pizarra
+function marcador() { const d = document.createElement('div'); d.className = 'eic-cr'; d.innerHTML = '<button type="button" class="eic-s" title="Ver tus créditos y en qué los has gastado"></button><button type="button" class="com" title="Comprar créditos" aria-label="Comprar créditos">Comprar<span class="lar2"> créditos</span></button>'; d.querySelectorAll('button').forEach(b => b.onclick = creditos); return d; }
+let pidiendo = false; const saldoInicial = () => { if (S || pidiendo || typeof usuario === 'undefined' || !usuario) return; pidiendo = true; pedirSaldo().then(() => pidiendo = false); };
 async function pedirSaldo() { let r; try { r = await A.llamar({ accion: 'saldo' }); } catch (e) { r = { error: 'red' }; } if (!r.error) { S = r; pinSaldo(); } return r; }
 
 function ventana(titulo) {
@@ -163,18 +167,19 @@ async function crear(seccion, op = {}) {
   function ver(error) {
     v.alVolver = () => ver(); const t = tareas[sel], [a, l] = espacio(t), c = S.costes.ajustar, w = avisoCuenta(t), li = x => x.map(y => `<li>${esc(y)}</li>`).join('');
     const enPlan = !op.pizarra && !!document.getElementById('lista-principal');
+    const yAnimar = (q, txt) => `<button type="button" class="pri" data-x="yanima" data-q="${q}" style="margin-top:8px">${txt} y animar (${cred(S.costes.animar)})</button>`;
     C.innerHTML = `<div class="g"><div><div class="esc">${svg(t)}</div><dl class="dat"><div><dt>Jugadores</dt><dd>${esc(cuenta(t).txt)}</dd></div><div><dt>Espacio</dt><dd>${n1(l)} x ${n1(a)} m</dd></div><div><dt>Por jugador</dt><dd>${Math.round(a * l / t.jugadores.length)} m²</dd></div><div><dt>Tiempo</dt><dd>${esc(tiempo(t))}</dd></div><div><dt>Total</dt><dd>${total(t)} min</dd></div><div><dt>Tema</dt><dd>${esc(t.tema)}</dd></div></dl>
       <div class="fi"><div><h3>Objetivo</h3><p>${esc(t.objetivo)}</p><h3>Cómo se juega</h3><ol>${li(t.reglas)}</ol></div><div>${t.claves.length ? `<h3>En qué fijarse</h3><ul>${li(t.claves)}</ul>` : ''}${t.variantes.length ? `<h3>Variantes</h3><ul>${li(t.variantes)}</ul>` : ''}</div></div></div>
       <div class="c">${av(error)}${w ? `<div class="av">${esc(w)} Puedes pedir el cambio aquí abajo.</div>` : ''}${t.supuestos.length ? `<div class="av"><b>Para completar la tarea se ha elegido:</b><ul>${li(t.supuestos)}</ul></div>` : ''}<label for="eic-n">Nombre de la tarea</label><input id="eic-n" maxlength="90" value="${esc(t.titulo)}" style="margin:4px 0 12px">
-      ${enPlan ? `<label for="eic-b">Bloque de la sesión</label><select id="eic-b" style="margin:4px 0 12px">${Object.keys(BLOQUES).map(k => `<option value="${k}"${k === bloque ? ' selected' : ''}>${BLOQUES[k]}</option>`).join('')}</select><button type="button" class="ok" data-x="sesion">Añadir a la sesión</button><button type="button" class="dos" data-x="banco">Guardar solo en Mis ejercicios</button>` : op.pizarra ? '<button type="button" class="ok" data-x="pizarra">Abrir en la pizarra</button><button type="button" class="dos" data-x="banco">Guardar solo en Mis ejercicios</button>' : '<button type="button" class="ok" data-x="banco">Guardar en Mis ejercicios</button>'}<p class="t" style="margin:8px 0 0">${op.pizarra ? 'No gasta créditos. Se guarda en Mis ejercicios y puedes moverlo todo a mano.' + (conDibujo() ? ' <b>Sustituye lo que tienes dibujado ahora.</b>' : '') : 'No gasta créditos. Después podrás corregir el dibujo en la pizarra.'}</p><hr>
+      ${enPlan ? `<label for="eic-b">Bloque de la sesión</label><select id="eic-b" style="margin:4px 0 12px">${Object.keys(BLOQUES).map(k => `<option value="${k}"${k === bloque ? ' selected' : ''}>${BLOQUES[k]}</option>`).join('')}</select><button type="button" class="ok" data-x="sesion">Añadir a la sesión</button>${yAnimar('sesion', 'Añadir')}<button type="button" class="dos" data-x="banco">Guardar solo en Mis ejercicios</button>` : op.pizarra ? `<button type="button" class="ok" data-x="pizarra">Abrir en la pizarra</button>${yAnimar('pizarra', 'Abrir')}<button type="button" class="dos" data-x="banco">Guardar solo en Mis ejercicios</button>` : `<button type="button" class="ok" data-x="banco">Guardar en Mis ejercicios</button>${yAnimar('banco', 'Guardar')}`}<p class="t" style="margin:8px 0 0">${op.pizarra ? 'Guardar no gasta créditos; animar, solo cuando lo confirmes en la pantalla siguiente. Se guarda en Mis ejercicios y puedes moverlo todo a mano.' + (conDibujo() ? ' <b>Sustituye lo que tienes dibujado ahora.</b>' : '') : 'Guardar no gasta créditos; animar, solo cuando lo confirmes en la pantalla siguiente. Después podrás corregir el dibujo en la pizarra.'}</p><hr>
       <label for="eic-c">Pedir un cambio</label><textarea id="eic-c" rows="3" maxlength="600" placeholder="Por ejemplo: hazlo 6 contra 6 y añade una portería">${esc(cambio)}</textarea>${falta(c) ? sinSaldo(c, 'cada cambio') : `<button type="button" style="width:100%" data-x="cambia">Cambiar la tarea (${cred(c)})</button>`}${(atras[sel] || []).length ? '<button type="button" class="dos" data-x="des">Volver a la versión anterior</button>' : ''}<button type="button" class="dos" data-x="lista">Ver las tres propuestas</button></div></div>`;
     $('#eic-n').oninput = e => { t.titulo = e.target.value; guarda(); }; const b = $('#eic-b'); if (b) b.onchange = () => bloque = b.value; $('#eic-c').oninput = e => cambio = e.target.value;
     $('[data-x=lista]').onclick = elegir; const d = $('[data-x=des]'); if (d) d.onclick = () => { tareas[sel] = atras[sel].pop(); guarda(); ver(); };
     const k = $('[data-x=cambia]'); if (k) k.onclick = () => { if (!cambio.trim()) { $('#eic-c').focus(); return A.avisa('Escribe qué quieres cambiar.', 'warning'); } trabajar({ accion: 'ajustar', pedido, tarea: t, cambio }, 'Cambiando la tarea', r => { (atras[sel] = atras[sel] || []).push(t); tareas[sel] = r.tareas[0]; cambio = ''; guarda(); ver(); }, ver); };
-    ['sesion', 'banco', 'pizarra'].forEach(q => { const e = $(`[data-x=${q}]`); if (e) e.onclick = () => guardar(q, e); }); v.el.scrollTop = 0; $('[data-x=lista]').focus({ preventScroll: true });
+    ['sesion', 'banco', 'pizarra'].forEach(q => { const e = $(`[data-x=${q}]`); if (e) e.onclick = () => guardar(q, e); }); const y = $('[data-x=yanima]'); y.onclick = () => guardar(y.dataset.q, y, true); v.el.scrollTop = 0; $('[data-x=lista]').focus({ preventScroll: true });
   }
 
-  async function guardar(donde, b) {
+  async function guardar(donde, b, animar) {
     const enSesion = donde === 'sesion';
     const t = tareas[sel]; if (!t.titulo.trim()) { $('#eic-n').focus(); return A.avisa('Ponle un nombre a la tarea.', 'warning'); }
     const letra = b.textContent; b.disabled = true; b.textContent = 'Guardando…';
@@ -187,8 +192,10 @@ async function crear(seccion, op = {}) {
       }
       if (donde === 'pizarra') {
         v.cerrar(); await ejBancoCargar(id); ejSaveHistory(); // así Deshacer devuelve lo que había dibujado
+        if (animar) return A.desdePizarra();
         return A.avisa('Tarea en la pizarra y guardada en Mis ejercicios.', 'success');
       }
+      if (animar && v.vivo) { v.cerrar(); A.avisa(enSesion ? 'Añadida a ' + BLOQUES[bloque] + '. Recuerda guardar la sesión al terminar.' : 'Guardada en Mis ejercicios.', 'success'); return A.desdeSesion(id); }
       if (v.vivo) hecho(id, t, enSesion);
     } catch (e) { b.disabled = false; b.textContent = letra; if (v.vivo) ver('No se ha podido guardar: ' + esc(e && e.message || e)); }
   }
@@ -223,25 +230,18 @@ function poner() {
     b.replaceWith(f); f.append(b, n);
   });
   ponerPizarra();
-  const cab = document.querySelector('#planificador-crear .section-header');
-  if (cab && !document.getElementById('eic-saldo')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'eic-saldo'; b.title = 'Ver tus créditos y comprar más'; b.onclick = creditos; cab.appendChild(b); pinSaldo(); if (typeof usuario !== 'undefined' && usuario) pedirSaldo(); }
+  const bar = document.getElementById('plan-barra'); // la barra de abajo del planificador, que no se mueve al bajar
+  if (bar && !document.getElementById('eic-saldo')) { const d = marcador(); d.id = 'eic-saldo'; bar.insertBefore(d, bar.children[2] || null); pinSaldo(); saldoInicial(); }
 }
-// En la pizarra: botón fijo arriba y, con el campo vacío, una tarjeta que se quita al dibujar o al cerrarla
-const LT = 'ej_crear_ia_tarjeta';
-const enPizarra = texto => crear('principal', { pizarra: true, texto });
+// En la pizarra: todo junto en la fila de arriba, sin tapar el campo
 function ponerPizarra() {
-  const nav = document.querySelector('.ej-nav'), a = document.getElementById('ej-canvas-area');
-  if (nav && !document.getElementById('eic-piz')) { const n = document.createElement('button'); n.type = 'button'; n.id = 'eic-piz'; n.textContent = 'Diseñar tarea'; n.title = 'Escribe qué quieres entrenar y elige entre tres tareas dibujadas'; n.onclick = () => enPizarra(''); nav.insertBefore(n, nav.querySelector('#ej-jugbar')); }
-  if (!a || typeof ejP === 'undefined') return;
-  let t = document.getElementById('eic-tar'), cerrada = false; try { cerrada = localStorage.getItem(LT) === '1'; } catch (e) { /* sin almacenamiento */ }
-  if (cerrada || conDibujo() || ejP.animMode) { if (t) t.remove(); return; }
-  if (t) return;
-  t = document.createElement('form'); t.id = 'eic-tar'; t.innerHTML = '<button type="button" aria-label="Quitar esta tarjeta" title="Quitar">×</button><b>Diseña un ejercicio con el planificador</b><label for="eic-tt">Escribe qué quieres entrenar y elige entre tres tareas ya dibujadas.</label><div><input id="eic-tt" maxlength="300" autocomplete="off" placeholder="Rondo 5 contra 2 para calentar"><button class="p">Diseñar tarea</button></div><small>O empieza a dibujar y esta tarjeta desaparece.</small>';
-  t.onsubmit = e => { e.preventDefault(); enPizarra(t.querySelector('input').value.trim()); };
-  t.querySelector('button').onclick = () => { try { localStorage.setItem(LT, '1'); } catch (e) { /* sin almacenamiento */ } t.remove(); };
-  a.appendChild(t);
+  const nav = document.querySelector('.ej-nav'); if (!nav || document.getElementById('eic-barra')) return;
+  const g = document.createElement('div'); g.id = 'eic-barra';
+  g.innerHTML = '<button type="button" id="eic-piz" title="Escribe qué quieres entrenar y elige entre tres tareas dibujadas">Diseñar<span class="lar2"> tarea</span></button><button type="button" id="eia-piz" title="Pone en movimiento a los jugadores y el balón de este dibujo">Animar</button>';
+  g.children[0].onclick = () => crear('principal', { pizarra: true, texto: '' }); g.children[1].onclick = A.desdePizarra; g.appendChild(marcador());
+  nav.insertBefore(g, nav.querySelector('#ej-jugbar')); pinSaldo(); saldoInicial(); if (typeof ejFranjaAjustar === 'function') ejFranjaAjustar();
 }
-function init() { if (!A.activo()) return; estilos(); let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); document.addEventListener('hubReady', () => { if (document.getElementById('eic-saldo')) pedirSaldo(); }); }
+function init() { if (!A.activo()) return; estilos(); let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); document.addEventListener('hubReady', () => { if (document.querySelector('.eic-cr')) saldoInicial(); }); }
 window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

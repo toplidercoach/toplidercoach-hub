@@ -35,7 +35,7 @@ const FALLO = {
 };
 const fallo = e => FALLO[e] || 'No ha salido bien y no se te ha cobrado nada. Vuelve a intentarlo.';
 
-const htmlComprar = S => S.comprar ? `<a class="bt pri" target="_blank" rel="noopener" href="${esc(S.comprar)}">Comprar ${S.paquete} créditos por ${esc(S.precio)}</a><p class="t" style="margin-top:8px">Se abre en otra pestaña. Al volver aquí verás el saldo nuevo.</p>` : '<p class="t">La compra de créditos todavía no está abierta.</p>';
+const htmlComprar = S => S.comprar ? `<a class="bt pri" target="_blank" rel="noopener" href="${esc(S.comprar)}">Comprar ${S.paquete} créditos por ${esc(S.precio)}</a><p class="t" style="margin-top:8px">Se abre en otra pestaña. Al volver aquí verás el saldo nuevo.</p>` : `<button type="button" class="pri" disabled>${S.paquete ? `Comprar ${S.paquete} créditos por ${esc(S.precio)}` : 'Comprar créditos'}</button><p class="t" style="margin-top:8px">La compra todavía no está abierta.</p>`;
 
 /* ---------- 2. Del dibujo a los datos que lee la IA ---------- */
 // Los colores se mandan con su nombre, porque los textos hablan de «los rojos» o «las flechas azules»
@@ -162,7 +162,7 @@ const CSS = `#eia{position:fixed;inset:0;z-index:99000;background:#0f172a;color:
 #eia .m{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}#eia .m .n{min-width:42px;padding:8px}#eia .m .n[aria-current=true]{background:#7c3aed;border-color:#7c3aed;color:#fff}#eia .fase{margin-top:10px;font-size:17px;color:#fff;min-height:50px}#eia .av{background:#422006;color:#fde68a;border-radius:8px;padding:10px 12px;margin-bottom:12px}#eia .av ul{margin:4px 0 0;padding-left:18px}#eia .t{color:#a9b6c9}#eia hr{border:0;border-top:1px solid #334155;margin:16px 0}
 #eia .bar{height:6px;border-radius:3px;background:#334155;overflow:hidden;margin:12px 0}#eia .bar i{display:block;height:100%;width:35%;background:#a78bfa;border-radius:3px;animation:eia 1.6s ease-in-out infinite alternate}@keyframes eia{from{transform:translateX(0)}to{transform:translateX(186%)}}@media (prefers-reduced-motion:reduce){#eia .bar i{animation:none;width:100%}}
 @media (max-width:900px){#eia .g{grid-template-columns:1fr}#eia .in{padding:12px 12px 30px}}
-.eia-b{background:#7c3aed!important;color:#fff!important;border-color:#7c3aed!important}#eia-piz{position:absolute;right:12px;bottom:12px;z-index:6;background:#7c3aed;color:#fff;border:0;border-radius:9px;padding:9px 14px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 10px #0007}#eia-piz:hover{background:#6d28d9}`;
+.eia-b{background:#7c3aed!important;color:#fff!important;border-color:#7c3aed!important}`;
 function css() { if (document.getElementById('eia-css')) return; const s = document.createElement('style'); s.id = 'eia-css'; s.textContent = CSS; document.head.appendChild(s); }
 
 // op.usar(bd): qué hacer con la animación elegida; op.texto: letra del botón
@@ -262,7 +262,6 @@ async function desdeSesion(id) {
 const propio = id => typeof id === 'string' && id.indexOf('-') > 0; // los de la biblioteca TopLiderCoach llevan número y no tienen dibujo editable
 function boton(clase, txt, alPulsar) { const b = document.createElement('button'); b.type = 'button'; b.className = clase; b.textContent = txt; b.title = 'Pone en movimiento a los jugadores y el balón'; b.onclick = e => { e.stopPropagation(); alPulsar(); }; return b; }
 function poner() {
-  const a = document.getElementById('ej-canvas-area'); if (a && !document.getElementById('eia-piz')) { const b = boton('', 'Animación automática', desdePizarra); b.id = 'eia-piz'; a.appendChild(b); }
   document.querySelectorAll('.tarea-card[data-ejid]').forEach(c => { const id = c.getAttribute('data-ejid'), z = c.querySelector('.tarea-acciones'); if (z && propio(id) && !z.querySelector('.eia-b')) z.insertBefore(boton('eia-b', 'Animar', () => desdeSesion(id)), z.firstChild); });
 }
 async function vueltaDePago() { // Stripe devuelve al HUB con ?ia_pago=cs_...
