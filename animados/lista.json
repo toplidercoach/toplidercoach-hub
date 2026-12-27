@@ -1284,8 +1284,20 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32614": {
+   "titulo": "RUI BORGES,PARTIDO 3 ZONAS, 3 EQUIPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32616": {
    "titulo": "KJETIL KNUTSEN, DUELOS CON ACCIÓN FÍSICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32709": {
+   "titulo": "SÉBASTIEN POCOGNOLI, PARTIDO 3 ZONAS CON 2 COMODINES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1314,8 +1326,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32880": {
+   "titulo": "GUARDIOLA, 8 vs 8 + TRANSICIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32882": {
    "titulo": "STEFANO PIOLI,PARTIDO DIAGONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32884": {
+   "titulo": "GASPERINI, PORTERIAS INVERTIDAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32899": {
+   "titulo": "BORDALÁS PARTIDO HEXAGONAL",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1338,8 +1368,20 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32963": {
+   "titulo": "GIRALDEZ, RONDO TÁCTICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32967": {
    "titulo": "THOMAS FRANK, TRABAJO INDIVIDUAL DE PERFILES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32969": {
+   "titulo": "HEITINGA, RONDO ALTERNO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
