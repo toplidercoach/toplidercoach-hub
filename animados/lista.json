@@ -1,5 +1,65 @@
 {
  "ejercicios": {
+  "2148": {
+   "titulo": "GUARDIOLA MOVIMIENTOS DELANTERO CENTRO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "2169": {
+   "titulo": "BIELSA PARED Y DESMARQUE",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "2193": {
+   "titulo": "BIELSA DEFENSIVO COBERTURAS",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "2540": {
+   "titulo": "ZIDANE FINALIZACIÓN TIRO POR EQUIPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "2547": {
+   "titulo": "SIMEONE, FINALIZACIÓN SUPERIORIDADES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "2568": {
+   "titulo": "MARCO ROSE FINALIZACIÓN COMPONENTE FÍSICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "2575": {
+   "titulo": "ARTETA FINALIZACIÓN TRES POSICIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "3134": {
+   "titulo": "FRANCESCO FARIOLI FINALIZACIÓN RÁPIDA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "3176": {
+   "titulo": "KLOPP POSESIÓN CUATRO ESQUINAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "3584": {
+   "titulo": "MANCINI FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "3753": {
    "titulo": "IMANOL ALGUACIL RUEDA DE PASES PARED PRESIÓN",
    "estado": "prueba",
