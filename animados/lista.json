@@ -1,10 +1,70 @@
 {
  "ejercicios": {
+  "10394": {
+   "titulo": "STEVE MORISON FINALIZACIÓN TRIOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "10635": {
+   "titulo": "JAGOBA ARRASATE FINALIZACIÓN SECTORES EXTERIORES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "11029": {
+   "titulo": "KLOOP 1VS1 FÍSICO TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "11040": {
+   "titulo": "STEFANO PIOLI FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "12779": {
    "titulo": "STEFANO PIOLI TRANSICIONES 3X2",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-26"
+  },
+  "13271": {
+   "titulo": "DESCHAMPS, PROGRESIÓN Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "14087": {
+   "titulo": "SIMONE INZAGHI,RONDO TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "14094": {
+   "titulo": "LUIS ENRIQUE, RONDO 4X2 Y 6X4",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "15123": {
+   "titulo": "EDIN TERZIC COMPETICIÓN VELOCIDAD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "19096": {
+   "titulo": "DE ZERBI MEJORA DEFENSAS CENTRALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "19103": {
+   "titulo": "KLOPP FINALIZACIÓN EN EL ÁREA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
   },
   "19464": {
    "titulo": "LUIS ENRIQUE RUEDA DE PASES TRIANGULO INTERIOR",
