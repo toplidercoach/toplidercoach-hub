@@ -116,7 +116,20 @@ async function cargarPanelCargas(contenedorId) {
                 .from('asistencia_partidos')
                 .select('partido_id, jugador_id, asistio, rpe, duracion_real, sueno, fatiga, estres, estado_muscular')
                 .in('partido_id', idsPartidos);
-            (asisP || []).forEach(a => { a.sesion_id = a.partido_id; asis.push(a); });
+            // Minutos que jugo cada uno (estadisticas del partido): la carga del partido es
+            // RPE x minutos jugados, no 90 para todos.
+            const minJug = {};
+            const { data: mps } = await supabaseClient
+                .from('match_player_stats')
+                .select('match_id, player_id, minutes_played')
+                .in('match_id', idsPartidos);
+            (mps || []).forEach(m => { if (m.minutes_played !== null && m.minutes_played !== undefined) minJug[m.match_id + '|' + m.player_id] = m.minutes_played; });
+            (asisP || []).forEach(a => {
+                a.sesion_id = a.partido_id;
+                const mj = minJug[a.partido_id + '|' + a.jugador_id];
+                if (mj !== undefined) a.min_partido = mj;
+                asis.push(a);
+            });
         }
 
         const jugIds = [...new Set(asis.map(a => a.jugador_id))];
@@ -136,7 +149,7 @@ async function cargarPanelCargas(contenedorId) {
             if (!s) return;
             if (!cgCargas[a.jugador_id]) { cgCargas[a.jugador_id] = {}; cgWellness[a.jugador_id] = {}; }
             if (a.asistio && a.rpe !== null && a.rpe !== undefined) {
-                const mins = a.duracion_real || s.duration_minutes || 0;
+                const mins = (a.min_partido !== undefined) ? a.min_partido : (a.duracion_real || s.duration_minutes || 0);
                 cgCargas[a.jugador_id][s.session_date] = (cgCargas[a.jugador_id][s.session_date] || 0) + a.rpe * mins;
             }
             const vals = [a.sueno, a.fatiga, a.estres].filter(v => v !== null && v !== undefined);
@@ -227,7 +240,12 @@ function cgRender() {
     }
 
     const filas = jugIds.map(jid => ({ jid: jid, m: cgMetricas(jid, hoy), w: cgWellness7(jid, hoy) }))
-        .sort((a, b) => (b.m.acwr || -1) - (a.m.acwr || -1));
+        .sort((a, b) => {
+            // Quien aun acumula historial (menos de 21 dias) va al final: su ACWR no es fiable
+            const ka = (cgHistorialDias(a.jid, hoy) < 21) ? -0.5 : (a.m.acwr || -1);
+            const kb = (cgHistorialDias(b.jid, hoy) < 21) ? -0.5 : (b.m.acwr || -1);
+            return kb - ka;
+        });
 
     html += '<div class="cg-tabla-wrap"><table class="cg-tabla"><thead><tr><th>Jugador</th><th>Carga 7d (UA)</th><th>Crónica (media sem.)</th><th>ACWR</th><th>Monotonía</th><th>Strain</th><th>Bienestar 7d</th><th></th></tr></thead><tbody>';
     filas.forEach(f => {
@@ -311,7 +329,7 @@ function cgVerJugador(jid) {
         labels.push(f.slice(8, 10) + '/' + f.slice(5, 7));
         cargas.push(cgCargaDia(jid, f));
         const mi = cgMetricas(jid, f);
-        acwrs.push(mi.acwr !== null && mi.tieneDatos ? Math.round(mi.acwr * 100) / 100 : null);
+        acwrs.push(mi.acwr !== null && mi.tieneDatos && cgHistorialDias(jid, f) >= 21 ? Math.round(mi.acwr * 100) / 100 : null);
         const w = (cgWellness[jid] || {})[f];
         biens.push(w && w.bien !== null ? w.bien : null);
         dolores.push(w && w.dolor !== null ? w.dolor : null);

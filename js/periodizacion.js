@@ -465,6 +465,10 @@ function pdzCalcularACWR(sesiones) {
 
     var ordenadas = sesionesConRpe.slice().sort(function(a, b) { return new Date(a.session_date) - new Date(b.session_date); });
     var ultimaFecha = new Date(ordenadas[ordenadas.length - 1].session_date + 'T12:00:00');
+    // Con menos de 3 semanas entre la primera y la ultima sesion el ratio no significa nada
+    // (una sola semana daba siempre 4,00): mejor no mostrarlo.
+    var primeraFecha = new Date(ordenadas[0].session_date + 'T12:00:00');
+    if ((ultimaFecha - primeraFecha) / 86400000 < 20) return { valor: '—', color: '#475569', emoji: '', label: 'Sin datos suficientes', descripcion: 'El ACWR necesita al menos 3 semanas de sesiones con RPE' };
     var hace7 = new Date(ultimaFecha); hace7.setDate(hace7.getDate() - 7);
     var hace28 = new Date(ultimaFecha); hace28.setDate(hace28.getDate() - 28);
     var cargaAguda = 0, cargaCronica = 0;
