@@ -420,6 +420,12 @@
    "version": 1,
    "fecha": "2026-12-26"
   },
+  "12840": {
+   "titulo": "EMERY RONDO 3X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "13271": {
    "titulo": "DESCHAMPS, PROGRESIÓN Y TRANSICIÓN",
    "estado": "prueba",
@@ -468,6 +474,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "20783": {
+   "titulo": "ARTETA RUEDA DE PASES POSICIONAL Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "20949": {
    "titulo": "SARRI RUEDA DE PASES JUEGO INTERIOR",
    "estado": "prueba",
@@ -476,6 +488,12 @@
   },
   "21961": {
    "titulo": "XABI ALONSO, RUEDA DE PASES CUADRADO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "21967": {
+   "titulo": "EMERY FINALIZACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -492,8 +510,44 @@
    "version": 2,
    "fecha": "2026-12-27"
   },
+  "22053": {
+   "titulo": "GUARDIOLA, INTERACCIÓN DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "22340": {
    "titulo": "SPALLETTI, FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "22600": {
+   "titulo": "BERIZZO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "22612": {
+   "titulo": "LIONEL SCALONI, FINALIZACIÓN 3 ZONAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "22708": {
+   "titulo": "NAGELSMANN, RONDO DOBLE+TRANSICIÓN+FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "23733": {
+   "titulo": "NAGELSMANN, ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "23923": {
+   "titulo": "IMANOL ALGUACIL, RONDO CONTINUO 4X4 +3",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -512,6 +566,12 @@
   },
   "24365": {
    "titulo": "SIMEONE, TRABAJO ESPECÍFICO DELANTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24369": {
+   "titulo": "XAVI HERNÁNDEZ, ACTIVACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
