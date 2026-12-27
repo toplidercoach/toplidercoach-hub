@@ -5,12 +5,12 @@
 // Usa los campos, fondos, colores, sistemas y material de js/ejercicios.js.
 // Se abre con pizarraVestuario.abrir()
 //
-// ESTADO: en prueba. El botón solo sale entrando con ?vestuario=1 (con ?vestuario=0 se quita).
-// PARA ABRIRLA A TODOS LOS CLIENTES: cambiar EN_PRUEBA a false, justo debajo.
+// ESTADO: abierta a todos los clientes desde el 27/12/2026.
+// Para volver a esconderla: EN_PRUEBA = true; entonces solo sale entrando con ?vestuario=1.
 // =====================================================================
 var pizarraVestuario = (function () {
     'use strict';
-    var EN_PRUEBA = true;
+    var EN_PRUEBA = false;
     var CLAVE = 'tlc_pizarra_vestuario', TOTAL_DESHACER = 60, MAX_PASOS = 12;
     var FONDOS = [['claro', 'Blanca'], ['rombos', 'Césped'], ['tiza', 'Tiza'], ['tactico', 'Oscura']];
     var CAMPOS = [['full', 'Campo entero'], ['half', 'Medio campo'], ['blank', 'Sin líneas']];
