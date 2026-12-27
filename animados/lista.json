@@ -1368,8 +1368,20 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32987": {
+   "titulo": "CARLOS VICENS, RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32989": {
    "titulo": "UNAI EMERY, SALIDA DE BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "36743": {
+   "titulo": "ALLEGRI FINALIZACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1428,10 +1440,22 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "36972": {
+   "titulo": "MARCELINO 1-4-4-2 VS 1-4-3-3 PRESIÓN ALTA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "36977": {
    "titulo": "ALLEGRI ATAQUES 4X2",
    "estado": "prueba",
    "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "36981": {
+   "titulo": "ARNE SLOT 4 EQUIPOS 4 FRANJAS",
+   "estado": "prueba",
+   "version": 2,
    "fecha": "2026-12-27"
   },
   "36986": {
@@ -1464,6 +1488,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "37020": {
+   "titulo": "LUIS ENRIQUE PARTIDO PUNTUACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "37072": {
    "titulo": "MARESCA CUADRADOS DE TRANSICIONES",
    "estado": "prueba",
@@ -1488,6 +1518,12 @@
    "version": 1,
    "fecha": "2026-12-26"
   },
+  "37801": {
+   "titulo": "PALLADINO PARTIDO 8X8",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "37806": {
    "titulo": "RUI BORGES RONDO ATAQUE Y TRANSICIÓN",
    "estado": "prueba",
@@ -1499,6 +1535,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-26"
+  },
+  "37814": {
+   "titulo": "SIMEONE RONDO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
   },
   "37818": {
    "titulo": "SPALLETTI TRANSICIONES",
@@ -1523,6 +1565,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-26"
+  },
+  "37848": {
+   "titulo": "ANCELOTTI PARTIDO DOS CAMPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
   },
   "37852": {
    "titulo": "ARNE SLOT DUELOS",
@@ -1560,11 +1608,23 @@
    "version": 1,
    "fecha": "2026-12-26"
   },
+  "38221": {
+   "titulo": "BATICLE FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "38261": {
    "titulo": "BRIAN PRISKE RUEDA DE PASES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-26"
+  },
+  "38267": {
+   "titulo": "DINO TOPPMOLLER DUELOS Y TRANSICIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
   },
   "38272": {
    "titulo": "KJETIL KNUTSEN RONDO INTERIOR",
