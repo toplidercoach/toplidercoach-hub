@@ -45,6 +45,11 @@
         + '.eja-p{border-radius:10px;overflow:hidden;background:#0f172a}.eja-p svg,.eja-p canvas{display:block;width:100%;height:auto}.eja-p canvas{aspect-ratio:1.6;touch-action:pan-y;cursor:grab}.eja [hidden]{display:none!important}'
         + '.eja .eja-fase{margin:0;color:#fff;font-size:15px;font-weight:600;line-height:1.35;padding:10px 14px;min-height:60px;display:flex;align-items:center}.eja-m{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.eja-m input{flex:1 1 140px;min-width:0;height:32px;accent-color:#6d28d9}'
         + '.eja details{margin-top:8px}.eja summary{cursor:pointer;font-weight:600;padding:8px 0}.eja ol{list-style:none;margin:0;padding:0}.eja li button{width:100%;text-align:left;border-color:transparent;background:none;line-height:1.35}.eja li [aria-current=true]{background:#ede9fe;border-color:#6d28d9}.eja .eja-aviso{margin:8px 0 0;color:#475569;font-size:13px}'
+        // ajustado a la pantalla: en el modo vestuario y a pantalla completa todo crece con ella
+        + '.eja.eja-fit:not([hidden]){display:flex;flex-direction:column;width:100%;height:100%;margin:0;padding:1.2vh;font-size:max(14px,2vh);background:#111827;box-sizing:border-box}.eja-fit .eja-p{flex:1;min-height:0;display:flex;flex-direction:column}'
+        + '.eja-fit .eja-l{flex:1;min-height:0;container-type:size;display:flex;align-items:center;justify-content:center}.eja-fit .eja-l svg{height:100%}.eja-fit .eja-l canvas{width:min(100cqw,160cqh)}'
+        + '.eja-fit button,.eja-fit select{min-height:max(44px,5vh);padding:0 max(12px,1.6vh);font-size:max(16px,2vh)}.eja-fit .eja-fase{font-size:max(15px,2.6vh);min-height:3.4em;padding:.4em .7em}.eja-fit .eja-m input{height:max(32px,4vh)}.eja-fit select{padding-right:1em}.eja-fit .eja-vista,.eja-fit .eja-m{gap:.5em}.eja-fit details{display:none}.eja.eja-fit .eja-aviso{font-size:max(13px,1.7vh);color:#cbd5e1}'
+        + '.eja.eja-fs{position:fixed!important;inset:0;z-index:2147483600;float:none!important;width:100%!important}'
         + '.eja-tag{display:inline-block;background:#dcfce7;color:#166534;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px}'
         + '.panel.en-fila .eja{float:left;width:min(56%,640px);margin:0 24px 14px 0}@media(max-width:900px){.panel.en-fila .eja{float:none;width:auto;margin-right:0}}'
         + '#detalle-ejercicio img.eja-tapada,#detalle-ejercicio .dl-wrap:has(> .eja-tapada){display:none!important}'
@@ -64,8 +69,8 @@
 
     function montar(caja, d) {
         var n = d.F.length - 1, t = 0, on = false, ul = 0, fz = -1, vis = 0, giro = 0, V = null, dir = [], ant = 0, tk = 0, foco = 0, M = [];
-        caja.innerHTML = '<div class="eja-vista" role="group" aria-label="Vista"><button type="button" data-v="0">Pizarra</button><button type="button" data-v="1">3D</button><button type="button" data-v="2">3D de cerca</button></div>'
-            + '<div class="eja-p"><svg viewBox="0 0 800 500" role="img" aria-label="Animación del ejercicio en la pizarra"></svg><canvas hidden></canvas><p class="eja-fase"></p></div>'
+        caja.innerHTML = '<div class="eja-vista" role="group" aria-label="Vista"><button type="button" data-v="0">Pizarra</button><button type="button" data-v="1">3D</button><button type="button" data-v="2">3D de cerca</button><button type="button" class="eja-pc">Pantalla completa</button></div>'
+            + '<div class="eja-p"><div class="eja-l"><svg viewBox="0 0 800 500" role="img" aria-label="Animación del ejercicio en la pizarra"></svg><canvas hidden></canvas></div><p class="eja-fase"></p></div>'
             + '<div class="eja-m"><button type="button" class="eja-play"></button><input type="range" min="0" step="0.01" aria-label="Momento de la animación"><select aria-label="Velocidad"><option value=".5">Lenta</option><option value="1" selected>Normal</option><option value="1.6">Rápida</option></select></div>'
             + '<p class="eja-aviso" hidden></p><details><summary>Fases del ejercicio</summary><ol></ol></details>';
         var $ = function (s) { return caja.querySelector(s); }, svg = $('svg'), barra = $('input'), vel = $('select'), play = $('.eja-play'), aviso = $('.eja-aviso');
@@ -147,15 +152,30 @@
             var antes = vis; vis = v;
             svg.toggleAttribute('hidden', !!v); $('canvas').toggleAttribute('hidden', !v);
             aviso.hidden = !v; aviso.textContent = 'Arrastra el campo hacia los lados para girar la cámara.';
-            caja.querySelectorAll('.eja-vista button').forEach(function (b, i) { b.setAttribute('aria-pressed', i === v); });
+            caja.querySelectorAll('.eja-vista [data-v]').forEach(function (b, i) { b.setAttribute('aria-pressed', i === v); });
             if (v && !antes) { crea(); requestAnimationFrame(bucle); }
         }
         $('.eja-vista').onclick = function (e) {
             var b = e.target.closest('button'); if (!b) return;
+            if (!b.dataset.v) { completa(!caja.classList.contains('eja-fs')); return; }
             var v = +b.dataset.v; if (!v) { vista(0); return; }
             if (!window.EjTres) { aviso.hidden = false; aviso.textContent = 'Cargando el 3D...'; }
             cargarTres().then(function () { if (caja.isConnected) vista(v); }).catch(function () { vista(0); aviso.hidden = false; aviso.textContent = 'No se puede mostrar el 3D en este navegador. La pizarra funciona igual.'; });
         };
+        // ----- Pantalla completa -----
+        var fija = caja.classList.contains('eja-fit'), nuestra = false;
+        function alCambiar() { if (!document.fullscreenElement) completa(false); }
+        function tecla(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); completa(false); } }
+        function completa(si) {
+            if (si === caja.classList.contains('eja-fs')) return;
+            caja.classList.toggle('eja-fs', si); caja.classList.toggle('eja-fit', si || fija);
+            $('.eja-pc').textContent = si ? 'Salir de pantalla completa' : 'Pantalla completa';
+            var f = si ? 'addEventListener' : 'removeEventListener';
+            document[f]('fullscreenchange', alCambiar); document[f]('keydown', tecla, true);
+            // si ya se esta presentando a pantalla completa (modo vestuario), basta con ocupar todo el hueco
+            if (si && !document.fullscreenElement && caja.requestFullscreen) { nuestra = true; caja.requestFullscreen().catch(function () { nuestra = false; }); }
+            else if (!si && nuestra) { nuestra = false; if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); }
+        }
         play.onclick = function () { if (on) { on = false; pinta(); } else arranca(); };
         barra.oninput = function () { on = false; t = +barra.value; pinta(); };
         $('ol').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; t = +b.dataset.f; pinta(); if (!on) arranca(); };

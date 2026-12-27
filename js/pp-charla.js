@@ -16,7 +16,7 @@
 
     /* ---------- CSS ---------- */
     var CSS = ''
-        + '#ch-ov{position:fixed;inset:0;z-index:99999;background:#070b14;color:#e2e8f0;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none}'
+        + '#ch-ov{position:fixed;inset:0;z-index:99999;background:#070b14;color:#e2e8f0;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;zoom:var(--ch-z,1)}'
         + '#ch-ov *{box-sizing:border-box}'
         + '.ch-top{flex-shrink:0;display:flex;align-items:center;gap:14px;padding:10px 22px;background:#0b1220;border-bottom:1px solid #1e293b}'
         + '.ch-top img{width:40px;height:40px;object-fit:contain}'
@@ -29,7 +29,7 @@
         + '@keyframes chIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}'
         + '.ch-sec{font-size:12.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#94a3b8;margin-bottom:6px}'
         + '.ch-h1{font-size:clamp(26px,3.6vw,44px);font-weight:800;color:#fff;line-height:1.1;margin:0 0 18px}'
-        + '.ch-txt{font-size:clamp(17px,1.9vw,24px);line-height:1.6;color:#e2e8f0;white-space:pre-wrap}'
+        + '.ch-txt{font-size:clamp(17px,1.9vw,30px);line-height:1.6;color:#e2e8f0;white-space:pre-wrap}'
         + '.ch-txt.l{font-size:clamp(15px,1.5vw,19px)}'
         + '.ch-split{display:grid;grid-template-columns:1fr 1fr;gap:22px;height:100%;min-height:0}'
         + '.ch-col{display:flex;flex-direction:column;min-height:0;border-radius:16px;padding:22px 24px;background:#0f172a;border:1px solid #1e293b;position:relative;overflow:hidden}'
@@ -49,7 +49,7 @@
         + '.ch-mini .vid{display:flex;align-items:center;justify-content:center;height:100%;font-size:34px;color:#f97316}'
         + '.ch-mini .lupa{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;font-size:12px;color:#fff}'
         + '.ch-bot{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:8px 16px;background:#0b1220;border-top:1px solid #1e293b}'
-        + '.ch-bot button{padding:8px 16px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-size:14px;cursor:pointer;font-weight:600}'
+        + '.ch-bot button:not(.ch-dot){min-height:44px}.ch-bot button{padding:8px 16px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-size:14px;cursor:pointer;font-weight:600}'
         + '.ch-bot button.p{background:#2563eb;border-color:#2563eb;color:#fff}'
         + '.ch-bot button.x{background:#7f1d1d;border-color:#991b1b;color:#fecaca}'
         + '.ch-dots{flex:1;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;min-width:0}'
@@ -76,7 +76,7 @@
         + '#ch-visor .med img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6);object-fit:contain}'
         + '#ch-visor .fl{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:rgba(15,23,42,.85);border:1px solid #334155;color:#fff;font-size:22px;cursor:pointer;display:grid;place-items:center}'
         + '#ch-visor .fl.i{left:8px}#ch-visor .fl.d{right:8px}'
-        + '#ch-visor .txt{flex-shrink:0;max-height:26vh;overflow-y:auto;background:#0f172a;border:1px solid #1e293b;border-left:6px solid #f59e0b;border-radius:12px;padding:14px 20px;font-size:clamp(16px,1.7vw,21px);line-height:1.55;color:#e2e8f0;white-space:pre-wrap}'
+        + '#ch-visor .txt{flex-shrink:0;max-height:calc(26vh / var(--ch-z,1));overflow-y:auto;background:#0f172a;border:1px solid #1e293b;border-left:6px solid #f59e0b;border-radius:12px;padding:14px 20px;font-size:clamp(16px,1.7vw,21px);line-height:1.55;color:#e2e8f0;white-space:pre-wrap}'
         + '#ch-visor .txt.r{border-left-color:' + ROJO + '}#ch-visor .txt.n{border-left-color:' + VERDE + '}'
         // preparador
         + '#ch-prep{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px}'
@@ -333,13 +333,17 @@
                     // un solo video: grande y en el centro, se pulsa para reproducir
                     var vm = vids[0], nmv = L.nombreDe(vm);
                     C.visorData = C.visorData || {}; C.visorData.__cierre = { items: [vm], lado: '', texto: ci.texto, titulo: ci.titulo };
-                    cuerpo = '<div style="width:min(900px,70vw);max-height:46vh;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:2px solid #334155;background:#000;position:relative;cursor:pointer" onclick="chVisor(\'__cierre\',0)"' + (vm.type === 'local' && L.tiene(nmv) ? ' data-local="' + esc(nmv) + '"' : '') + '><div class="vid" style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:8px;font-size:40px;color:#f97316">🎞️<span style="font-size:16px;color:#cbd5e1">' + esc(vm.title || nmv || 'Vídeo') + ' · pulsa para reproducir</span></div><div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none"><span style="width:84px;height:84px;border-radius:50%;background:rgba(245,158,11,.92);display:grid;place-items:center;font-size:36px;color:#0f172a;padding-left:6px">▶</span></div></div>';
+                    cuerpo = '<div style="width:min(900px,70vw);max-height:calc(46vh / var(--ch-z,1));aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:2px solid #334155;background:#000;position:relative;cursor:pointer" onclick="chVisor(\'__cierre\',0)"' + (vm.type === 'local' && L.tiene(nmv) ? ' data-local="' + esc(nmv) + '"' : '') + '><div class="vid" style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:8px;font-size:40px;color:#f97316">🎞️<span style="font-size:16px;color:#cbd5e1">' + esc(vm.title || nmv || 'Vídeo') + ' · pulsa para reproducir</span></div><div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none"><span style="width:84px;height:84px;border-radius:50%;background:rgba(245,158,11,.92);display:grid;place-items:center;font-size:36px;color:#0f172a;padding-left:6px">▶</span></div></div>';
                 } else if (ms.length) cuerpo = '<div style="width:min(1000px,80vw)">' + minis(ms, '', ci.texto, ci.titulo).replace('class="ch-minis"', 'class="ch-minis" style="grid-template-columns:repeat(auto-fit,minmax(220px,320px));justify-content:center"') + '</div>';
                 S.push({ c: c, html: '<div class="ch-centro" style="gap:16px">' + (vids.length === 1 && !imgs.length ? logo(pL, false) : logo(pL, true)) + '<div style="font-size:clamp(30px,4.6vw,60px);font-weight:900;color:#f59e0b;letter-spacing:1px;line-height:1.1;max-width:1100px">' + esc(ci.titulo) + '</div>' + (ci.texto ? '<div class="' + tamTexto(ci.texto) + '" style="max-width:900px;color:#e2e8f0;text-align:center">' + esc(ci.texto) + '</div>' : '') + cuerpo + '<div style="font-size:18px;color:#94a3b8">' + esc(pN) + ' · ' + fe + '</div></div>' });
             }
         });
         return S;
     }
+
+    // En pantallas mayores que Full HD todo crece en la misma proporcion (en 4K, el doble)
+    function escala() { return Math.max(1, Math.min(window.innerWidth / 1920, window.innerHeight / 1080)).toFixed(3); }
+    window.addEventListener('resize', function () { var ov = document.getElementById('ch-ov'); if (ov) { ov.style.setProperty('--ch-z', escala()); ajustarCampos(); } });
 
     /* ---------- Presentacion ---------- */
     function presentar(sel) {
@@ -351,7 +355,7 @@
         var par = pp.partidoActual, rN = par.opponent || 'Rival', pN = clubNombre();
         var fe = new Date(par.match_date + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
         var lg = function (u, emoji) { return u ? '<img src="' + esc(u) + '" alt="">' : '<span style="font-size:26px">' + emoji + '</span>'; };
-        var ov = document.createElement('div'); ov.id = 'ch-ov';
+        var ov = document.createElement('div'); ov.id = 'ch-ov'; ov.style.setProperty('--ch-z', escala());
         ov.innerHTML = '<div class="ch-top">' + lg(clubLogo(), '⚽') + '<span class="eq" style="color:#86efac">' + esc(pN) + '</span><span class="vs">VS</span>' + lg(rivalLogo(), '🛡️') + '<span class="eq" style="color:#fca5a5">' + esc(rN) + '</span><div class="info">' + esc(par.competition || '') + '<br>' + fe + (par.kick_off_time ? ' · ' + String(par.kick_off_time).slice(0, 5) + 'h' : '') + '</div></div>'
             + '<div class="ch-prog"><i id="ch-prog"></i></div><div class="ch-body" id="ch-body"></div>'
             + '<div class="ch-bot"><button onclick="chNav(-1)">← Anterior</button><div class="ch-dots" id="ch-dots"></div><span class="ch-cnt" id="ch-cnt"></span><button id="ch-carpeta" onclick="chCarpetaClick()">📁 Vídeos</button><button onclick="chGrid()" title="Ver todas (G)">▦ Índice</button><button onclick="chFull()" title="Pantalla completa (F)">⛶</button><button class="p" onclick="chNav(1)">Siguiente →</button><button class="x" onclick="chCerrar()">✕ Salir</button></div>';
@@ -362,6 +366,7 @@
         pintar(); pintarEstadoCarpeta();
         try { if (ov.requestFullscreen) { var fp = ov.requestFullscreen(); if (fp && fp.catch) fp.catch(function () {}); } } catch (e) {}
     }
+    function ajustarCampos() { var b = document.getElementById('ch-body'); if (b) Array.prototype.forEach.call(b.querySelectorAll('.ch-campo'), function (cw) { if (!cw.firstChild) return; var hd = cw.clientHeight || 400; cw.firstChild.style.width = Math.max(160, Math.min(600, Math.floor(hd * 68 / 105))) + 'px'; }); }
     function pintar() {
         var s = C.slides[C.idx], b = document.getElementById('ch-body'); if (!b) return;
         b.innerHTML = '<div class="ch-slide" id="ch-slide">' + s.html + '</div>';
@@ -369,7 +374,7 @@
         Array.prototype.forEach.call(b.querySelectorAll('[data-local]'), function (el) {
             L.url(el.getAttribute('data-local')).then(function (u) { if (!u || !el.isConnected) return; var vd = el.querySelector('.vid'); if (!vd) return; var v = document.createElement('video'); v.src = u + '#t=0.5'; v.muted = true; v.preload = 'metadata'; v.playsInline = true; v.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;background:#000'; v.onloadeddata = function () { vd.replaceWith(v); }; });
         });
-        Array.prototype.forEach.call(b.querySelectorAll('.ch-campo'), function (cw) { if (!cw.firstChild) return; var hd = cw.clientHeight || 400; cw.firstChild.style.width = Math.max(160, Math.min(600, Math.floor(hd * 68 / 105))) + 'px'; });
+        ajustarCampos();
         var p = document.getElementById('ch-prog'); if (p) p.style.width = ((C.idx + 1) / C.slides.length * 100) + '%';
         var cnt = document.getElementById('ch-cnt'); if (cnt) cnt.textContent = (C.idx + 1) + ' / ' + C.slides.length;
         var d = document.getElementById('ch-dots'); if (d) d.innerHTML = C.slides.map(function (x, i) { var eq = x.c.equipo === 'rival' ? 'r' : (x.c.equipo === 'own' ? 'n' : ''); return '<button class="ch-dot ' + eq + (i === C.idx ? ' a' : '') + '" onclick="chIr(' + i + ')" title="' + esc(x.c.titulo) + '"></button>'; }).join('');

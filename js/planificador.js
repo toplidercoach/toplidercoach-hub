@@ -3541,6 +3541,7 @@ async function abrirModoVestuario(id) {
                     total: totalEj,
                     titulo: ej.titulo || ('Ejercicio ' + n),
                     imagen: ej.imagen || null,
+                    animado: (/^\d+$/.test(String(ej.id)) && window.ejAnimados && ejAnimados.vale(ej.id)) ? ej.id : null,
                     duracion: ej.duracion || null,
                     tiempo: ej.duracion ? planTareaTiempo(ej) : null,
                     texto: (ej.tipo === 'libre') ? (ej.notas || '') : (ej.objetivo || ej.notas || '')
@@ -3592,10 +3593,10 @@ function mvRender() {
                 '<span style="background:' + sl.color + ';padding:5px 16px;border-radius:16px;font-size:1.9vh;font-weight:800;text-transform:uppercase;letter-spacing:1px">' + sl.fase + '</span>' +
                 '<span style="color:#64748b;font-size:2vh;font-weight:700">' + sl.num + ' / ' + sl.total + '</span>' +
             '</div>' +
-            '<div style="flex:1;display:flex;gap:3vw;padding:2vh 3vw;min-height:0;align-items:stretch">' +
-                '<div style="flex:1.4;display:flex;align-items:center;justify-content:center;background:#111827;border-radius:14px;overflow:hidden">' +
+            '<div id="mv-cuerpo" style="flex:1;display:flex;gap:3vw;padding:2vh 3vw;min-height:0;align-items:stretch">' +
+                '<div id="mv-dibujo" style="flex:1.4;min-width:0;display:flex;align-items:center;justify-content:center;background:#111827;border-radius:14px;overflow:hidden">' +
                     (sl.imagen
-                        ? '<img src="' + sl.imagen + '" onclick="mvZoomImagen()" title="Ampliar" style="max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in">'
+                        ? '<img src="' + sl.imagen + '" onclick="mvZoomImagen()" title="Ampliar" style="width:100%;height:100%;object-fit:contain;cursor:zoom-in">'
                         : '<span style="color:#334155;font-size:2.4vh">Sin imagen</span>') +
                 '</div>' +
                 '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0">' +
@@ -3611,6 +3612,19 @@ function mvRender() {
             '<button onclick="mvCerrar()" style="background:#7f1d1d;border:none;color:#fff;font-size:2vh;padding:1vh 2.5vw;border-radius:10px;cursor:pointer">Salir</button>' +
             '<button onclick="mvMover(1)" style="background:#1f2937;border:none;color:#fff;font-size:2.6vh;padding:1vh 3vw;border-radius:10px;cursor:pointer">&#8594;</button>' +
         '</div>';
+    if (sl.animado) mvAnimacion(sl.animado);
+}
+
+// Cambia la imagen fija por el reproductor (pizarra, 3D y pantalla completa). Si algo falla, se queda la imagen
+function mvAnimacion(id) {
+    const hueco = document.getElementById('mv-dibujo');
+    if (!hueco) return;
+    const img = hueco.querySelector('img');
+    const caja = document.createElement('div');
+    caja.className = 'eja eja-fit';
+    caja.hidden = true;
+    hueco.appendChild(caja);
+    ejAnimados.poner(caja, id).then(function(ok) { if (ok && img) img.remove(); });
 }
 
 function mvMover(d) {
@@ -3642,6 +3656,9 @@ function mvZoomCerrar() {
 
 function mvTeclado(e) {
     if (!document.getElementById('mv-overlay')) return;
+    // la barra, el desplegable y los botones de la animacion usan estas teclas
+    const foco = e.target && e.target.closest ? e.target.closest('.eja input, .eja select, .eja button') : null;
+    if (foco && (e.key === ' ' || (e.key.indexOf('Arrow') === 0 && foco.tagName !== 'BUTTON'))) return;
     if (e.key === 'Escape' && document.getElementById('mv-zoom')) { e.preventDefault(); mvZoomCerrar(); return; }
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); mvMover(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); mvMover(-1); }

@@ -1267,3 +1267,6 @@ body.bib-abierta #paginacion-ejercicios { margin-top: 12px !important; }
     .bib-bloque-num { flex-direction: row; align-items: baseline; gap: 8px; padding: 0; border: 0; }
     .bib-cinta { overflow-x: auto; }
 }
+
+/* Modo vestuario en vertical (movil o tableta de pie): el dibujo arriba y el texto debajo */
+@media (orientation: portrait) { #mv-cuerpo { flex-direction: column; overflow-y: auto; } #mv-dibujo { flex: none !important; height: 56vh; } #mv-dibujo .eja-m select { display: none; } #mv-cuerpo > div:last-child { flex: none !important; } }

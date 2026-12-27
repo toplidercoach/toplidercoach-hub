@@ -6173,10 +6173,10 @@ function ejPresentar() {
     ctr.id = 'ej-present-controls';
     ctr.style.cssText = 'position:absolute;top:12px;right:12px;z-index:30;display:flex;gap:8px;';
     var playBtn = (ejP.animMode && ejP.frames.length > 1)
-        ? '<button onclick="ejPresentPlay()" style="padding:9px 18px;background:#16a34a;border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.5)">▶ Reproducir</button>'
+        ? '<button onclick="ejPresentPlay()" style="min-height:max(44px,4.6vh);padding:0 max(18px,2vh);background:#16a34a;border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:max(16px,1.9vh);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.5)">▶ Reproducir</button>'
         : '';
     ctr.innerHTML = playBtn
-        + '<button onclick="ejSalirPresentacion()" style="padding:9px 18px;background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:8px;cursor:pointer;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.5)">✕ Salir (Esc)</button>';
+        + '<button onclick="ejSalirPresentacion()" style="min-height:max(44px,4.6vh);padding:0 max(18px,2vh);background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:8px;cursor:pointer;font-size:max(16px,1.9vh);box-shadow:0 2px 10px rgba(0,0,0,.5)">✕ Salir (Esc)</button>';
     area.appendChild(ctr);
     ejP._presentOn = true;
     ejPresentEstilos(true);
