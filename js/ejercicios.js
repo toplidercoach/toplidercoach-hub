@@ -2685,7 +2685,7 @@ root.innerHTML = `
                 <span style="font-size:14px;color:#93c5fd"><i class="ej-ico ej-ico-ficha"></i></span>
                 <span id="ej-pizarra-nombre-label" style="color:#93c5fd;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Pizarra libre</span>
             </div>
-            <div style="display:flex;gap:8px;flex-shrink:0"><button onclick="ejProyPanel()" class="ej-tb-btn" title="Proyectos"><i class="ej-ico ej-ico-carpeta"></i><span class="ej-txt">Proyectos</span></button><button onclick="ejPresentar()" class="ej-tb-btn pri" title="Presentar a pantalla completa"><i class="ej-ico ej-ico-presentar"></i><span class="ej-txt">Presentar</span></button><button onclick="ejNuevaPizarra()" class="ej-tb-btn" title="Nueva pizarra"><i class="ej-ico ej-ico-nueva"></i><span class="ej-txt">Nueva pizarra</span></button></div>
+            <div style="display:flex;gap:8px;flex-shrink:0">${typeof pizarraVestuario !== 'undefined' ? pizarraVestuario.botonHub() : ''}<button onclick="ejProyPanel()" class="ej-tb-btn" title="Proyectos"><i class="ej-ico ej-ico-carpeta"></i><span class="ej-txt">Proyectos</span></button><button onclick="ejPresentar()" class="ej-tb-btn pri" title="Presentar a pantalla completa"><i class="ej-ico ej-ico-presentar"></i><span class="ej-txt">Presentar</span></button><button onclick="ejNuevaPizarra()" class="ej-tb-btn" title="Nueva pizarra"><i class="ej-ico ej-ico-nueva"></i><span class="ej-txt">Nueva pizarra</span></button></div>
 </div>
         <div id="ej-toolbar"></div>
         </div>
