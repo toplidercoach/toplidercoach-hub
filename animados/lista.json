@@ -498,8 +498,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "14482": {
+   "titulo": "SIMEONE, TRABAJO FÍSICO-TÉCNICO CON FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "14784": {
+   "titulo": "IMANOL ALGUACIL, CIRCUITO DE ACTIVACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "15123": {
    "titulo": "EDIN TERZIC COMPETICIÓN VELOCIDAD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "15130": {
+   "titulo": "ANCELOTTI DUELOS 2X1 Y 2X2",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -573,7 +591,7 @@
   "22013": {
    "titulo": "ANCELOTTI, FÍSICO TÉCNICO FINALIZACIÓN",
    "estado": "prueba",
-   "version": 2,
+   "version": 3,
    "fecha": "2026-12-27"
   },
   "22053": {
@@ -582,14 +600,38 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "22090": {
+   "titulo": "INZAGHI, CIRCUITO FÍSICO TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "22333": {
+   "titulo": "ALGUACIL, ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "22340": {
    "titulo": "SPALLETTI, FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "22344": {
+   "titulo": "TUCHEL, RUEDA DE PASES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
   },
   "22600": {
    "titulo": "BERIZZO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "22608": {
+   "titulo": "BIELSA DUELOS POSICIONALES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -684,8 +726,20 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24397": {
+   "titulo": "ERIK TEN HAG 4X4X4+2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "24401": {
    "titulo": "GUARDIOLA, DUELOS 2X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24405": {
+   "titulo": "TUCHEL, RONDO 4 CUADRADOS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1044,6 +1098,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "27376": {
+   "titulo": "NURI SAHIN, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "27380": {
    "titulo": "SIMEONE, INTERACCIÓN DE PASES CARRIL EXTERIOR",
    "estado": "prueba",
@@ -1062,14 +1122,50 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "27675": {
+   "titulo": "SIMEONE,ACTIVACIÓN FÍSICO TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "27690": {
    "titulo": "ARNE SLOT, RONDO FÍSICO Y DUELOS 2X2",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "27702": {
+   "titulo": "DE ZERBI, POSESIÓN 4 EQUIPOS DOS ZONAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27706": {
+   "titulo": "GASPERINI, RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27710": {
+   "titulo": "MARCO ROSE, FINALIZACIÓN 2 DELANTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "27714": {
    "titulo": "MICHEL SÁNCHEZ, COMBINACÍON Y DUELOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27723": {
+   "titulo": "NAGELSMANN,PARTIDO ESTRECHO 6X6",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27744": {
+   "titulo": "EMERY,DUELOS 3&#215;3",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1212,6 +1308,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "28896": {
+   "titulo": "LUIS DE LA FUENTE, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "28900": {
    "titulo": "GASPERINI, FINALIZACIÓN",
    "estado": "prueba",
@@ -1292,6 +1394,12 @@
   },
   "29199": {
    "titulo": "GASPERINI, CONTRAATAQUE Y CENTRO LATERAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29217": {
+   "titulo": "GUARDIOLA, FINALIZACIÓN FÍSICA INDIVIDUAL",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
