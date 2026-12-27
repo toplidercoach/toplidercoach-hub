@@ -354,6 +354,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "9236": {
+   "titulo": "TUCHEL JUEGO DE POSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "9239": {
    "titulo": "OLIVER GLASNER RUEDA DE PASES CONTROL ORIENTADO",
    "estado": "prueba",
@@ -372,6 +378,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "9368": {
+   "titulo": "CONTE RONDO GIGANTE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "9371": {
    "titulo": "XAVI HERNANDEZ RUEDA DE PASES",
    "estado": "prueba",
@@ -380,6 +392,18 @@
   },
   "9391": {
    "titulo": "SPALLETTI RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9399": {
+   "titulo": "TEN HAG RONDO POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9442": {
+   "titulo": "ARTETA RONDO TRICOLOR",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -456,6 +480,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "12322": {
+   "titulo": "XABI ALONSO JUEGO POSICIONAL Y DESMARQUE EN RUPTURA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "12779": {
    "titulo": "STEFANO PIOLI TRANSICIONES 3X2",
    "estado": "prueba",
@@ -482,6 +512,12 @@
   },
   "13271": {
    "titulo": "DESCHAMPS, PROGRESIÓN Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "13275": {
+   "titulo": "KLOPP, SALIDA DE BALÓN SECTOR EXTERIOR",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -570,6 +606,24 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "21574": {
+   "titulo": "EDIN TERZIC , RUEDA DE PASES COMPETICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "21610": {
+   "titulo": "GUARDIOLA RUEDA DE PASES CUADRADO DOBLE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "21618": {
+   "titulo": "NIKO KOVAC, RONDO HEXAGONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "21961": {
    "titulo": "XABI ALONSO, RUEDA DE PASES CUADRADO",
    "estado": "prueba",
@@ -620,6 +674,12 @@
   },
   "22344": {
    "titulo": "TUCHEL, RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "22379": {
+   "titulo": "ANCELOTTI PARTIDO 4 ESQUINAS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1002,6 +1062,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "25996": {
+   "titulo": "NURI SAHIN, POSESIÓN Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "26004": {
    "titulo": "LUIS DE LA FUENTE,POSESIÓN TRICOLOR",
    "estado": "prueba",
@@ -1012,6 +1078,12 @@
    "titulo": "HANSI FLICK, POSESIÓN FÍSICO TÉCNICA",
    "estado": "prueba",
    "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "26074": {
+   "titulo": "NURI SAHIN,SALIDA DE BALÓN",
+   "estado": "prueba",
+   "version": 1,
    "fecha": "2026-12-27"
   },
   "26287": {
@@ -1084,6 +1156,12 @@
    "titulo": "PAULO FONSECA, CONTRAATAQUE 2X1",
    "estado": "prueba",
    "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "26870": {
+   "titulo": "FRANCESCO FARIOLI,RONDO 4X2+1",
+   "estado": "prueba",
+   "version": 1,
    "fecha": "2026-12-27"
   },
   "26886": {
