@@ -1,5 +1,53 @@
 {
  "ejercicios": {
+  "3753": {
+   "titulo": "IMANOL ALGUACIL RUEDA DE PASES PARED PRESIÓN",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "3757": {
+   "titulo": "XAVI HERNANDEZ FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "3875": {
+   "titulo": "POCHETINO FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "3977": {
+   "titulo": "NIKO KOVAC DUELOS 2X2 Y 1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "3992": {
+   "titulo": "PELLEGRINI DUELOS SUPERIORIDADES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "4078": {
+   "titulo": "TUCHEL POSESIÓN OCTOGONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "4324": {
+   "titulo": "NAGELSMANN RONDOS MULTIPLES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "4383": {
+   "titulo": "EDDIE HOWE, FINALIZACIÓN PASES DIAGONALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "4821": {
    "titulo": "EDIN TERZIC VELOCIDAD FINALIZACIÓN",
    "estado": "prueba",
