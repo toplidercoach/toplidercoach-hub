@@ -1140,10 +1140,34 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "30334": {
+   "titulo": "XABI ALONSO, SALIDA DE BALÓN + TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30345": {
+   "titulo": "HANSI FLICK, RONDO PRESIÓN PROGRESIVA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30366": {
+   "titulo": "TUCHEL, JUEGO DE PROGRESIÓN POSICIONAL",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
   "30373": {
    "titulo": "DE ZERBI, ROTACIONES SECTOR EXTERIOR",
    "estado": "prueba",
    "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "30377": {
+   "titulo": "NUNO,RONDO HEXAGONAL",
+   "estado": "prueba",
+   "version": 1,
    "fecha": "2026-12-27"
   },
   "30398": {
@@ -1152,8 +1176,38 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "30408": {
+   "titulo": "LUIS ENRIQUE, JUEGO DE POSICIÓN + SUPERIORIDADES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "30431": {
    "titulo": "DAVID MOYES, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30438": {
+   "titulo": "KLOPP, FINALIZACIÓN GRUPOS DE 4",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30463": {
+   "titulo": "EMERY SALIDA DE BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30474": {
+   "titulo": "SIMEONE, DUELOS 3X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30478": {
+   "titulo": "KOMPANY, RONDO 6X2 +GOL",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1170,8 +1224,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "30546": {
+   "titulo": "VALVERDE, CONTRAATAQUE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30548": {
+   "titulo": "LUIS DE LA FUENTE,POSESIÓN 6X2 +FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "30848": {
    "titulo": "MARESCA, RUEDA DE PASES Y 3 vs 1 INTERIOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "30865": {
+   "titulo": "MICHEL SÁNCHEZ, DUELO 3X3",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1214,6 +1286,12 @@
   },
   "31113": {
    "titulo": "CONTE, JUEGO DE POSICIÓN Y AMPLITUD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "31116": {
+   "titulo": "SCALONI, RONDO 5X3 Y TRANSICIÓN 5X4",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1272,6 +1350,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32199": {
+   "titulo": "LUIS CASTRO RONDO 3 ZONAS Y 4 COMODINES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32206": {
    "titulo": "NAGELSMANN, RUEDA DE PASES TRIOS",
    "estado": "prueba",
@@ -1284,8 +1368,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32211": {
+   "titulo": "CESC FÁBREGAS, ATAQUE EXTERIOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32213": {
+   "titulo": "THOMAS FRANK, TRANSICIONES LARGAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32337": {
    "titulo": "TUCHEL, DUELOS PROGRESIVOS POR PUERTAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32344": {
+   "titulo": "XABI ALONSO, PARTIDO EN 3 ZONAS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
