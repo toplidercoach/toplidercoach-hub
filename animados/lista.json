@@ -6,6 +6,60 @@
    "version": 1,
    "fecha": "2026-12-26"
   },
+  "24328": {
+   "titulo": "ANCELOTTI, FILTRAR PASES",
+   "estado": "prueba",
+   "version": 3,
+   "fecha": "2026-12-27"
+  },
+  "24361": {
+   "titulo": "KOEMAN, ATAQUE A DEFENSA DE 3 JUGADORES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24365": {
+   "titulo": "SIMEONE, TRABAJO ESPECÍFICO DELANTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24424": {
+   "titulo": "DESCHAMPS FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24432": {
+   "titulo": "SIMEONE INTERCEPTACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24440": {
+   "titulo": "NUNO, FÍSICO TÉCNICO, DUELOS",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "24537": {
+   "titulo": "KLOPP, FINALIZACIÓN CRUZADA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24607": {
+   "titulo": "NUNO,FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24951": {
+   "titulo": "SPALLETTI, JUEGO DE PAREDES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "25285": {
    "titulo": "SOUTHGATE, DUELOS 1X1",
    "estado": "prueba",
@@ -279,7 +333,7 @@
   "31041": {
    "titulo": "KOMPANY, CENTROS LATERALES",
    "estado": "prueba",
-   "version": 1,
+   "version": 2,
    "fecha": "2026-12-27"
   },
   "31043": {
@@ -297,7 +351,7 @@
   "31173": {
    "titulo": "NAGELSMANN, RONDO TRIANGULAR",
    "estado": "prueba",
-   "version": 1,
+   "version": 2,
    "fecha": "2026-12-27"
   },
   "31247": {
