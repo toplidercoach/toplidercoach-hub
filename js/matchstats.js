@@ -170,7 +170,8 @@ if (hasta) {
     query = query.lte('match_date', hasta);
 }
                 if (filtroPartidos === 'proximos') {
-                    query = query.gte('match_date', hoy).is('result', null);
+                    // Pendientes: tambien los ya pasados que siguen sin resultado, para que no desaparezcan
+                    query = query.is('result', null);
                 } else if (filtroPartidos === 'jugados') {
                     query = query.not('result', 'is', null);
                 }
@@ -216,7 +217,7 @@ if (hasta) {
                         marcadorHTML = `<div class="mc-score"><span class="mc-score-num">${gLocal}</span><span class="mc-score-sep">-</span><span class="mc-score-num">${gVisitante}</span></div>`;
                     } else {
                         badgeText = hora || 'POR JUGAR';
-                        marcadorHTML = `<div class="mc-score mc-score-pending"><span class="mc-score-time">${hora || 'TBD'}</span></div>`;
+                        marcadorHTML = `<div class="mc-score mc-score-pending"><span class="mc-score-time">${hora || 'Sin hora'}</span></div>`;
                     }
                     
                     const competicion = p.competition || '';
@@ -1188,11 +1189,13 @@ function renderizarConvocatoria() {
     
     for (const row of rows) {
         const playerId = row.dataset.playerId;
-        const minutos = parseInt(row.querySelector('.stat-min').value) || 0;
-        const goles = parseInt(row.querySelector('.stat-goles').value) || 0;
-        const asistencias = parseInt(row.querySelector('.stat-asist').value) || 0;
-        const amarillas = parseInt(row.querySelector('.stat-amarillas').value) || 0;
-        const rojas = parseInt(row.querySelector('.stat-rojas').value) || 0;
+        // Valores acotados: un partido no tiene 500 minutos ni un jugador 7 rojas
+        const acotar = (v, max) => Math.max(0, Math.min(max, parseInt(v) || 0));
+        const minutos = acotar(row.querySelector('.stat-min').value, 130);
+        const goles = acotar(row.querySelector('.stat-goles').value, 30);
+        const asistencias = acotar(row.querySelector('.stat-asist').value, 30);
+        const amarillas = acotar(row.querySelector('.stat-amarillas').value, 2);
+        const rojas = acotar(row.querySelector('.stat-rojas').value, 1);
         
         // Verificar si ya existe un registro para este jugador en este partido
         const { data: existente } = await supabaseClient
