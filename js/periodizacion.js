@@ -192,12 +192,12 @@ function pdzMostrarFormulario(tipo, editarId) {
     '<div style="background:#0f172a;border:1px solid #1e3a5f;border-radius:12px;padding:20px;margin-top:16px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h3 style="margin:0;color:#e2e8f0;font-size:16px">' + titulo + '</h3><button onclick="pdzCerrarFormulario()" style="background:none;border:none;color:#9ca3af;font-size:20px;cursor:pointer">✕</button></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
-            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Nombre *</label><input type="text" id="pdz-nombre" value="' + (periodo ? periodo.name : '') + '" placeholder="Ej: Pretemporada" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
+            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Nombre *</label><input type="text" id="pdz-nombre" value="' + (periodo ? pdzEsc(periodo.name) : '') + '" placeholder="Ej: Pretemporada" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
             '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Fecha inicio *</label><input type="date" id="pdz-inicio" value="' + (periodo ? periodo.date_start : '') + '" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
             '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Fecha fin *</label><input type="date" id="pdz-fin" value="' + (periodo ? periodo.date_end : '') + '" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
             (tipo !== 'macro' ? '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Pertenece a</label><select id="pdz-padre" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px">' + padresHtml + '</select></div>' : '<div></div>') +
             '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Color</label><input type="hidden" id="pdz-color" value="' + colorActual + '"><div style="display:flex;gap:6px;flex-wrap:wrap">' + coloresHtml + '</div></div>' +
-            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Objetivo</label><textarea id="pdz-objetivo" rows="2" placeholder="Objetivo del periodo..." style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;resize:vertical">' + (periodo ? (periodo.objective || '') : '') + '</textarea></div>' +
+            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Objetivo</label><textarea id="pdz-objetivo" rows="2" placeholder="Objetivo del periodo..." style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;resize:vertical">' + (periodo ? pdzEsc(periodo.objective || '') : '') + '</textarea></div>' +
             '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Foco del periodo</label><div style="display:flex;flex-wrap:wrap;gap:6px">' + tagsHtml + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">' +
@@ -374,15 +374,20 @@ async function pdzCargarSesionesPeriodo(periodo) {
 
         if (semanasData.length > 1) {
             html += '<div style="margin-bottom:16px"><div style="font-size:11px;color:#9ca3af;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px">Carga semanal</div>';
-            var maxCarga = Math.max.apply(null, semanasData.map(function(s) { return s.carga; }));
-            if (maxCarga === 0) maxCarga = 1;
+            // Las semanas con RPE se miden en UA (RPE x minutos) y las que no, en minutos:
+            // son escalas distintas, asi que cada tipo se dibuja contra su propio maximo.
+            var maxRpe = Math.max.apply(null, [0].concat(semanasData.filter(function(s) { return s.cargaRpe; }).map(function(s) { return s.carga; }))) || 1;
+            var maxMin = Math.max.apply(null, [0].concat(semanasData.filter(function(s) { return !s.cargaRpe; }).map(function(s) { return s.carga; }))) || 1;
+            var hayRpe = semanasData.some(function(s) { return s.cargaRpe; }), hayMin = semanasData.some(function(s) { return !s.cargaRpe && s.carga > 0; });
             html += '<div style="display:flex;align-items:flex-end;gap:4px;height:80px;padding:0 4px">';
             semanasData.forEach(function(sem) {
-                var pct = Math.round((sem.carga / maxCarga) * 100);
+                var pct = Math.round((sem.carga / (sem.cargaRpe ? maxRpe : maxMin)) * 100);
                 var barColor = sem.cargaRpe ? '#f59e0b' : '#3b82f6';
-                html += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:9px;color:#94a3b8">' + sem.carga + '</div><div style="width:100%;height:' + Math.max(4, pct * 0.7) + 'px;background:' + barColor + ';border-radius:3px 3px 0 0"></div><div style="font-size:9px;color:#64748b;white-space:nowrap">' + sem.label + '</div></div>';
+                html += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:9px;color:#94a3b8">' + sem.carga + (sem.cargaRpe ? '' : (sem.carga > 0 ? ' min' : '')) + '</div><div style="width:100%;height:' + Math.max(4, pct * 0.7) + 'px;background:' + barColor + ';border-radius:3px 3px 0 0"></div><div style="font-size:9px;color:#64748b;white-space:nowrap">' + sem.label + '</div></div>';
             });
-            html += '</div></div>';
+            html += '</div>';
+            if (hayRpe && hayMin) html += '<div style="font-size:10px;color:#94a3b8;margin-top:6px">Ámbar: carga con RPE (RPE × minutos). Azul: semanas sin RPE, solo minutos. No se comparan entre sí.</div>';
+            html += '</div>';
         }
 
         html += '<div style="font-size:11px;color:#9ca3af;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px">Sesiones (' + totalSesiones + ')</div>';
@@ -465,6 +470,10 @@ function pdzCalcularACWR(sesiones) {
 
     var ordenadas = sesionesConRpe.slice().sort(function(a, b) { return new Date(a.session_date) - new Date(b.session_date); });
     var ultimaFecha = new Date(ordenadas[ordenadas.length - 1].session_date + 'T12:00:00');
+    // Con menos de 3 semanas entre la primera y la ultima sesion el ratio no significa nada
+    // (una sola semana daba siempre 4,00): mejor no mostrarlo.
+    var primeraFecha = new Date(ordenadas[0].session_date + 'T12:00:00');
+    if ((ultimaFecha - primeraFecha) / 86400000 < 20) return { valor: '—', color: '#475569', emoji: '', label: 'Sin datos suficientes', descripcion: 'El ACWR necesita al menos 3 semanas de sesiones con RPE' };
     var hace7 = new Date(ultimaFecha); hace7.setDate(hace7.getDate() - 7);
     var hace28 = new Date(ultimaFecha); hace28.setDate(hace28.getDate() - 28);
     var cargaAguda = 0, cargaCronica = 0;
@@ -536,11 +545,18 @@ async function pdzAutoRellenar() {
             if (seasonId) query = query.eq('season_id', seasonId);
             var { data: partidos } = await query;
             if (partidos && partidos.length > 0) {
-                var mejorDist = 999;
-                partidos.forEach(function(p) { var d = Math.round((new Date(p.match_date + 'T12:00:00') - fechaObj) / 86400000); if (Math.abs(d) < Math.abs(mejorDist)) mejorDist = d; });
-                if (mejorDist === 0) campoMD.value = 'MD';
-                else if (mejorDist > 0) campoMD.value = 'MD-' + mejorDist;
-                else campoMD.value = 'MD+' + Math.abs(mejorDist);
+                // Misma regla que «Carga por jugador y dia» (pdz-carga.js): partido, los dos dias
+                // siguientes (MD+1, MD+2) y, desde ahi, se cuenta hacia el partido que viene (MD-n).
+                var dPrev = null, dNext = null;
+                partidos.forEach(function(p) {
+                    var d = Math.round((new Date(p.match_date + 'T12:00:00') - fechaObj) / 86400000);
+                    if (d <= 0 && (dPrev === null || -d < dPrev)) dPrev = -d;
+                    if (d >= 0 && (dNext === null || d < dNext)) dNext = d;
+                });
+                if (dPrev === 0) campoMD.value = 'MD';
+                else if (dPrev === 1 || dPrev === 2) campoMD.value = 'MD+' + dPrev;
+                else if (dNext !== null && dNext <= 6) campoMD.value = 'MD-' + dNext;
+                else if (dPrev !== null && dPrev <= 3) campoMD.value = 'MD+' + dPrev;
             }
         } catch(e) { console.warn('Auto-MD:', e); }
     }
@@ -842,11 +858,13 @@ async function pdzExportarPDF(id) {
     try {
         var { data: sesiones } = await supabaseClient
             .from('training_sessions')
-            .select('name, session_date, session_time, warm_up, main_part, cool_down, pre_field_work, post_field_work, rpe')
+            .select('id, name, session_date, session_time, warm_up, main_part, cool_down, pre_field_work, post_field_work, rpe')
             .eq('club_id', clubId)
             .gte('session_date', periodo.date_start)
             .lte('session_date', periodo.date_end)
             .order('session_date');
+        // El RPE que cuenta es el que envian los jugadores, igual que en pantalla
+        await pdzAplicarRpeJugadores(sesiones);
 
         if (sesiones && sesiones.length > 0) {
             doc.setFontSize(10);
@@ -958,11 +976,11 @@ function pdzMostrarAyuda() {
 
             '<div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:14px">' +
                 '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Metricas automaticas</div>' +
-                '<div style="font-size:13px;color:#94a3b8;line-height:1.6">Al hacer clic en una barra del timeline veras: sesiones, minutos totales, RPE medio, asistencia y el <strong style="color:#e2e8f0">ACWR</strong> (ratio de carga aguda/cronica).</div>' +
+                '<div style="font-size:13px;color:#94a3b8;line-height:1.6">Al hacer clic en una barra del timeline veras: sesiones, minutos totales, RPE medio y asistencia. El <strong style="color:#e2e8f0">ACWR</strong> (ratio de carga aguda/cronica) es un dato de cada jugador: esta en la pestaña Cargas.</div>' +
             '</div>' +
 
             '<div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:14px">' +
-                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">ACWR — Semaforo de carga</div>' +
+                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">ACWR — Semaforo de carga (pestaña Cargas, por jugador)</div>' +
                 '<div style="display:flex;flex-direction:column;gap:4px;font-size:12px">' +
                     '<div style="display:flex;align-items:center;gap:8px"><span style="color:#3b82f6;font-weight:700;min-width:55px">< 0.8</span><span style="color:#94a3b8">Carga baja — posible desentrenamiento</span></div>' +
                     '<div style="display:flex;align-items:center;gap:8px"><span style="color:#22c55e;font-weight:700;min-width:55px">0.8 - 1.3</span><span style="color:#94a3b8">Zona optima — bajo riesgo de lesion ✅</span></div>' +
@@ -1096,13 +1114,20 @@ function pdzNuevoEnSemana(tipo, inicio, fin) {
 
     var elNombre = document.getElementById('pdz-nombre');
     if (elNombre && !elNombre.value) {
-        var maxNum = 0;
+        // Numero segun su sitio en el calendario: el del periodo anterior + 1.
+        // Si ese numero ya lo tiene otro, se usa el mas alto + 1 para no repetir.
+        var maxNum = 0, usados = {}, previo = null;
         pdz.periodos.forEach(function(p) {
             if (p.type !== tipo) return;
             var n = parseInt(pdzNumeroDeNombre(p.name), 10);
-            if (!isNaN(n) && n > maxNum) maxNum = n;
+            if (isNaN(n)) return;
+            usados[n] = true;
+            if (n > maxNum) maxNum = n;
+            if (p.date_start < inicio && (!previo || p.date_start > previo.f)) previo = { f: p.date_start, n: n };
         });
-        elNombre.value = { macro: 'Macro ', meso: 'Mesociclo ', micro: 'Microciclo ' }[tipo] + (maxNum + 1);
+        var numNuevo = previo ? previo.n + 1 : 1;
+        if (usados[numNuevo]) numNuevo = maxNum + 1;
+        elNombre.value = { macro: 'Macro ', meso: 'Mesociclo ', micro: 'Microciclo ' }[tipo] + numNuevo;
     }
 
     var elPadre = document.getElementById('pdz-padre');
