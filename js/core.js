@@ -503,6 +503,12 @@ document.addEventListener('DOMContentLoaded', async function() {
         usuario = JSON.parse(savedUser);
         token = savedToken;
         window.cmAuthSource = 'wp';
+        // Sesion antigua sin carnet: pedir la contrasena una vez y crear el cliente ya identificado
+        try {
+            if (typeof tlcPedirCarnet === 'function' && await tlcPedirCarnet()) {
+                supabaseClient = crearClienteSupabase();
+            }
+        } catch (e) { console.error('Error renovando la sesion:', e); }
         mostrarApp();
     }
 
