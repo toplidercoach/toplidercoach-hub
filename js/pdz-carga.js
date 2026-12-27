@@ -1358,7 +1358,7 @@ function pdzCgBalCalc(D, fechaSel) {
     D.jugadores.forEach(function(j) {
         var pf = D.perfil[j.id] || null, fila = { j: j, grupo: null, perfilEquipo: false, tiene: false, c: {} };
         PDZ_CG_BAL_MET.forEach(function(mm) {
-            var k = mm[0];
+            var k = mm[0], escala = Math.pow(10, mm[2] || 0);
             var ref = (pf && pf[k] > 0) ? pf[k] : 0;
             if (!(ref > 0)) { ref = (D.perfilEquipo && D.perfilEquipo[k]) || 0; if (k === 'td') fila.perfilEquipo = true; }
             var cel = { real: null, lo: null, hi: null, dif: null, arr: 0, acu: 0, sinDato: true, nArr: 0 };
@@ -1371,10 +1371,13 @@ function pdzCgBalCalc(D, fechaSel) {
                 if (!hay || !bg.banda || !(ref > 0)) { if (f === fechaSel && hay) { cel.real = c[k] || 0; cel.sinDato = false; fila.tiene = true; } return; }
                 var lo = bg.banda[0] / 100 * ref, hi = bg.banda[1] / 100 * ref, real = c[k] || 0;
                 var dif = real < lo ? real - lo : (real > hi ? real - hi : 0);
+                // Una diferencia menor que lo que se ensena (0,0) cuenta como dentro del objetivo
+                dif = Math.round(dif * escala) / escala;
                 if (f === fechaSel) { cel.real = real; cel.lo = lo; cel.hi = hi; cel.dif = dif; cel.sinDato = false; fila.tiene = true; }
                 else { cel.arr += dif; cel.nArr++; }
             });
-            cel.acu = cel.arr + (cel.dif || 0);
+            cel.arr = Math.round(cel.arr * escala) / escala;
+            cel.acu = Math.round((cel.arr + (cel.dif || 0)) * escala) / escala;
             fila.c[k] = cel;
         });
         filas.push(fila);

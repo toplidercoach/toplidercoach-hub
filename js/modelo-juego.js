@@ -388,10 +388,16 @@ async function mjBorrar(id) {
     if (!confirm(msg)) return;
 
     try {
+        // Archivar tambien toda la descendencia (hijos, nietos...) para que no queden
+        // conceptos huerfanos que sigan saliendo en Crear Sesion.
+        const ids = [id];
+        for (let i = 0; i < ids.length; i++) {
+            mjConceptos.forEach(x => { if (x.parent_id === ids[i] && ids.indexOf(x.id) === -1) ids.push(x.id); });
+        }
         const { error } = await supabaseClient
             .from('modelo_conceptos')
             .update({ archived: true })
-            .eq('id', id);
+            .in('id', ids);
         if (error) throw error;
         showToast('Borrado');
         cargarModeloJuego();
@@ -485,7 +491,10 @@ async function mjAbrirFicha(conceptoId) {
             .eq('concepto_id', conceptoId);
         if (error) throw error;
 
-        const registros = (data || []).filter(r => r.training_sessions);
+        // Solo cuentan las sesiones ya celebradas: las planificadas a futuro no son trabajo hecho
+        const _h = new Date();
+        const hoyISO = _h.getFullYear() + '-' + String(_h.getMonth() + 1).padStart(2, '0') + '-' + String(_h.getDate()).padStart(2, '0');
+        const registros = (data || []).filter(r => r.training_sessions && (!r.training_sessions.session_date || r.training_sessions.session_date <= hoyISO));
         mjRenderFicha(registros);
         // Capa 4: cargar y mostrar videos y ejercicios del concepto
         const extras = await mjvCargarExtras(conceptoId);
@@ -1154,7 +1163,7 @@ async function mjvAbrirSelectorEjercicios() {
 function mjvFiltrarEjercicios(texto) {
     const t = texto.toLowerCase();
     document.querySelectorAll('#mjv-sel-lista .mjv-sel-item').forEach(item => {
-        item.style.display = item.dataset.nombre.includes(t) ? 'block' : 'none';
+        item.style.display = item.dataset.nombre.includes(t) ? '' : 'none';
     });
 }
 

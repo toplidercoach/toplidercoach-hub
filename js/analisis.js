@@ -5,6 +5,30 @@
 let analisisActual = null;
 let partidoSeleccionadoAnalisis = null;
 let opponentActual = null;
+// Cambios escritos y todavia sin guardar, y el partido que esta abierto
+let analisisSinGuardar = false;
+let analisisPartidoAbierto = '';
+
+// Lo que se escribe o se elige dentro del analisis cuenta como cambio sin guardar.
+// El minuto de un cambio de sistema se queda entre 1 y 120.
+['input', 'change'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+        const t = e.target;
+        if (!t || !t.closest || !t.closest('#analisis-contenido')) return;
+        analisisSinGuardar = true;
+        if (ev === 'change' && /-change\d-min$/.test(t.id || '') && t.value !== '') {
+            const n = parseInt(t.value, 10);
+            t.value = isNaN(n) ? '' : Math.min(120, Math.max(1, n));
+        }
+    });
+});
+
+// Nombre corto para el campo: el primer apellido (antes salia el segundo)
+function analisisNombreCorto(nombre) {
+    const partes = String(nombre || '').trim().split(/\s+/);
+    if (partes.length >= 3) return partes[partes.length - 2];
+    return partes[partes.length - 1] || '';
+}
 
 registrarSubTab('matchstats', 'analisis', cargarPartidosParaAnalisis);
 
@@ -41,6 +65,14 @@ async function cargarAnalisisPartido() {
     const select = document.getElementById('analisis-partido-select');
     const matchId = select.value;
     const contenido = document.getElementById('analisis-contenido');
+
+    // Antes de cambiar de partido: avisar si hay algo escrito sin guardar
+    if (analisisSinGuardar && analisisPartidoAbierto && matchId !== analisisPartidoAbierto) {
+        const seguir = await showConfirm('Tienes cambios sin guardar en este análisis. Si cambias de partido se pierden. ¿Cambiar de todas formas?');
+        if (!seguir) { select.value = analisisPartidoAbierto; return; }
+    }
+    analisisSinGuardar = false;
+    analisisPartidoAbierto = matchId;
     
     if (!matchId) {
         contenido.style.display = 'none';
@@ -63,6 +95,7 @@ async function cargarAnalisisPartido() {
         await cargarAnalisisExistente(matchId);
         await cargarHistorialRival(partido.opponent);
     }
+    analisisSinGuardar = false;
 }
 
 function mostrarInfoPartido(partido) {
@@ -303,7 +336,7 @@ function mostrarCampoFutbol(sistema) {
                     ${jugador.photo_url ? `<img src="${jugador.photo_url}">` : jugador.name.charAt(0)}
                 </div>
                 ${jugador.dorsal ? `<span class="jugador-posicion-dorsal">${jugador.dorsal}</span>` : ''}
-                <div class="jugador-posicion-nombre">${jugador.name.split(' ').pop()}</div>
+                <div class="jugador-posicion-nombre">${analisisNombreCorto(jugador.name)}</div>
             `;
         } else {
             div.innerHTML = `
@@ -402,12 +435,14 @@ function asignarJugadorPosicion(posIndex, jugadorId) {
     });
     
     alineacionCampo[posIndex] = jugadorId;
+    analisisSinGuardar = true;
     const sistema = document.getElementById('team-formation-initial').value;
     mostrarCampoFutbol(sistema);
 }
 
 function quitarJugadorPosicion(posIndex) {
     delete alineacionCampo[posIndex];
+    analisisSinGuardar = true;
     const sistema = document.getElementById('team-formation-initial').value;
     mostrarCampoFutbol(sistema);
 }
@@ -431,7 +466,7 @@ function mostrarSuplentesCampo() {
                 <div style="width: 24px; height: 24px; border-radius: 50%; background: #4b5563; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 10px; color: white;">
                     ${foto ? `<img src="${foto}" style="width:100%;height:100%;object-fit:cover;">` : nombre?.charAt(0)}
                 </div>
-                <span style="color: white; font-size: 11px;">${dorsal ? '#' + dorsal + ' ' : ''}${nombre?.split(' ').pop()}</span>
+                <span style="color: white; font-size: 11px;">${dorsal ? '#' + dorsal + ' ' : ''}${analisisNombreCorto(nombre)}</span>
             </div>
         `;
     }).join('');
@@ -691,6 +726,7 @@ async function guardarAnalisis() {
     if (error) {
         showToast('Error al guardar: ' + error.message);
     } else {
+        analisisSinGuardar = false;
         showToast('✅ Análisis guardado correctamente');
     }
 }
@@ -1010,7 +1046,7 @@ async function generarPDFAnalisis() {
                 doc.setFontSize(5);
                 doc.setTextColor(255, 255, 255);
                 doc.setFont(undefined, 'bold');
-                const nombreCorto = jugador.name.split(' ').pop().substring(0, 10);
+                const nombreCorto = analisisNombreCorto(jugador.name).substring(0, 10);
                 doc.text(nombreCorto, jx, jy + radioJugador + 3, { align: 'center' });
             }
         }

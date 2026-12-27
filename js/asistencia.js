@@ -860,7 +860,8 @@ function wListaPDF() {
     });
     doc.setFontSize(7); doc.setTextColor(156, 163, 175);
     doc.text('TopLiderCoach HUB  |  toplidercoach.com', 14, doc.internal.pageSize.getHeight() - 8);
-    doc.save('Asistencia_' + nombreSesion.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, '_') + '.pdf');
+    // Las letras con tilde y la eñe se conservan sin la tilde (antes desaparecian)
+    doc.save('Asistencia_' + nombreSesion.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') + '.pdf');
 }
 
 function wActualizar(input, campo) {

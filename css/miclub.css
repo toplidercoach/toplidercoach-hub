@@ -388,7 +388,7 @@
         .pcard-btn-del:hover { background: rgba(239,68,68,0.3); }
         
         .add-jugador-card {
-            background: rgba(15,23,42,0.5);
+            background: rgba(15,23,42,0.9);
             border: 2px dashed #334155;
             border-radius: 14px;
             padding: 25px;
@@ -403,17 +403,17 @@
         
         .add-jugador-card:hover {
             border-color: #667eea;
-            background: rgba(102,126,234,0.08);
+            background: rgba(30,41,82,0.95);
         }
         
         .add-jugador-card .icon {
             font-size: 32px;
             margin-bottom: 8px;
-            color: #475569;
+            color: #cbd5e1;
         }
         
         .add-jugador-card span {
-            color: #667eea;
+            color: #c7d2fe;
             font-weight: 600;
             font-size: 13px;
         }

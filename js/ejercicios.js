@@ -1246,7 +1246,8 @@ var ejPizarraDeId = null;
 
 function ejProyPanel() {
     let p = document.getElementById('ej-proy-panel');
-    if (p) { p.style.display = 'flex'; ejProyListar(); return; }
+    // Si habia un proyecto abierto se vuelve a el (antes se volvia a la lista y las flechas dejaban de pasar fase)
+    if (p) { p.style.display = 'flex'; if (ejProyActual) ejProyPintar(); else ejProyListar(); return; }
     p = document.createElement('div');
     p.id = 'ej-proy-panel';
     p.style.cssText = 'position:fixed;right:16px;bottom:16px;width:360px;max-height:70vh;background:#0f172a;border:1px solid #334155;border-radius:12px;z-index:99998;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.5);overflow:hidden';
@@ -1435,7 +1436,8 @@ async function ejProyEnviarBanco() {
     ejToast('Ficha creada en Mis Ejercicios: ya puedes anadirla a una sesion');
 }
 
-function ejProySvgAPng(svgStr) {
+// jpeg = true devuelve JPEG (para el PDF del proyecto: en PNG cada campo pesaba casi 4 MB)
+function ejProySvgAPng(svgStr, jpeg) {
     return new Promise(function(resolve, reject) {
         let s = svgStr.replace('width="100%"', 'width="1200"').replace('height="100%"', 'height="800"');
         const img = new Image();
@@ -1446,7 +1448,7 @@ function ejProySvgAPng(svgStr) {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, c.width, c.height);
             ctx.drawImage(img, 0, 0, c.width, c.height);
-            resolve(c.toDataURL('image/png'));
+            resolve(jpeg ? c.toDataURL('image/jpeg', 0.9) : c.toDataURL('image/png'));
         };
         img.onerror = reject;
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
@@ -5617,8 +5619,8 @@ function ejRenderTimeline() {
             ${dots}
         </div>
         <div class="ej-tl-g">
-            <button class="ej-tl-btn" onclick="ejFrameAdd()" title="Añadir un fotograma con la posición actual"><i class="ej-ico ej-ico-mas"></i><span>Fotograma</span></button>
-            <button class="ej-tl-btn peligro" onclick="ejFrameDeleteLast()" title="Borrar el último fotograma" ${total<=1?'disabled':''}><i class="ej-ico ej-ico-papelera"></i><span>Fotograma</span></button>
+            <button class="ej-tl-btn" onclick="ejFrameAdd()" title="Añadir un fotograma con la posición actual"><i class="ej-ico ej-ico-mas"></i><span>Añadir</span></button>
+            <button class="ej-tl-btn peligro" onclick="ejFrameDeleteLast()" title="Borrar el último fotograma" ${total<=1?'disabled':''}><i class="ej-ico ej-ico-papelera"></i><span>Borrar</span></button>
             <button class="ej-tl-btn" onclick="ejFrameUndoTraj()" title="Deshacer la última trayectoria de este fotograma"><i class="ej-ico ej-ico-deshacer"></i><span>Trayectoria</span></button>
         </div>
         <div class="ej-tl-g ej-tl-vel" title="Velocidad de reproducción">
@@ -7934,14 +7936,14 @@ async function ejProyPDFGenerar(clave) {
 
         if (svg) {
             try {
-                var png = await ejProySvgAPng(svg);
-                doc.addImage(png, 'PNG', x, y + altoEtiqueta + 1.5, anchoImg, altoImg);
+                var png = await ejProySvgAPng(svg, true);
+                doc.addImage(png, 'JPEG', x, y + altoEtiqueta + 1.5, anchoImg, altoImg);
             } catch (e) {}
         } else {
             doc.setDrawColor(203, 213, 225);
             doc.rect(x, y + altoEtiqueta + 1.5, anchoImg, altoImg);
         }
     }
-    doc.save('proyecto-' + String(ejProyActual.nombre || 'proyecto').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.pdf');
+    doc.save('proyecto-' + String(ejProyActual.nombre || 'proyecto').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.pdf');
     ejToast('PDF del proyecto descargado');
 }

@@ -202,13 +202,15 @@
         /* Actions */
         .mc-actions {
             display: flex;
+            flex-wrap: wrap; /* si no caben los cinco botones, bajan de renglon en vez de cortarse */
             gap: 6px;
             padding-top: 10px;
             border-top: 1px solid #f1f5f9;
         }
         
         .mc-btn {
-            flex: 1;
+            flex: 1 1 auto;
+            white-space: nowrap;
             padding: 8px 4px;
             border: none;
             border-radius: 8px;

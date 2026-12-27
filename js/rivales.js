@@ -158,7 +158,8 @@ async function rvCargarJugadores() {
         .eq('equipo_rival_id', rvEquipoSel)
         .order('dorsal');
     if (res.error) { console.error(res.error); return; }
-    rvJugadores = res.data || [];
+    // El dorsal se guarda como texto: se ordena como numero (2, 3, 10) y no como 10, 14, 2
+    rvJugadores = (res.data || []).slice().sort(function(a, b) { var na = parseInt(a.dorsal, 10), nb = parseInt(b.dorsal, 10); if (isNaN(na)) na = 9999; if (isNaN(nb)) nb = 9999; return na - nb; });
 }
 
 // ---------- Render ----------
@@ -243,6 +244,9 @@ async function rvNuevoEquipo() {
     var input = document.getElementById('rv-nuevo-nombre');
     var nombre = input ? input.value.trim() : '';
     if (!nombre) { showToast('Escribe el nombre del equipo rival'); return; }
+    // No crear dos equipos con el mismo nombre: se abre el que ya existe
+    var repetido = (rvEquipos || []).find(function (e) { return String(e.nombre || '').trim().toLowerCase() === nombre.toLowerCase(); });
+    if (repetido) { showToast('Ese equipo ya existe. Te lo abro.'); if (input) input.value = ''; rvSeleccionar(repetido.id); return; }
     try {
         var cId = window.clubId || clubId;
         var res = await supabaseClient

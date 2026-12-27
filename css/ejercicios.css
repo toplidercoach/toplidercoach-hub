@@ -206,6 +206,8 @@
   body:has(#modulo-pizarra.active):not(.tlc-hub-abierto) .main-tabs,
   body:has(#modulo-pizarra.active):not(.tlc-hub-abierto) #tlc-sidebar { display: none !important; }
   body:has(#modulo-pizarra.active):not(.tlc-hub-abierto) #app-container { margin-left: 0 !important; }
+  /* El fondo de la pagina va oscuro como la pizarra: asi no asoma una franja clara por debajo del campo o del Banco */
+  body:has(#modulo-pizarra.active):not(.tlc-hub-abierto) { background: #111827 !important; }
   #ej-canvas-area svg { max-height: calc(100vh - 130px); }
   body:has(#modulo-pizarra.active):not(.tlc-hub-abierto) #ej-canvas-area svg { max-height: calc(100vh - 58px); }
 

@@ -131,13 +131,21 @@ function ejBandaPulso() {
     ejBandaPulso._t = setTimeout(function () { ejBanda.pulso = null; ejBandaPintar(); }, 1600);
 }
 // Sitio en el que entra un jugador suelto: su línea, su lado, y el primer hueco libre
+// Lado con mas detalle: un «Central Derecho» o un interior va por dentro del lateral o del extremo de su lado
+function ejJugLadoFino(pos) {
+    var l = ejJugLado(pos);
+    if (l === 1) return 1;
+    var t = String(pos || '').toLowerCase();
+    var deBanda = t.indexOf('lateral') >= 0 || t.indexOf('extremo') >= 0 || t.indexOf('carrilero') >= 0 || t.indexOf('lt ') === 0 || t.indexOf('ext ') === 0;
+    return deBanda ? l : (l === 0 ? 0.5 : 1.5);
+}
 function ejBandaSitio(j, g, rival) {
     var ocupado = function (x, y) { return ejP.players.some(function (p) { return Math.abs(p.x - x) < 16 && Math.abs(p.y - y) < 16; }); };
     var x = (rival ? 1 - g[2] : g[2]) * ejP.svgW;
     var alto = ejP.svgH - 80;
-    var lado = g[0] === 'POR' ? 1 : ejJugLado(j.position);
+    var lado = g[0] === 'POR' ? 1 : ejJugLadoFino(j.position);
     if (rival) lado = 2 - lado;
-    var y0 = 40 + [0.22, 0.5, 0.78][lado] * alto;
+    var y0 = 40 + (0.22 + lado * 0.28) * alto;
     var saltos = [0, 62, -62, 124, -124, 186, -186, 248, -248];
     var y = y0, n;
     for (n = 0; n < saltos.length; n++) {
@@ -221,7 +229,7 @@ function ejBandaMeter(indices, uno) {
     var ultimo = null;
     EJ_JUG_GRUPOS.forEach(function (g) {
         var grupo = indices.filter(function (i) { return ejJugGrupo(lista[i].position) === g[0]; });
-        grupo.sort(function (a, b) { return (ejJugLado(lista[a].position) - ejJugLado(lista[b].position)) || ((lista[a].number || 0) - (lista[b].number || 0)); });
+        grupo.sort(function (a, b) { return (ejJugLadoFino(lista[a].position) - ejJugLadoFino(lista[b].position)) || ((lista[a].number || 0) - (lista[b].number || 0)); });
         if (rival) grupo.reverse();
         grupo.forEach(function (i, k) {
             var j = lista[i];
