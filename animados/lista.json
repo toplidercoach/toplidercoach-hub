@@ -60,6 +60,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32979": {
+   "titulo": "DE ZERBI, TRANSICIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32981": {
    "titulo": "BIELSA, FINALIZACIÓN 1 vs 1",
    "estado": "prueba",
@@ -68,6 +74,12 @@
   },
   "32983": {
    "titulo": "BECCACECE, RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32989": {
+   "titulo": "UNAI EMERY, SALIDA DE BALÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
