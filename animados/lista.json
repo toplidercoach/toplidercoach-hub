@@ -1,5 +1,83 @@
 {
  "ejercicios": {
+  "835": {
+   "titulo": "PAULO FONSECA CIRCUITO FÍSICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "848": {
+   "titulo": "ANCELOTTI,FINALIZACIÓN CON TRABAJO FÍSICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "936": {
+   "titulo": "KLOPP DUELOS INDIVIDUALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1062": {
+   "titulo": "XABI ALONSO POSESIÓN MULTIPORTERÍAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1100": {
+   "titulo": "GUARDIOLA POSESIÓN ALCANZAR ZONAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1335": {
+   "titulo": "SPALLETTI RUEDA DE PASES FILTRAR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1382": {
+   "titulo": "ANCELOTTI RUEDA DE PASES BALÓN CRUZADO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1410": {
+   "titulo": "ARTETA RUEDA DE PASES TIMMING MOVIMIENTO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1610": {
+   "titulo": "EDDI HOWE RONDO COMPETICIÓN EQUIPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1624": {
+   "titulo": "EDIN TERZIC RONDO PICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "1671": {
+   "titulo": "SERGIO CONCEIÇAO RONDO DOBLE 8X5",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-27"
+  },
+  "1701": {
+   "titulo": "LUIS ENRIQUE POSESIÓN 4 CUADRADOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "2134": {
+   "titulo": "KLOPP,LIVERPOOL DUELOS INDIVIDUALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "2148": {
    "titulo": "GUARDIOLA MOVIMIENTOS DELANTERO CENTRO",
    "estado": "prueba",
