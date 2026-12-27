@@ -450,6 +450,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "9516": {
+   "titulo": "SIMEONE JUEGO DE POSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "9529": {
    "titulo": "GALTIER RUEDA DE PASES PAREDES",
    "estado": "prueba",
@@ -468,8 +474,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "9548": {
+   "titulo": "EMERY DUELOS 2X1 Y 2X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "9967": {
    "titulo": "IMANOL ALGUACIL RUEDA DE PASES CON PORTERO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "10163": {
+   "titulo": "NIKO KOVAC RONDO PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "10391": {
+   "titulo": "CHRIS WILDER RONDO PROGRESIVO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -492,8 +516,20 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "11034": {
+   "titulo": "XAVI HERNÁNDEZ PARTIDO TERCER HOMBRE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "11040": {
    "titulo": "STEFANO PIOLI FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "11107": {
+   "titulo": "CONTE DUELOS 1 X 1",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -620,6 +656,12 @@
   },
   "20586": {
    "titulo": "LUIS ENRIQUE FÍSICO TÉCNICO REPLIEGUE Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "20607": {
+   "titulo": "TUCHEL CIRCUITO FÍSICO TÉCNICO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1056,6 +1098,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "25536": {
+   "titulo": "EDIN TERZIC RUEDA DE PASES TERCER HOMBRE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "25554": {
    "titulo": "SOUTHGATE, FINALIZACIÓN DELANTEROS",
    "estado": "prueba",
@@ -1092,6 +1140,18 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "25869": {
+   "titulo": "LUIS ENRIQUE, RONDO 3X3+4",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "25879": {
+   "titulo": "KOMPANY,RONDOS POSICIONALES Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "25884": {
    "titulo": "ARNE SLOT, POSESIÓN POSICIONAL Y TRANSICIÓN",
    "estado": "prueba",
@@ -1100,6 +1160,12 @@
   },
   "25890": {
    "titulo": "MARESCA, FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "25896": {
+   "titulo": "ARNE SLOT, JUEGO POSICIONAL 10X9",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1346,6 +1412,12 @@
   },
   "27785": {
    "titulo": "POSTECOGLOU,FINALIZACIÓN POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27858": {
+   "titulo": "ARTETA FINALIZACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
