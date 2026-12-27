@@ -690,6 +690,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24822": {
+   "titulo": "EDIN TERZIC, ACTIVACIÓN.",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "24926": {
    "titulo": "IRAOLA,DUELOS 1X1",
    "estado": "prueba",
@@ -1434,6 +1440,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "36993": {
+   "titulo": "KASPER HJULMAND RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "37008": {
    "titulo": "KOMPANY DUELOS EN VELOCIDAD",
    "estado": "prueba",
@@ -1620,6 +1632,12 @@
    "version": 1,
    "fecha": "2026-12-26"
   },
+  "38419": {
+   "titulo": "ARNE SLOT DUELOS 3 ZONAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "38423": {
    "titulo": "ARTETA COMBINACIÓN 1-4-3-3",
    "estado": "prueba",
@@ -1661,6 +1679,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-26"
+  },
+  "38453": {
+   "titulo": "LUIS ENRIQUE POSESIÓN APOYOS MOVILES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
   },
   "38457": {
    "titulo": "RUI BORGES PAREDES CONTINUAS",
