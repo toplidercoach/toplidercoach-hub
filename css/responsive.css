@@ -124,7 +124,7 @@ input, select, textarea, button { font-size: max(16px, 1em); } /* evita el zoom 
     padding: 0 !important; align-items: flex-end !important;
   }
   [id$="-ficha-overlay"] > *, [class$="-overlay"] > [class*="modal"], [class$="-overlay"] > [class*="ficha"],
-  [class$="-modal"], [id$="-modal"], [class$="-ficha"] {
+  [class$="-modal"], [id$="-modal"], [class$="-ficha"]:not(:where(.ej-ico)) {
     width: 100% !important; max-width: 100% !important; height: 100dvh !important; max-height: 100dvh !important;
     border-radius: 16px 16px 0 0 !important; margin: 0 !important; overflow-y: auto !important;
     padding-bottom: env(safe-area-inset-bottom, 0px);
