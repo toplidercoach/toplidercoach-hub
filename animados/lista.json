@@ -504,6 +504,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "15632": {
+   "titulo": "SIMEONE FINALIZACIÓN VELOCIDAD 4 ESQUINAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "19096": {
    "titulo": "DE ZERBI MEJORA DEFENSAS CENTRALES",
    "estado": "prueba",
@@ -512,6 +518,12 @@
   },
   "19103": {
    "titulo": "KLOPP FINALIZACIÓN EN EL ÁREA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "19112": {
+   "titulo": "MICHEL SÁNCHEZ FÍSICO TÉCNICO COMPETICIÓN 1VS1",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -588,6 +600,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "22642": {
+   "titulo": "DEMICHELIS, PARTIDILLOS 3X3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "22708": {
    "titulo": "NAGELSMANN, RONDO DOBLE+TRANSICIÓN+FINALIZACIÓN",
    "estado": "prueba",
@@ -608,6 +626,12 @@
   },
   "23923": {
    "titulo": "IMANOL ALGUACIL, RONDO CONTINUO 4X4 +3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "23934": {
+   "titulo": "TUCHEL ATAQUE Y TRANSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -690,6 +714,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24529": {
+   "titulo": "NAGELSMANN, RONDO TRIPLE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "24533": {
    "titulo": "KOVAC, JUEGO LÚDICO DE CABEZA",
    "estado": "prueba",
@@ -702,8 +732,50 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24541": {
+   "titulo": "ARTETA, TRABAJO ESPECÍFICO DE DELANTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24545": {
+   "titulo": "ARTETA,PARTIDILLO 5X5+2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24591": {
+   "titulo": "ANCELOTTI, RONDO 8X2 +FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24599": {
+   "titulo": "MENDILIBAR, OLEADAS 3X2 ATAQUE + DEFENSA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "24607": {
    "titulo": "NUNO,FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24665": {
+   "titulo": "MENDILIBAR,FÍSICO TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24674": {
+   "titulo": "ANCELOTTI, FINALIZACION COMPETICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24770": {
+   "titulo": "INZAGHI, ACTIVACIÓN CON BALÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1002,6 +1074,42 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "27751": {
+   "titulo": "FABIAN HURZELER, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27771": {
+   "titulo": "INZAGHI CENTROS LATERALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27781": {
+   "titulo": "KOMPANY, POSESIÓN 5X5X5",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27785": {
+   "titulo": "POSTECOGLOU,FINALIZACIÓN POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27865": {
+   "titulo": "GUARDIOLA, FINALIZACIÓN FÍSICO TÉCNICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "27869": {
+   "titulo": "IRAOLA, DEFENSA DE CENTRO LATERAL Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "28082": {
    "titulo": "HANSI FLICK, JUEGO DE POSICIÓN 8&#215;6",
    "estado": "prueba",
@@ -1092,6 +1200,24 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "28873": {
+   "titulo": "PAULO FONSECA, FINALIZACIÓN EN TRIANGULO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28888": {
+   "titulo": "HANSI FLICK, COMBINACIÓN Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28900": {
+   "titulo": "GASPERINI, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "28904": {
    "titulo": "BRUNO LAGE, DUELOS 1X1 Y TRANSICIÓN",
    "estado": "prueba",
@@ -1154,6 +1280,12 @@
   },
   "29187": {
    "titulo": "VALVERDE, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29191": {
+   "titulo": "PAULO FONSECA, ATAQUE Y TRANSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
