@@ -66,7 +66,7 @@
             await cmPfCargarJugadores();
         } catch (e) {
             if (mio !== turno) return;
-            console.error('[Prep. Fisica entrenador]', e);
+            console.error('[Prep. Física entrenador]', e);
             aviso('No se ha podido abrir Preparaci&oacute;n F&iacute;sica', 'Comprueba la conexi&oacute;n y vuelve a intentarlo. Tus datos est&aacute;n guardados.', 'Reintentar', abrir);
         }
     }
@@ -93,7 +93,7 @@
             if (ref && ref.parentElement) ref.parentElement.appendChild(v); else document.body.appendChild(v);
         }
         registrarModulo('prepfisica', abrir);
-        console.log('[Prep. Fisica] Plan de entrenador v1 montado');
+        console.log('[Prep. Física] Plan de entrenador v1 montado');
     }
 
     if (window.__hubListo) montar();

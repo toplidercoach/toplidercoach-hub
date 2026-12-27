@@ -187,7 +187,7 @@ function ejGpsHtml(ej, res, det, nombres) {
     if (!res || !det.length) {
         return css + '<div class="ejgps-modal"><div style="display:flex;justify-content:space-between;gap:12px"><div><div class="ejgps-nom">' + ejGpsEsc(ej.name) + '</div>' +
             '<div class="ejgps-sub">' + partes.join(' &middot; ') + '</div></div>' + cierre + '</div>' +
-            '<p style="color:#94a3b8;font-size:13px;margin-top:18px">Este ejercicio todavia no tiene datos GPS. Para que aparezcan, anade una actividad en una sesion GPS (Preparacion Fisica) y vinculala a este ejercicio.</p></div>';
+            '<p style="color:#94a3b8;font-size:13px;margin-top:18px">Este ejercicio todavía no tiene datos GPS. Para que aparezcan, añade una actividad en una sesión GPS (Preparación Física) y vinculala a este ejercicio.</p></div>';
     }
 
     var kpi = function (v, dec, lbl, cls) {
@@ -254,12 +254,12 @@ function ejGpsHtml(ej, res, det, nombres) {
                 '<div class="ejgps-sub">' + partes.join(' &middot; ') + '</div>' +
                 '<div class="ejgps-sub">Medido en <b style="color:#e2e8f0">' + nSes + (nSes === 1 ? ' sesion' : ' sesiones') + '</b> &middot; ' + nJug + ' jugadores distintos &middot; ultima vez ' + ejGpsFecha(res.ultima_fecha) + ' &middot; ' + fiab + '</div>' +
                 '<div class="ejgps-sub" style="margin-top:12px;color:#e2e8f0;font-weight:600">Media por jugador cada vez que se hace</div>' + total +
-                '<div class="ejgps-sub" style="margin-top:12px;color:#e2e8f0;font-weight:600">Ritmo del ejercicio (para planificar con otra duracion)</div>' + porMin +
+                '<div class="ejgps-sub" style="margin-top:12px;color:#e2e8f0;font-weight:600">Ritmo del ejercicio (para planificar con otra duración)</div>' + porMin +
             '</div></div>' + cierre +
         '</div>' +
-        '<div class="ejgps-h">Sesion a sesion</div><div style="overflow-x:auto">' + tSes + '</div>' +
+        '<div class="ejgps-h">Sesión a sesión</div><div style="overflow-x:auto">' + tSes + '</div>' +
         '<div class="ejgps-h">Jugador a jugador (media de las veces que lo ha hecho)</div><div style="overflow-x:auto">' + tJug + '</div>' +
-        '<div class="ejgps-nota">HSR&gt;19 / &gt;21 / &gt;24: metros por encima de esa velocidad (km/h) &middot; Acc y Dec: numero de acciones por encima de 2,5 / 3 / 4 m/s&sup2; &middot; m/min: metros totales entre minutos totales &middot; Solo cuentan las actividades GPS vinculadas a este ejercicio del banco.</div>' +
+        '<div class="ejgps-nota">HSR&gt;19 / &gt;21 / &gt;24: metros por encima de esa velocidad (km/h) &middot; Acc y Dec: número de acciones por encima de 2,5 / 3 / 4 m/s&sup2; &middot; m/min: metros totales entre minutos totales &middot; Solo cuentan las actividades GPS vinculadas a este ejercicio del banco.</div>' +
     '</div>';
 }
 

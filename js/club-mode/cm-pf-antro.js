@@ -908,4 +908,4 @@ async function cmPfAntroPdfEquipo() {
     } catch (e) { console.error('cmPfAntroPdfEquipo:', e); showToast('Error al crear el PDF: ' + (e.message || e), 'error'); }
 }
 
-console.log('[Prep. Fisica] cm-pf-antro.js v4 cargado');
+console.log('[Prep. Física] cm-pf-antro.js v4 cargado');

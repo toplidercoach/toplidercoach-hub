@@ -47,7 +47,7 @@ async function pdzCargaMicro(periodo) {
 
     var dias = pdzCgDias(periodo.date_start, periodo.date_end);
     if (dias.length > 21) {
-        cont.innerHTML = '<div style="padding:10px 14px;background:#1e293b;border-radius:8px;font-size:12px;color:#94a3b8">La carga jugador a jugador se muestra en periodos de hasta 21 dias (microciclos). Abre un microciclo para verla.</div>';
+        cont.innerHTML = '<div style="padding:10px 14px;background:#1e293b;border-radius:8px;font-size:12px;color:#94a3b8">La carga jugador a jugador se muestra en periodos de hasta 21 días (microciclos). Abre un microciclo para verla.</div>';
         return;
     }
 
@@ -378,7 +378,7 @@ async function pdzCargaMicro(periodo) {
                     addIE(jid, fechaGpsA[g.session_id], (r.rpe * min) / (td / 1000));
                 });
             }
-        } catch (eIE) { console.warn('Historico I/E no disponible:', eIE); }
+        } catch (eIE) { console.warn('Histórico I/E no disponible:', eIE); }
         // Dias del propio micro (solo entrenos con GPS real y RPE)
         Object.keys(datos).forEach(function(jid) {
             Object.keys(datos[jid]).forEach(function(f) {
@@ -620,14 +620,14 @@ function pdzCgRender() {
     }
     function iconoIE(e) {
         if (!e) return '';
-        if (!e.tipo) return '<span style="position:absolute;top:1px;right:3px;font-size:10px;color:#475569;cursor:help" title="UA/km ' + Math.round(e.uakm) + ' · sin linea base (' + e.n + ' de 3 entrenos previos con GPS y RPE)">·</span>';
+        if (!e.tipo) return '<span style="position:absolute;top:1px;right:3px;font-size:10px;color:#475569;cursor:help" title="UA/km ' + Math.round(e.uakm) + ' · sin línea base (' + e.n + ' de 3 entrenos previos con GPS y RPE)">·</span>';
         var ic = IE_ICO[e.tipo];
         return '<span style="position:absolute;top:1px;right:3px;font-size:10px;color:' + ic[1] + ';cursor:help" title="' + ic[2] + '. UA/km ' + Math.round(e.uakm) + ' vs su media ' + Math.round(e.media) + ' (' + (e.pct >= 0 ? '+' : '') + e.pct + '%, ' + e.n + ' sesiones)">' + ic[0] + '</span>';
     }
 
     // ---- Cabecera: metricas + boton gemelos ----
     var html = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">';
-    html += '<div style="font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.5px">Carga por jugador y dia</div>';
+    html += '<div style="font-size:11px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.5px">Carga por jugador y día</div>';
     html += '<div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">';
     Object.keys(PDZ_CG_METRICAS).forEach(function(k) {
         var c = PDZ_CG_METRICAS[k];
@@ -644,14 +644,14 @@ function pdzCgRender() {
         html += '<button onclick="pdzCgAbrirObjetivos()" title="Objetivos de carga por dia: ajustalos para esta semana o cambia los valores del club" style="padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid ' + (D.bandasDia ? '#38bdf8' : '#475569') + ';background:#0f172a;color:' + (D.bandasDia ? '#38bdf8' : '#cbd5e1') + '">🎯 Objetivos' + (D.bandasDia ? ' (semana propia)' : '') + '</button>';
     }
     if (D.gpsClub && D.bandas && D.hayGps) {
-        html += '<button onclick="pdzCgAbrirBalance()" title="Balance por jugador: objetivo, real y lo que le falta o le sobra a cada uno, dia a dia" style="padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid #475569;background:#0f172a;color:#cbd5e1">⚖️ Balance</button>';
+        html += '<button onclick="pdzCgAbrirBalance()" title="Balance por jugador: objetivo, real y lo que le falta o le sobra a cada uno, día a día" style="padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;border:1px solid #475569;background:#0f172a;color:#cbd5e1">⚖️ Balance</button>';
     }
     html += '</div></div>';
 
     if (!D.hayGps && D.gpsClub) {
-        html += '<div style="padding:8px 12px;background:#0f2a1f;border-radius:8px;margin-bottom:10px;font-size:11px;color:#a7f3d0;border-left:3px solid #22c55e">Esta semana todavia no tiene datos GPS: se muestran los <strong>objetivos</strong> de cada dia y la <strong>carga planificada</strong> de tus sesiones. Pulsa una celda de la fila <strong>Planificado</strong> para planificar ese dia.</div>';
+        html += '<div style="padding:8px 12px;background:#0f2a1f;border-radius:8px;margin-bottom:10px;font-size:11px;color:#a7f3d0;border-left:3px solid #22c55e">Esta semana todavía no tiene datos GPS: se muestran los <strong>objetivos</strong> de cada día y la <strong>carga planificada</strong> de tus sesiones. Pulsa una celda de la fila <strong>Planificado</strong> para planificar ese día.</div>';
     } else if (!D.hayGps) {
-        html += '<div style="padding:8px 12px;background:#1e293b;border-radius:8px;margin-bottom:10px;font-size:11px;color:#94a3b8;border-left:3px solid #475569">Sin datos GPS en este periodo: se muestra solo la carga interna (RPE x minutos). Los datos GPS se cargan en Preparacion Fisica.</div>';
+        html += '<div style="padding:8px 12px;background:#1e293b;border-radius:8px;margin-bottom:10px;font-size:11px;color:#94a3b8;border-left:3px solid #475569">Sin datos GPS en este periodo: se muestra solo la carga interna (RPE x minutos). Los datos GPS se cargan en Preparación Física.</div>';
     }
 
     // ---- Tabla ----
@@ -711,7 +711,7 @@ function pdzCgRender() {
         if (hayPlan) {
             var planSemana = 0, planSemanaSin = 0;
             html += '<tr style="background:#0f2a1f;border-top:1px solid #1e3a5f">';
-            html += '<td style="padding:5px 10px;color:#4ade80;font-size:10px;font-weight:600;position:sticky;left:0;background:#0f2a1f" title="Suma de los ejercicios planificados en la sesion de cada dia: ritmo GPS medido del ejercicio x sus minutos. Media por jugador. No incluye pausas ni ejercicios sin datos GPS.">Planificado</td>';
+            html += '<td style="padding:5px 10px;color:#4ade80;font-size:10px;font-weight:600;position:sticky;left:0;background:#0f2a1f" title="Suma de los ejercicios planificados en la sesión de cada día: ritmo GPS medido del ejercicio x sus minutos. Media por jugador. No incluye pausas ni ejercicios sin datos GPS.">Planificado</td>';
             D.dias.forEach(function(f) {
                 var p = D.plan[f], cel = '';
                 var clicable = p && !D.fechasPartido[f] && puedePlanificar;
@@ -812,7 +812,7 @@ function pdzCgRender() {
             semanaHtml = '<div style="font-size:9px;color:' + (semSemana ? SEM_COLOR[semSemana] : '#94a3b8') + ';font-weight:' + (semSemana === 'rojo' ? '700' : '400') + '" title="Suma de los dias de entrenamiento antes del partido (' + semanaDias + '). Objetivo semanal: ' + pdzCgFmt(objS[0], conf.dec) + ' - ' + pdzCgFmt(objS[1], conf.dec) + ' (' + sbJ[0] + '-' + sbJ[1] + '%)">' + Math.round(semanaPct) + '%' + (semSemana ? ' ●' : '') + '</div>'
                 + '<div style="font-size:9px;color:' + (dS === 0 ? '#22c55e' : (dS < 0 ? '#f87171' : '#fbbf24')) + '">' + (dS === 0 ? 'ok' : fmtDelta(dS)) + '</div>';
         }
-        html += '<td style="padding:5px 8px;text-align:center;color:#e2e8f0;font-weight:700;' + (algunEst ? 'font-style:italic;opacity:0.75' : '') + '">' + (total > 0 ? (algunEst ? '≈' : '') + pdzCgFmt(total, conf.dec) : '—') + (diasConDato > 0 ? '<div style="font-size:9px;color:#64748b;font-weight:400">' + diasConDato + ' d</div>' : '') + (nFatiga > 0 ? '<div style="font-size:9px;color:' + (nFatiga >= 2 ? '#f87171' : '#fbbf24') + ';font-weight:700" title="Dias del micro con coste percibido por encima de su media">⚠ ' + nFatiga + ' fatiga</div>' : '') + semanaHtml + '</td>';
+        html += '<td style="padding:5px 8px;text-align:center;color:#e2e8f0;font-weight:700;' + (algunEst ? 'font-style:italic;opacity:0.75' : '') + '">' + (total > 0 ? (algunEst ? '≈' : '') + pdzCgFmt(total, conf.dec) : '—') + (diasConDato > 0 ? '<div style="font-size:9px;color:#64748b;font-weight:400">' + diasConDato + ' d</div>' : '') + (nFatiga > 0 ? '<div style="font-size:9px;color:' + (nFatiga >= 2 ? '#f87171' : '#fbbf24') + ';font-weight:700" title="Días del micro con coste percibido por encima de su media">⚠ ' + nFatiga + ' fatiga</div>' : '') + semanaHtml + '</td>';
         html += '</tr>';
     });
 
@@ -848,24 +848,24 @@ function pdzCgRender() {
     // ---- Leyenda ----
     var leyenda = '';
     if (esExterna) {
-        leyenda += 'Datos GPS de Preparacion Fisica. Las celdas con <span style="color:#a78bfa">≈</span> son estimaciones tomadas del gemelo asignado (no son datos reales y no entran en la media del equipo). ';
+        leyenda += 'Datos GPS de Preparación Física. Las celdas con <span style="color:#a78bfa">≈</span> son estimaciones tomadas del gemelo asignado (no son datos reales y no entran en la media del equipo). ';
         if (hayPerfil) {
-            leyenda += 'El % es respecto al <strong style="color:#cbd5e1">perfil de partido a 90\'</strong> de cada jugador (Preparacion Fisica &rsaquo; Perfil partido); si no tiene perfil, respecto a la media del equipo (<span style="color:#a78bfa">≈morado</span>). Referencia de equipo: <strong style="color:#cbd5e1">' + pdzCgFmt(refEquipo, conf.dec) + '</strong>. ';
+            leyenda += 'El % es respecto al <strong style="color:#cbd5e1">perfil de partido a 90\'</strong> de cada jugador (Preparación Física &rsaquo; Perfil partido); si no tiene perfil, respecto a la media del equipo (<span style="color:#a78bfa">≈morado</span>). Referencia de equipo: <strong style="color:#cbd5e1">' + pdzCgFmt(refEquipo, conf.dec) + '</strong>. ';
         } else {
             leyenda += 'El % es respecto al partido del propio jugador (>= ' + MIN_PARTIDO_COMPLETO + ' min) o a la media del equipo (<span style="color:#a78bfa">≈morado</span>). ';
         }
         if (bandas) {
             var bl = [];
             ['MD-6','MD-5','MD-4','MD-3','MD-2','MD-1','MD+1','MD+1C','SEMANA'].forEach(function(k) { if (bandas[k] && bandas[k][m]) bl.push('<span style="color:#38bdf8">' + (k === 'MD+1C' ? 'MD+1 comp.' : k) + '</span> ' + bandas[k][m][0] + '-' + bandas[k][m][1] + '%'); });
-            leyenda += '<br>Semaforo: <span style="color:' + SEM_COLOR.ok + '">●</span> dentro de la banda del dia &middot; <span style="color:' + SEM_COLOR.ambar + '">●</span> hasta ' + tol + ' puntos fuera &middot; <span style="color:' + SEM_COLOR.rojo + '">●</span> mas alla. Bandas (' + conf.label + '): ' + bl.join(' &middot; ') + '. Primera sesion tras el partido (caiga el dia que caiga): JUGO si jugo >= ' + (D.minRec || 45) + '\' (objetivo del dia), COMP. si jugo menos (objetivo de compensacion), sin semaforo si no hay minutos (de las estadisticas o, si faltan, del GPS del partido); ese dia la media del equipo no lleva semaforo porque mezcla los dos grupos. Debajo del %: <span style="color:#f87171">−</span> lo que falta / <span style="color:#fbbf24">+</span> lo que sobra respecto al objetivo del dia (pasa el raton para ver el objetivo). SEMANA = suma de todos los dias de entrenamiento antes del partido.';
+            leyenda += '<br>Semáforo: <span style="color:' + SEM_COLOR.ok + '">●</span> dentro de la banda del día &middot; <span style="color:' + SEM_COLOR.ambar + '">●</span> hasta ' + tol + ' puntos fuera &middot; <span style="color:' + SEM_COLOR.rojo + '">●</span> más alla. Bandas (' + conf.label + '): ' + bl.join(' &middot; ') + '. Primera sesion tras el partido (caiga el dia que caiga): JUGO si jugo >= ' + (D.minRec || 45) + '\' (objetivo del día), COMP. si jugo menos (objetivo de compensación), sin semáforo si no hay minutos (de las estadísticas o, si faltan, del GPS del partido); ese día la media del equipo no lleva semáforo porque mezcla los dos grupos. Debajo del %: <span style="color:#f87171">−</span> lo que falta / <span style="color:#fbbf24">+</span> lo que sobra respecto al objetivo del día (pasa el ratón para ver el objetivo). SEMANA = suma de todos los días de entrenamiento antes del partido.';
         }
     } else {
         leyenda += 'sRPE = RPE del jugador x minutos (sesion: duracion real; partido: minutos jugados). Pasa el raton por una celda para ver el RPE. El % es respecto al partido del propio jugador (>= ' + MIN_PARTIDO_COMPLETO + ' min); si no lo tiene, respecto a la media del equipo (<span style="color:#a78bfa">≈morado</span>).'
             + (refEquipo > 0 ? ' Referencia del equipo en partido: <strong style="color:#cbd5e1">' + pdzCgFmt(refEquipo, conf.dec) + '</strong>.' : ' Sin partido completo en este periodo: no hay referencia para el %.');
     }
-    if (hayIE) leyenda += '<br>Esquina de la celda (carga interna/externa): <span style="color:#f87171">⚠</span> posible fatiga &middot; <span style="color:#60a5fa">⚡</span> va sobrado &middot; <span style="color:#4ade80">✓</span> concuerdan &middot; <span style="color:#475569">·</span> sin linea base. Compara el UA/km (sRPE por km) del dia con la media del propio jugador en sus entrenos con GPS y RPE de los 28 dias previos (minimo 3). Pasa el raton por el icono para ver el calculo.';
-    if (esExterna && bandas) leyenda += '<br>El objetivo de la SEMANA es la suma de los objetivos de los dias con sesion.' + (D.bandasDia ? ' <span style="color:#38bdf8">Esta semana tiene objetivos propios</span> (boton Objetivos).' : ' Con el boton Objetivos puedes ajustarlos para esta semana.');
-    if (esExterna && D.plan && PDZ_CG_CON_PLAN[m]) leyenda += '<br><span style="color:#4ade80">Planificado</span>: suma de los ejercicios de la sesion de cada dia (ritmo GPS medido de cada ejercicio x sus minutos), media por jugador. <span style="color:#fbbf24">*</span> = hay ejercicios sin datos GPS que no cuentan (pasa el raton para ver cuantos). No incluye pausas ni desplazamientos entre tareas. Pulsa la celda de un dia para ver sus ejercicios y anadir otros del banco.';
+    if (hayIE) leyenda += '<br>Esquina de la celda (carga interna/externa): <span style="color:#f87171">⚠</span> posible fatiga &middot; <span style="color:#60a5fa">⚡</span> va sobrado &middot; <span style="color:#4ade80">✓</span> concuerdan &middot; <span style="color:#475569">·</span> sin línea base. Compara el UA/km (sRPE por km) del día con la media del propio jugador en sus entrenos con GPS y RPE de los 28 días previos (mínimo 3). Pasa el ratón por el icono para ver el calculo.';
+    if (esExterna && bandas) leyenda += '<br>El objetivo de la SEMANA es la suma de los objetivos de los días con sesión.' + (D.bandasDia ? ' <span style="color:#38bdf8">Esta semana tiene objetivos propios</span> (botón Objetivos).' : ' Con el boton Objetivos puedes ajustarlos para esta semana.');
+    if (esExterna && D.plan && PDZ_CG_CON_PLAN[m]) leyenda += '<br><span style="color:#4ade80">Planificado</span>: suma de los ejercicios de la sesión de cada día (ritmo GPS medido de cada ejercicio x sus minutos), media por jugador. <span style="color:#fbbf24">*</span> = hay ejercicios sin datos GPS que no cuentan (pasa el ratón para ver cuantos). No incluye pausas ni desplazamientos entre tareas. Pulsa la celda de un día para ver sus ejercicios y añadir otros del banco.';
     html += '<div style="font-size:10px;color:#64748b;margin-top:6px;line-height:1.5">' + leyenda + '</div>';
 
     cont.innerHTML = html;
@@ -926,7 +926,7 @@ function pdzCgObjFilas() {
         var esPost = (f === diaPostF);
         if (esPost) {
             var kR = pdzCgClavePost(D, f), mr = D.minRec || 45;
-            filas.push({ key: f, nombre: nombre, lab: lab, tipo: 'Recuperacion', tipoTxt: 'Jugaron ' + mr + '\' o mas', clubKey: kR, val: ov[f] || club[kR] || {}, propio: !!ov[f], haySesion: haySesion });
+            filas.push({ key: f, nombre: nombre, lab: lab, tipo: 'Recuperacion', tipoTxt: 'Jugaron ' + mr + '\' o más', clubKey: kR, val: ov[f] || club[kR] || {}, propio: !!ov[f], haySesion: haySesion });
             filas.push({ key: f + '#C', nombre: nombre, lab: lab, tipo: 'Compensatorio', tipoTxt: 'Compensan (menos de ' + mr + '\')', clubKey: 'MD+1C', val: ov[f + '#C'] || club['MD+1C'] || {}, propio: !!ov[f + '#C'], haySesion: haySesion });
         } else {
             filas.push({ key: f, nombre: nombre, lab: lab, tipo: '', clubKey: lab || null, val: ov[f] || (lab ? club[lab] : null) || {}, propio: !!ov[f], haySesion: haySesion });
@@ -945,20 +945,20 @@ function pdzCgAbrirObjetivos() {
     var inp = 'width:36px;padding:3px 2px;background:#0f172a;border:1px solid #475569;color:#e2e8f0;border-radius:5px;font-size:11px;text-align:center';
 
     var h = '<div style="background:#0f172a;border:1px solid #38bdf8;border-radius:14px;width:100%;max-width:1340px;padding:20px;color:#e2e8f0">';
-    h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:16px;font-weight:700">Objetivos de carga por dia</div>';
-    h += '<div style="font-size:11px;color:#94a3b8;margin-top:3px">En % del perfil de partido a 90 min (minimo - maximo). ' + (D.bandasDia ? '<span style="color:#38bdf8">Esta semana tiene objetivos propios.</span>' : 'Ahora se usan los valores generales del club.') + '</div></div>';
+    h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:16px;font-weight:700">Objetivos de carga por día</div>';
+    h += '<div style="font-size:11px;color:#94a3b8;margin-top:3px">En % del perfil de partido a 90 min (mínimo - máximo). ' + (D.bandasDia ? '<span style="color:#38bdf8">Esta semana tiene objetivos propios.</span>' : 'Ahora se usan los valores generales del club.') + '</div></div>';
     h += '<button onclick="document.getElementById(\'pdzob-overlay\').remove()" style="background:#334155;border:none;color:#94a3b8;width:30px;height:30px;border-radius:50%;cursor:pointer">x</button></div>';
     if (filas.some(function(fl) { return fl.tipo === 'Compensatorio'; })) {
         var G = pdzCgGrupos(D), pfp = String(D.fechaPrevia || '').split('-');
         var fTxt = pfp.length === 3 ? parseInt(pfp[2], 10) + '/' + parseInt(pfp[1], 10) : '';
-        var gTxt = (G.jugo + G.comp) ? ('<b>' + G.jugo + '</b> jugaron ' + (D.minRec || 45) + '\' o mas y <b style="color:#fbbf24">' + G.comp + ' compensan</b>' + (G.gps || G.singps.length ? ', con los minutos del GPS del partido' : ', con los minutos de las estadisticas') + '.' +
+        var gTxt = (G.jugo + G.comp) ? ('<b>' + G.jugo + '</b> jugaron ' + (D.minRec || 45) + '\' o más y <b style="color:#fbbf24">' + G.comp + ' compensan</b>' + (G.gps || G.singps.length ? ', con los minutos del GPS del partido' : ', con los minutos de las estadisticas') + '.' +
             (G.singps.length ? ' Sin GPS en el partido (cuentan como que no jugaron): ' + G.singps.join(', ') + '.' : '') + (G.sin ? ' ' + G.sin + ' sin minutos.' : ''))
-            : '<span style="color:#fbbf24">Todavia no hay minutos del partido del ' + fTxt + ' (ni estadisticas ni GPS del partido): no se puede saber quien compensa.</span>';
-        h += '<div style="font-size:11px;color:#cbd5e1;background:#0c1f33;border-left:3px solid #38bdf8;border-radius:6px;padding:7px 10px;margin-top:10px;line-height:1.5">Primera sesion tras el partido del ' + fTxt + ': dos grupos con objetivo propio. ' + gTxt + ' El grupo que compensa tiene que llegar, sumando toda la sesion, al objetivo de su fila.</div>';
+            : '<span style="color:#fbbf24">Todavía no hay minutos del partido del ' + fTxt + ' (ni estadísticas ni GPS del partido): no se puede saber quien compensa.</span>';
+        h += '<div style="font-size:11px;color:#cbd5e1;background:#0c1f33;border-left:3px solid #38bdf8;border-radius:6px;padding:7px 10px;margin-top:10px;line-height:1.5">Primera sesión tras el partido del ' + fTxt + ': dos grupos con objetivo propio. ' + gTxt + ' El grupo que compensa tiene que llegar, sumando toda la sesión, al objetivo de su fila.</div>';
     }
 
     h += '<div style="overflow-x:auto;margin-top:14px"><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr>';
-    h += '<th style="text-align:left;padding:6px 8px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155">Dia</th>';
+    h += '<th style="text-align:left;padding:6px 8px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155">Día</th>';
     PDZ_CG_OBJ_MET.forEach(function(mm) {
         var ref = D.perfilEquipo ? D.perfilEquipo[mm[0]] : 0;
         h += '<th style="padding:6px 6px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155;text-align:center;white-space:nowrap">' + mm[1] + '<div style="font-weight:400;color:#64748b;text-transform:none">' + (ref > 0 ? '100% = ' + pdzCgFmt(ref, ref < 100 ? 1 : 0) : 'sin perfil') + '</div></th>';
@@ -967,14 +967,14 @@ function pdzCgAbrirObjetivos() {
     filas.forEach(function(fl, i) {
         h += '<tr style="border-bottom:1px solid #1e293b"><td style="padding:6px 8px;white-space:nowrap"><b>' + fl.nombre + '</b> <span style="color:#38bdf8;font-size:10px;font-weight:700">' + fl.lab + '</span>' +
             (fl.tipo ? '<div style="font-size:10px;font-weight:700;color:' + (fl.tipo === 'Compensatorio' ? '#fbbf24' : '#38bdf8') + '">' + (fl.tipoTxt || fl.tipo) + '</div>' : '') +
-            (fl.haySesion ? '' : '<div style="font-size:9px;color:#64748b">sin sesion</div>') + pdzCgObjPlanDia(fl) + '</td>';
+            (fl.haySesion ? '' : '<div style="font-size:9px;color:#64748b">sin sesión</div>') + pdzCgObjPlanDia(fl) + '</td>';
         PDZ_CG_OBJ_MET.forEach(function(mm) {
             var b = fl.val[mm[0]] || ['', ''];
             h += '<td style="padding:5px 6px;text-align:center;white-space:nowrap"><input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-0" value="' + b[0] + '" oninput="pdzCgObjProy()" style="' + inp + '"> - <input type="number" min="0" max="300" id="pdzob-' + i + '-' + mm[0] + '-1" value="' + b[1] + '" oninput="pdzCgObjProy()" style="' + inp + '"><div id="pdzob-eq-' + i + '-' + mm[0] + '" style="font-size:9px;color:#64748b;line-height:1.35;margin-top:2px;min-height:36px"></div></td>';
         });
         h += '</tr>';
     });
-    if (!filas.length) h += '<tr><td colspan="10" style="padding:14px;color:#64748b;text-align:center">Este periodo no tiene dias de entrenamiento.</td></tr>';
+    if (!filas.length) h += '<tr><td colspan="10" style="padding:14px;color:#64748b;text-align:center">Este periodo no tiene días de entrenamiento.</td></tr>';
     h += '</tbody><tfoot id="pdzob-proy"></tfoot></table></div>';
 
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center">';
@@ -982,7 +982,7 @@ function pdzCgAbrirObjetivos() {
     if (D.bandasDia) h += '<button onclick="pdzCgGuardarObjetivos(\'reset\')" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer">Volver a los valores del club</button>';
     h += '<button onclick="pdzCgGuardarObjetivos(\'club\')" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer;margin-left:auto">Guardar como valores del club</button>';
     h += '</div>';
-    h += '<div style="font-size:10px;color:#64748b;margin-top:10px;line-height:1.5">"Para esta semana" solo cambia este microciclo. "Como valores del club" cambia el objetivo general de cada tipo de dia (MD-5, MD-4...) para todas las semanas que no tengan objetivos propios. Deja vacio un parametro para no fijarle objetivo ese dia.</div>';
+    h += '<div style="font-size:10px;color:#64748b;margin-top:10px;line-height:1.5">"Para esta semana" solo cambia este microciclo. "Como valores del club" cambia el objetivo general de cada tipo de día (MD-5, MD-4...) para todas las semanas que no tengan objetivos propios. Deja vacío un parámetro para no fijarle objetivo ese día.</div>';
     h += '</div>';
 
     var ov = document.createElement('div');
@@ -1032,9 +1032,9 @@ function pdzCgObjPlanDia(fl) {
     var p = pdzCgObjPlanDe(fl), f = String(fl.key).split('#')[0], h = '';
     if (!p) return '';
     var tot = Math.round(p.minCon + p.minSin);
-    if (!tot) h += '<div style="font-size:9px;color:#64748b">sesion sin ejercicios</div>';
+    if (!tot) h += '<div style="font-size:9px;color:#64748b">sesión sin ejercicios</div>';
     else h += '<div style="font-size:9px;color:' + (p.minSin > 0 ? '#fbbf24' : '#4ade80') + '" title="Minutos de ejercicios con datos GPS medidos. Los ejercicios sin medir no cuentan en lo planificado.">' + Math.round(p.minCon) + ' de ' + tot + ' min medidos</div>';
-    if (typeof pdzPlanDiaAbrir === 'function') h += '<div style="font-size:9px;color:#38bdf8;cursor:pointer;text-decoration:underline" title="Cierra esta ventana y abre la sesion de ese dia. Guarda antes si has cambiado objetivos." onclick="document.getElementById(\'pdzob-overlay\').remove();pdzPlanDiaAbrir(\'' + f + '\')">planificar sesion</div>';
+    if (typeof pdzPlanDiaAbrir === 'function') h += '<div style="font-size:9px;color:#38bdf8;cursor:pointer;text-decoration:underline" title="Cierra esta ventana y abre la sesion de ese dia. Guarda antes si has cambiado objetivos." onclick="document.getElementById(\'pdzob-overlay\').remove();pdzPlanDiaAbrir(\'' + f + '\')">planificar sesión</div>';
     return h;
 }
 
@@ -1074,7 +1074,7 @@ function pdzCgObjProy() {
     var hayPost = filas.some(function(fl) { return fl.tipo === 'Compensatorio'; });
     var minRec = D.minRec || 45;
     var grupos = hayPost
-        ? [{ nombre: 'Semana proyectada', sub: 'jugo ' + minRec + '\' o mas', inc: function(fl) { return fl.tipo !== 'Compensatorio'; } },
+        ? [{ nombre: 'Semana proyectada', sub: 'jugo ' + minRec + '\' o más', inc: function(fl) { return fl.tipo !== 'Compensatorio'; } },
            { nombre: 'Semana proyectada', sub: 'jugo menos de ' + minRec + '\'', inc: function(fl) { return fl.tipo !== 'Recuperacion'; } }]
         : [{ nombre: 'Semana proyectada', sub: 'solo entrenamientos', inc: function() { return true; } }];
     var td0 = 'padding:7px 6px;text-align:center;white-space:nowrap;vertical-align:top';
@@ -1091,11 +1091,11 @@ function pdzCgObjProy() {
             if (gi === 0) { centro0[k] = c; porSes0[k] = c / s.n; }
             var ref = D.perfilEquipo ? D.perfilEquipo[k] : 0;
             var abs = ref > 0 ? c * ref : 0;
-            h += '<td style="' + td0 + '" title="Suma de ' + s.n + ' dias: ' + Math.round(s.lo) + '-' + Math.round(s.hi) + '% del partido">' +
+            h += '<td style="' + td0 + '" title="Suma de ' + s.n + ' días: ' + Math.round(s.lo) + '-' + Math.round(s.hi) + '% del partido">' +
                 '<div style="font-size:15px;font-weight:700;color:#e2e8f0">' + pdzCgObjNum(c, 2) + '</div>' +
                 '<div style="font-size:10px;color:#94a3b8">' + pdzCgObjNum(s.lo / 100, 2) + ' - ' + pdzCgObjNum(s.hi / 100, 2) + '</div>' +
                 (abs > 0 ? '<div style="font-size:10px;color:#64748b">= ' + pdzCgObjNum(abs, abs < 100 ? 1 : 0) + (PDZ_CG_OBJ_UNI[k] || '') + '</div>' : '') +
-                '<div style="font-size:10px;color:#38bdf8">por sesion ' + pdzCgObjNum(c / s.n, 2) + '</div></td>';
+                '<div style="font-size:10px;color:#38bdf8">por sesión ' + pdzCgObjNum(c / s.n, 2) + '</div></td>';
         });
         h += '</tr>';
     });
@@ -1111,7 +1111,7 @@ function pdzCgObjProy() {
         });
         var nDiasT = Object.keys(vistos).length;
         if (!dPlan.length) {
-            h += '<tr style="background:#0f2a1f;border-top:1px solid #1e293b"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#86efac"><b>Semana planificada:</b> las sesiones de esta semana aun no tienen ejercicios con datos GPS. Pulsa "planificar sesion" en un dia.</td></tr>';
+            h += '<tr style="background:#0f2a1f;border-top:1px solid #1e293b"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#86efac"><b>Semana planificada:</b> las sesiones de esta semana aun no tienen ejercicios con datos GPS. Pulsa "planificar sesión" en un día.</td></tr>';
         } else {
           var diaPostP = pdzCgDiaPost(D);
           grupos.forEach(function(gPl, giPl) {
@@ -1158,10 +1158,10 @@ function pdzCgObjProy() {
             mediasSes[k] = sumN ? sumV / sumN : 0;
             h += '<td style="' + td0 + '"><div style="font-size:13px;font-weight:700;color:#cbd5e1">' + pdzCgObjNum(med, 2) + '</div>' +
                 '<div style="font-size:10px;color:#64748b">' + pdzCgObjNum(Math.min.apply(null, vs), 2) + ' - ' + pdzCgObjNum(Math.max.apply(null, vs), 2) + '</div>' +
-                '<div style="font-size:10px;color:#38bdf8">por sesion ' + pdzCgObjNum(mediasSes[k], 2) + '</div></td>';
+                '<div style="font-size:10px;color:#38bdf8">por sesión ' + pdzCgObjNum(mediasSes[k], 2) + '</div></td>';
         });
         h += '</tr>';
-        h += '<tr style="background:#0f172a"><td style="padding:5px 8px 8px;white-space:nowrap;font-size:11px;color:#94a3b8;vertical-align:top">Proyectado frente a esa media<div style="font-size:10px;color:#64748b">la semana entera / por sesion</div></td>';
+        h += '<tr style="background:#0f172a"><td style="padding:5px 8px 8px;white-space:nowrap;font-size:11px;color:#94a3b8;vertical-align:top">Proyectado frente a esa media<div style="font-size:10px;color:#64748b">la semana entera / por sesión</div></td>';
         PDZ_CG_OBJ_MET.forEach(function(mm) {
             var k = mm[0];
             if (centro0[k] === undefined || !(medias[k] > 0)) { h += '<td style="' + td0 + ';color:#475569">-</td>'; return; }
@@ -1170,7 +1170,7 @@ function pdzCgObjProy() {
             var ds = mediasSes[k] > 0 ? (porSes0[k] - mediasSes[k]) / mediasSes[k] * 100 : null;
             var colS = ds === null ? '#475569' : (ds > 30 ? '#ef4444' : (ds < -30 ? '#f59e0b' : '#22c55e'));
             h += '<td style="' + td0 + '"><div style="font-size:12px;font-weight:700;color:' + col + '">' + (d >= 0 ? '+' : '') + Math.round(d) + ' %</div>' +
-                '<div style="font-size:10px;font-weight:700;color:' + colS + '">por sesion ' + (ds === null ? '-' : (ds >= 0 ? '+' : '') + Math.round(ds) + ' %') + '</div></td>';
+                '<div style="font-size:10px;font-weight:700;color:' + colS + '">por sesión ' + (ds === null ? '-' : (ds >= 0 ? '+' : '') + Math.round(ds) + ' %') + '</div></td>';
         });
         h += '</tr>';
     } else if (H && H.pid === pid && H.cargando) {
@@ -1181,9 +1181,9 @@ function pdzCgObjProy() {
     if (H && H.pid === pid && H.descartadas && H.descartadas.length) {
         h += '<tr style="background:#0f172a"><td colspan="10" style="padding:7px 8px;font-size:11px;color:#fbbf24;line-height:1.6;border-top:1px solid #1e293b"><b>Semanas que no cuentan porque les falta GPS:</b> ' +
             H.descartadas.map(function(x) { return corta2(x.desde) + ' al ' + corta2(x.hasta) + ' (' + x.gps + ' de ' + x.total + ' sesiones; falta ' + x.faltan.join(', ') + ')'; }).join(' &middot; ') +
-            '. <span style="color:#94a3b8">Si cargas esos dias, entran solas en la media.</span></td></tr>';
+            '. <span style="color:#94a3b8">Si cargas esos días, entran solas en la media.</span></td></tr>';
     }
-    h += '<tr><td colspan="10" style="padding:7px 8px 0;font-size:10px;color:#64748b;line-height:1.5">En partidos: 1,00 = un partido de 90 minutos. Numero grande = centro de la horquilla; debajo, minimo - maximo y su equivalente en valor real. No incluye el partido: quien juegue 90 minutos suma 1,00 mas. La media real solo usa semanas con GPS en todas las sesiones del planificador. En rojo si lo proyectado supera en mas de un 30 % esa media. Si la semana sale en rojo y "por sesion" en verde, la diferencia viene del numero de sesiones, no de los porcentajes. Bajo cada casilla: lo que supone esa horquilla para la media del equipo; cada jugador se mide con su propio perfil. "plan" y "Semana planificada" salen de los ejercicios de cada sesion (ritmo GPS medido x minutos); los ejercicios sin medir no cuentan (*), asi que lo real saldra algo mas alto.</td></tr>';
+    h += '<tr><td colspan="10" style="padding:7px 8px 0;font-size:10px;color:#64748b;line-height:1.5">En partidos: 1,00 = un partido de 90 minutos. Número grande = centro de la horquilla; debajo, mínimo - máximo y su equivalente en valor real. No incluye el partido: quien juegue 90 minutos suma 1,00 más. La media real solo usa semanas con GPS en todas las sesiones del planificador. En rojo si lo proyectado supera en más de un 30 % esa media. Si la semana sale en rojo y "por sesión" en verde, la diferencia viene del número de sesiones, no de los porcentajes. Bajo cada casilla: lo que supone esa horquilla para la media del equipo; cada jugador se mide con su propio perfil. "plan" y "Semana planificada" salen de los ejercicios de cada sesión (ritmo GPS medido x minutos); los ejercicios sin medir no cuentan (*), así que lo real saldra algo más alto.</td></tr>';
     pie.innerHTML = h;
 }
 
@@ -1270,7 +1270,7 @@ function pdzCgLeerObjetivos() {
             var a = document.getElementById('pdzob-' + i + '-' + mm[0] + '-0'), b = document.getElementById('pdzob-' + i + '-' + mm[0] + '-1');
             var va = a ? parseFloat(a.value) : NaN, vb = b ? parseFloat(b.value) : NaN;
             if (isNaN(va) || isNaN(vb)) return;
-            if (va > vb) { error = fl.nombre + ' (' + mm[1] + '): el minimo es mayor que el maximo'; return; }
+            if (va > vb) { error = fl.nombre + ' (' + mm[1] + '): el mínimo es mayor que el máximo'; return; }
             o[mm[0]] = [va, vb];
         });
         if (Object.keys(o).length) out[fl.key] = o;
@@ -1305,7 +1305,7 @@ async function pdzCgGuardarObjetivos(modo) {
                     nuevo[fl.clubKey] = Object.assign({}, nuevo[fl.clubKey] || {}, leido[fl.key]);
                     if (cambiados.indexOf(fl.clubKey) === -1) cambiados.push(fl.clubKey);
                 });
-                if (!cambiados.length) { aviso('No hay dias con etiqueta MD para guardar', 'error'); return; }
+                if (!cambiados.length) { aviso('No hay días con etiqueta MD para guardar', 'error'); return; }
                 if (!confirm('Vas a cambiar los valores generales del club para: ' + cambiados.join(', ') + '. Afecta a todas las semanas sin objetivos propios. Continuar?')) return;
                 var r2 = await supabaseClient.from('cm_pf_gps_config').update({ md_bands: nuevo }).eq('club_id', clubId);
                 if (r2.error) throw r2.error;
@@ -1398,21 +1398,21 @@ function pdzCgAbrirBalance(fecha) {
 
     var h = '<div style="background:#0f172a;border:1px solid #a78bfa;border-radius:14px;width:100%;max-width:1380px;padding:20px;color:#e2e8f0">';
     h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:16px;font-weight:700">Balance por jugador</div>';
-    h += '<div style="font-size:11px;color:#94a3b8;margin-top:3px">Objetivo de cada jugador (horquilla del dia x su perfil de partido), lo que hizo segun el GPS y lo que le falta o le sobra.</div></div>';
+    h += '<div style="font-size:11px;color:#94a3b8;margin-top:3px">Objetivo de cada jugador (horquilla del día x su perfil de partido), lo que hizo según el GPS y lo que le falta o le sobra.</div></div>';
     h += '<button onclick="document.getElementById(\'pdzbal-overlay\').remove()" style="background:#334155;border:none;color:#94a3b8;width:30px;height:30px;border-radius:50%;cursor:pointer">x</button></div>';
 
     if (!fSel) {
-        h += '<p style="color:#94a3b8;font-size:13px;margin-top:16px">Esta semana todavia no tiene ningun entrenamiento con GPS. El balance aparece en cuanto cargues el GPS del primer dia.</p></div>';
+        h += '<p style="color:#94a3b8;font-size:13px;margin-top:16px">Esta semana todavía no tiene ningún entrenamiento con GPS. El balance aparece en cuanto cargues el GPS del primer día.</p></div>';
     } else {
         var R = pdzCgBalCalc(D, fSel);
-        h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px"><span style="font-size:11px;color:#94a3b8">Dia:</span>';
+        h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px"><span style="font-size:11px;color:#94a3b8">Día:</span>';
         R.dias.forEach(function(f) {
             var on = f === fSel;
             h += '<button onclick="pdzCgAbrirBalance(\'' + f + '\')" style="padding:5px 11px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #a78bfa;background:' + (on ? '#a78bfa' : 'transparent') + ';color:' + (on ? '#0f172a' : '#c4b5fd') + '">' + nomDia(f) + ' <span style="font-weight:400">' + ((D.mdLabel && D.mdLabel[f]) || '') + '</span></button>';
         });
         h += '</div>';
         var nPrev = R.dias.filter(function(f) { return f < fSel; }).length;
-        if (fSel === R.diaPost) h += '<div style="font-size:11px;color:#cbd5e1;background:#0c1f33;border-left:3px solid #38bdf8;border-radius:6px;padding:6px 10px;margin-top:10px">Primera sesion tras el partido: cada jugador se mide con el objetivo de su grupo (JUGO o COMP.).</div>';
+        if (fSel === R.diaPost) h += '<div style="font-size:11px;color:#cbd5e1;background:#0c1f33;border-left:3px solid #38bdf8;border-radius:6px;padding:6px 10px;margin-top:10px">Primera sesión tras el partido: cada jugador se mide con el objetivo de su grupo (JUGO o COMP.).</div>';
 
         // Orden
         var filas = R.filas.filter(function(x) { return x.tiene; });
@@ -1429,7 +1429,7 @@ function pdzCgAbrirBalance(fecha) {
         h += '</tr></thead><tbody>';
 
         // Fila resumen del equipo
-        h += '<tr style="background:#1e1b4b;border-bottom:1px solid #334155"><td style="padding:6px 8px;font-weight:700;color:#c4b5fd;white-space:nowrap">Equipo<div style="font-size:10px;font-weight:400;color:#94a3b8">' + filas.length + ' con GPS este dia</div></td>';
+        h += '<tr style="background:#1e1b4b;border-bottom:1px solid #334155"><td style="padding:6px 8px;font-weight:700;color:#c4b5fd;white-space:nowrap">Equipo<div style="font-size:10px;font-weight:400;color:#94a3b8">' + filas.length + ' con GPS este día</div></td>';
         PDZ_CG_BAL_MET.forEach(function(mm) {
             var k = mm[0], cortos = 0, pasados = 0, dentro = 0;
             filas.forEach(function(x) { var d = x.c[k].dif; if (d === null) return; if (d < 0) cortos++; else if (d > 0) pasados++; else dentro++; });
@@ -1453,17 +1453,17 @@ function pdzCgAbrirBalance(fecha) {
                     '<div style="font-size:13px;font-weight:700;color:' + col + '">' + pdzCgObjNum(c.real, dec) + '</div>' +
                     '<div style="font-size:9px;color:#64748b">obj ' + pdzCgObjNum(c.lo, dec) + ' - ' + pdzCgObjNum(c.hi, dec) + '</div>' +
                     '<div style="font-size:10px;font-weight:700;color:' + col + '">' + (c.dif === 0 ? 'dentro' : (c.dif < 0 ? 'faltan ' : 'sobran ') + pdzCgObjNum(Math.abs(c.dif), dec) + uni) + '</div>' +
-                    (nPrev ? '<div style="font-size:9px;color:' + (c.nArr ? colDe(c.arr) : '#475569') + '" title="Suma de lo que le falto o le sobro los dias anteriores de esta semana">arrastra ' + (c.nArr ? sig(c.arr, dec) : '-') + '</div>' +
-                             '<div style="font-size:10px;font-weight:700;color:' + colDe(c.acu) + ';border-top:1px solid #1e293b;margin-top:2px;padding-top:2px" title="Pendiente acumulado en la semana hasta este dia">semana ' + sig(c.acu, dec) + '</div>' : '') +
+                    (nPrev ? '<div style="font-size:9px;color:' + (c.nArr ? colDe(c.arr) : '#475569') + '" title="Suma de lo que le falto o le sobro los días anteriores de esta semana">arrastra ' + (c.nArr ? sig(c.arr, dec) : '-') + '</div>' +
+                             '<div style="font-size:10px;font-weight:700;color:' + colDe(c.acu) + ';border-top:1px solid #1e293b;margin-top:2px;padding-top:2px" title="Pendiente acumulado en la semana hasta este día">semana ' + sig(c.acu, dec) + '</div>' : '') +
                     '</td>';
             });
             h += '</tr>';
         });
-        if (!filas.length) h += '<tr><td colspan="9" style="padding:14px;color:#64748b;text-align:center">Ningun jugador tiene GPS este dia.</td></tr>';
+        if (!filas.length) h += '<tr><td colspan="9" style="padding:14px;color:#64748b;text-align:center">Ningún jugador tiene GPS este día.</td></tr>';
         h += '</tbody></table></div>';
-        if (sinGps.length) h += '<div style="font-size:11px;color:#94a3b8;margin-top:10px">Sin GPS este dia (no entran en el balance): ' + sinGps.join(', ') + '.</div>';
-        h += '<div style="font-size:10px;color:#64748b;margin-top:10px;line-height:1.5"><span style="color:#fbbf24">Ambar</span>: le falta para el minimo. <span style="color:#f87171">Rojo</span>: se pasa del maximo. <span style="color:#4ade80">Verde</span>: dentro de su horquilla. ' +
-            '"Arrastra" suma lo que le falto (-) o le sobro (+) los dias anteriores de esta semana; "semana" anade el dia que estas viendo. El pendiente no se suma solo al objetivo del dia siguiente: tu decides cuanto compensar y cuando. Pulsa el nombre de un dato para ordenar por quien mas arrastra. Los jugadores sin GPS un dia no suman ni restan ese dia.</div>';
+        if (sinGps.length) h += '<div style="font-size:11px;color:#94a3b8;margin-top:10px">Sin GPS este día (no entran en el balance): ' + sinGps.join(', ') + '.</div>';
+        h += '<div style="font-size:10px;color:#64748b;margin-top:10px;line-height:1.5"><span style="color:#fbbf24">Ámbar</span>: le falta para el mínimo. <span style="color:#f87171">Rojo</span>: se pasa del máximo. <span style="color:#4ade80">Verde</span>: dentro de su horquilla. ' +
+            '"Arrastra" suma lo que le falto (-) o le sobro (+) los días anteriores de esta semana; "semana" añade el día que estas viendo. El pendiente no se suma solo al objetivo del día siguiente: tu decides cuanto compensar y cuando. Pulsa el nombre de un dato para ordenar por quien más arrastra. Los jugadores sin GPS un día no suman ni restan ese día.</div>';
         h += '</div>';
     }
 
@@ -1491,7 +1491,7 @@ function pdzCgAbrirGemelos() {
     var html = '<div id="pdz-cg-modal-gemelos" style="position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px" onclick="if(event.target===this)this.remove()">';
     html += '<div style="background:#0f172a;border:1px solid #334155;border-radius:12px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:20px;color:#e2e8f0">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div style="font-size:16px;font-weight:700">👥 Perfiles gemelos</div><button onclick="document.getElementById(\'pdz-cg-modal-gemelos\').remove()" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer">×</button></div>';
-    html += '<div style="font-size:12px;color:#94a3b8;margin-bottom:14px;line-height:1.5">A cada jugador sin dispositivo GPS le asignas un gemelo (misma posicion y perfil) que si lo lleva. Su carga externa se mostrara como estimacion (≈), siempre marcada y sin entrar en la media del equipo. La asignacion se guarda para el club y vale para todos los microciclos.</div>';
+    html += '<div style="font-size:12px;color:#94a3b8;margin-bottom:14px;line-height:1.5">A cada jugador sin dispositivo GPS le asignas un gemelo (misma posición y perfil) que si lo lleva. Su carga externa se mostrara como estimación (≈), siempre marcada y sin entrar en la media del equipo. La asignación se guarda para el club y vale para todos los microciclos.</div>';
 
     if (conGps.length === 0) {
         html += '<div style="color:#94a3b8;font-size:12px">No hay jugadores con GPS en este periodo para usar como gemelo.</div>';
@@ -1511,7 +1511,7 @@ function pdzCgAbrirGemelos() {
             html += '</select></td></tr>';
         });
         html += '</tbody></table>';
-        html += '<div style="font-size:10px;color:#64748b;margin-top:6px">★ = misma posicion que el jugador.</div>';
+        html += '<div style="font-size:10px;color:#64748b;margin-top:6px">★ = misma posición que el jugador.</div>';
         html += '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button onclick="document.getElementById(\'pdz-cg-modal-gemelos\').remove()" style="padding:8px 14px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;cursor:pointer">Cancelar</button><button onclick="pdzCgGuardarGemelos()" style="padding:8px 14px;border-radius:8px;border:none;background:#7c3aed;color:#fff;font-weight:700;cursor:pointer">Guardar</button></div>';
     }
     html += '</div></div>';

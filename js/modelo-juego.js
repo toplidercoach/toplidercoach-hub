@@ -915,7 +915,7 @@ function mjCuadroPDF() {
     if (sesiones.length > maxCols) {
         doc.setFontSize(8);
         doc.setTextColor(120, 120, 120);
-        doc.text('Nota: se muestran las primeras ' + maxCols + ' sesiones del periodo (' + sesiones.length + ' en total). Usa un rango mas corto para ver todas.', margen, H - 6);
+        doc.text('Nota: se muestran las primeras ' + maxCols + ' sesiones del periodo (' + sesiones.length + ' en total). Usa un rango más corto para ver todas.', margen, H - 6);
     }
 
     doc.save('Cuadro_Modelo_Juego_' + rango.desde + '_' + rango.hasta + '.pdf');

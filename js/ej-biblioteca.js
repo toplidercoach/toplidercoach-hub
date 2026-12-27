@@ -96,7 +96,7 @@
         if (m) m.addEventListener('click', function mira(e) {
             if (!e.target.closest('button') && e.target !== m) return;
             m.removeEventListener('click', mira, true);
-            setTimeout(function () { if (cuenta() > antes && typeof showToast === 'function') showToast('Añadido. Lo tienes en «Crear Sesion».', 'success'); }, 50);
+            setTimeout(function () { if (cuenta() > antes && typeof showToast === 'function') showToast('Añadido. Lo tienes en «Crear Sesión».', 'success'); }, 50);
         }, true);
     }
     function volver() { q('.ejb-ficha').innerHTML = ''; q('.ejb-ficha').parentNode.hidden = true; q('.ejb-lista').hidden = false; if (foco) { var b = q('.ejb-c[data-id="' + foco + '"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } } }
