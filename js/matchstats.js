@@ -1110,8 +1110,13 @@ function renderizarConvocatoria() {
         return;
     }
     
-    document.getElementById('resultado-favor').value = p.team_goals || 0;
-    document.getElementById('resultado-contra').value = p.opponent_goals || 0;
+    // Si el partido aun no tiene resultado, las casillas salen vacias: asi guardar las
+    // estadisticas sin tocar el marcador no lo convierte en un empate 0-0.
+    window._resultadoTenia = !!p.result;
+    document.getElementById('resultado-favor').value = p.result ? (p.team_goals || 0) : '';
+    document.getElementById('resultado-contra').value = p.result ? (p.opponent_goals || 0) : '';
+    document.getElementById('resultado-favor').placeholder = '-';
+    document.getElementById('resultado-contra').placeholder = '-';
     
     // Usar los convocados guardados en el partido (ahora son objetos JSON)
     const convocados = p.convocados || [];
@@ -1163,23 +1168,32 @@ function renderizarConvocatoria() {
         
      async function guardarResultado() {
     const partidoId = document.getElementById('resultado-partido-id').value;
-    const gF = parseInt(document.getElementById('resultado-favor').value) || 0;
-    const gC = parseInt(document.getElementById('resultado-contra').value) || 0;
+    const txtF = document.getElementById('resultado-favor').value.trim();
+    const txtC = document.getElementById('resultado-contra').value.trim();
+    const sinMarcador = (txtF === '' && txtC === '');
+    if (!sinMarcador && (txtF === '' || txtC === '')) {
+        showToast('Escribe los goles de los dos equipos, o deja las dos casillas vacías');
+        return;
+    }
+    const gF = parseInt(txtF) || 0;
+    const gC = parseInt(txtC) || 0;
     
     let resultado = 'draw';
     if (gF > gC) resultado = 'win';
     else if (gF < gC) resultado = 'loss';
     
-    // Actualizar resultado del partido
-    const { error: errorPartido } = await supabaseClient.from('matches').update({
-        team_goals: gF,
-        opponent_goals: gC,
-        result: resultado
-    }).eq('id', partidoId);
-    
-    if (errorPartido) {
-        showToast('Error al guardar resultado: ' + errorPartido.message);
-        return;
+    // Actualizar resultado del partido (si no se ha escrito marcador, el partido sigue pendiente)
+    if (!sinMarcador) {
+        const { error: errorPartido } = await supabaseClient.from('matches').update({
+            team_goals: gF,
+            opponent_goals: gC,
+            result: resultado
+        }).eq('id', partidoId);
+        
+        if (errorPartido) {
+            showToast('Error al guardar resultado: ' + errorPartido.message);
+            return;
+        }
     }
     
     // Guardar estadísticas de cada jugador

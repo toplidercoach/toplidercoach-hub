@@ -166,6 +166,7 @@ async function arCargarDossier() {
 }
 
 async function arSeleccionarEquipo(id) {
+    await arGuardarPendiente();
     arEquipoSel = id;
     arPartidoEditIdx = -1;
     arAbpEditIdx = -1;
@@ -190,10 +191,46 @@ async function arGuardarDossier(campos) {
     return true;
 }
 
+// Pasa al dossier en memoria lo que haya escrito en pantalla (Scouting y Fases), para que
+// no se pierda al repintar. Devuelve los campos que han cambiado, listos para guardar.
+function arRecogerEscrito() {
+    var cambios = {};
+    if (!arDossier) return cambios;
+    var val = function(id) { var el = document.getElementById(id); return el ? el.value.trim() : null; };
+    if (document.getElementById('ar-sc-estilo')) {
+        var sc = arDossier.scouting || {};
+        var nuevo = { sistema2: val('ar-sc-sistema2'), estilo: val('ar-sc-estilo'), fuertes: val('ar-sc-fuertes'), debiles: val('ar-sc-debiles'), clave: val('ar-sc-clave') };
+        var cambiado = false;
+        Object.keys(nuevo).forEach(function(k) {
+            if (nuevo[k] !== null && nuevo[k] !== (sc[k] || '')) { sc[k] = nuevo[k]; cambiado = true; }
+        });
+        arDossier.scouting = sc;
+        if (cambiado) cambios.scouting = sc;
+    }
+    if (document.getElementById('ar-fase-notas-0') && arDossier.fases) {
+        var cambiadoF = false;
+        arDossier.fases.forEach(function(f, i) {
+            var n = val('ar-fase-notas-' + i), v = val('ar-fase-video-' + i);
+            if (n !== null && n !== (f.notes || '')) { f.notes = n; cambiadoF = true; }
+            if (v !== null && v !== (f.video_url || '')) { f.video_url = v; cambiadoF = true; }
+        });
+        if (cambiadoF) cambios.fases = arDossier.fases;
+    }
+    return cambios;
+}
+
+// Guarda lo escrito sin pulsar el boton (al cambiar de pestana o de equipo)
+async function arGuardarPendiente() {
+    var cambios = arRecogerEscrito();
+    if (Object.keys(cambios).length === 0) return;
+    if (await arGuardarDossier(cambios)) showToast('Cambios guardados');
+}
+
 // ---------- Render principal ----------
 function arRender() {
     var root = document.getElementById('analisisrival-root');
     if (!root) return;
+    arRecogerEscrito();
 
     var opciones = '';
     arEquipos.forEach(function(e) {
@@ -240,7 +277,8 @@ function arRender() {
     root.innerHTML = cab + actualizado + tabsHtml + cuerpo;
 }
 
-function arIrSeccion(s) {
+async function arIrSeccion(s) {
+    await arGuardarPendiente();
     arSeccion = s;
     arPartidoEditIdx = -1;
     arAbpEditIdx = -1;
@@ -349,6 +387,14 @@ function arRenderCampoAlineacion() {
 
 async function arCambiarFormacion(v) {
     var s = arDossier.scouting || {};
+    var colocados = Object.keys(s.alineacion || {}).some(function(k) { return (s.alineacion[k] || []).length > 0; });
+    if (colocados && !(await showConfirm('Al cambiar la formación se vacía la alineación que has colocado. ¿Seguir?'))) {
+        var sel = document.getElementById('ar-sc-sistema');
+        if (sel) sel.value = s.sistema || '';
+        return;
+    }
+    arRecogerEscrito();
+    s = arDossier.scouting || {};
     s.sistema = v;
     s.alineacion = {};
     if (await arGuardarDossier({ scouting: s })) arRender();
