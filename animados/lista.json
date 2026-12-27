@@ -1176,6 +1176,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "30871": {
+   "titulo": "ANCELOTTI, RONDO 10 vs 2 CON TRANSICIÓN Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "30875": {
    "titulo": "ANCELOTTI,RONDO FÍSICO TÉCNICO",
    "estado": "prueba",
@@ -1200,8 +1206,32 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "31105": {
+   "titulo": "THOMAS FRANK, CERRAR LÍNEAS DE PASE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "31113": {
+   "titulo": "CONTE, JUEGO DE POSICIÓN Y AMPLITUD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "31117": {
+   "titulo": "SCALONI, RONDO 5X3 Y TRANSICIÓN 5X4",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "31163": {
    "titulo": "CESC FÁBREGAS, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "31171": {
+   "titulo": "ROBERTO MÁRTINEZ,FÍSICO TÉCNICO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1248,6 +1278,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32209": {
+   "titulo": "SIMEONE, DUELOS DEFENSA DE ÁREA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32337": {
    "titulo": "TUCHEL, DUELOS PROGRESIVOS POR PUERTAS",
    "estado": "prueba",
@@ -1272,8 +1308,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32520": {
+   "titulo": "ARTETA, MOVIMIENTOS TÁCTICOS, SALIDA DE 3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "32531": {
    "titulo": "LUIS ENRIQUE, FINALIZACIÓN LATERAL POR TRIOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32533": {
+   "titulo": "CONTE, TRANSICIONES 2X1 + 2X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32602": {
+   "titulo": "KOMPANY, MULTIPARTIDILLOS VARIADOS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1298,6 +1352,18 @@
   },
   "32709": {
    "titulo": "SÉBASTIEN POCOGNOLI, PARTIDO 3 ZONAS CON 2 COMODINES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32720": {
+   "titulo": "IÑIGO PÉREZ, PARTIDO SUPERIORIDAD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "32722": {
+   "titulo": "HANSI FLICK, PARTIDO TÁCTICO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
