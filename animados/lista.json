@@ -1,5 +1,71 @@
 {
  "ejercicios": {
+  "9239": {
+   "titulo": "OLIVER GLASNER RUEDA DE PASES CONTROL ORIENTADO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9299": {
+   "titulo": "LUIS ENRIQUE RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9322": {
+   "titulo": "ANCELOTTI FINALIZACIÓN DOS PERFILES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9371": {
+   "titulo": "XAVI HERNANDEZ RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9489": {
+   "titulo": "PATRIK VIEIRA REGATE DOS DIRECCIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9492": {
+   "titulo": "SPALLETTI FINALIZACIÓN FÍSICO TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9495": {
+   "titulo": "LAMPARD FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9529": {
+   "titulo": "GALTIER RUEDA DE PASES PAREDES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9532": {
+   "titulo": "ARTETA FÍSICO TÉCNICO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9545": {
+   "titulo": "LOPETEGUI RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9967": {
+   "titulo": "IMANOL ALGUACIL RUEDA DE PASES CON PORTERO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "10394": {
    "titulo": "STEVE MORISON FINALIZACIÓN TRIOS",
    "estado": "prueba",
