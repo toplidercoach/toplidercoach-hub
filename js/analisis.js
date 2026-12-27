@@ -589,6 +589,9 @@ async function cargarAnalisisExistente(matchId) {
     }
 }
 function limpiarFormularioAnalisis() {
+    // La alineacion del campo es de cada partido: vaciarla al cambiar de partido
+    alineacionCampo = {};
+    analisisActual = null;
     document.getElementById('team-formation-initial').value = '';
     document.getElementById('team-change1-min').value = '';
     document.getElementById('team-change1-system').value = '';
