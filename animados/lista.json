@@ -594,6 +594,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "23139": {
+   "titulo": "JAGOBA ARRASATE, RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "23733": {
    "titulo": "NAGELSMANN, ACTIVACIÓN CON BALÓN",
    "estado": "prueba",
@@ -602,6 +608,24 @@
   },
   "23923": {
    "titulo": "IMANOL ALGUACIL, RONDO CONTINUO 4X4 +3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24166": {
+   "titulo": "ANCELOTTI, ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24170": {
+   "titulo": "SIMEONE ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24238": {
+   "titulo": "MOURINHO, FÍSICO TÉCNICO VELOCIDAD",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -632,6 +656,12 @@
   },
   "24389": {
    "titulo": "EDIN TERZIC PARTIDILLO 3X3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24401": {
+   "titulo": "GUARDIOLA, DUELOS 2X2",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -692,6 +722,18 @@
   },
   "24822": {
    "titulo": "EDIN TERZIC, ACTIVACIÓN.",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24830": {
+   "titulo": "KOEMAN,RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "24914": {
+   "titulo": "DESCHAMPS RUEDA DE ACTIVACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -960,8 +1002,50 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "28082": {
+   "titulo": "HANSI FLICK, JUEGO DE POSICIÓN 8&#215;6",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28090": {
+   "titulo": "KOMPANY, TÉCNICA+VELOCIDAD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "28094": {
    "titulo": "THIAGO MOTTA, 1X1 FÍSICO TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28713": {
+   "titulo": "GUARDIOLA TERCER HOMBRE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28717": {
+   "titulo": "KOMPANY,POSESIÓN POSICIONAL 5X2 Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28721": {
+   "titulo": "POSTECOGLOU, JUEGO DE POSICIÓN Y DESMARQUE DE RÚPTURA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28725": {
+   "titulo": "ARNE SLOT, VELOCIDAD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28729": {
+   "titulo": "EMERY, FÍSICO TÉCNICO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -978,8 +1062,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "28744": {
+   "titulo": "MARCO ROSE, RONDO PRESIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28751": {
+   "titulo": "NAGELSMANN, RONDO 5X2 Y ATAQUE 3X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "28842": {
    "titulo": "ARTETA,COMBINACIÓN + INTERCEPTACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28849": {
+   "titulo": "THOMAS FRANK, SALIDA DE BALÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1004,6 +1106,12 @@
   },
   "28930": {
    "titulo": "MARESCA,VELOCIDAD Y DUELO 1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "28934": {
+   "titulo": "SIMEONE, VELOCIDAD + DUELO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1040,6 +1148,12 @@
   },
   "29015": {
    "titulo": "INZAGHI, ACCIÓN COMBINATIVA Y DUELO 1 X 1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "29187": {
+   "titulo": "VALVERDE, FINALIZACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
