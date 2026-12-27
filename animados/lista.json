@@ -402,8 +402,26 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "9405": {
+   "titulo": "GALTIER RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "9442": {
    "titulo": "ARTETA RONDO TRICOLOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9452": {
+   "titulo": "SARRI CENTROS LATERALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9469": {
+   "titulo": "GALTIER JUEGO DE POSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -422,6 +440,12 @@
   },
   "9495": {
    "titulo": "LAMPARD FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "9513": {
+   "titulo": "JAVI CALLEJA POSESIÓN 4X4+3 DOBLE",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -470,6 +494,12 @@
   },
   "11040": {
    "titulo": "STEFANO PIOLI FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "11174": {
+   "titulo": "TUCHEL CIRCUITO DE FINALIZACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -600,8 +630,50 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "20802": {
+   "titulo": "GUARDIOLA PARTIDILLOS POSICIONALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "20807": {
+   "titulo": "PELLEGRINI RUEDA DE PASES PAREDES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "20944": {
+   "titulo": "XABI ALONSO RUEDA DE PASES POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
   "20949": {
    "titulo": "SARRI RUEDA DE PASES JUEGO INTERIOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "21265": {
+   "titulo": "EDIN TERZIC PRESIÓN ALTA Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "21270": {
+   "titulo": "MICHEL SANCHEZ RONDO VELOCIDAD 4X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "21442": {
+   "titulo": "XABI ALONSO, ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "21568": {
+   "titulo": "SIMONE INZAGHI, ATAQUE EXTERIOR Y TRANSICIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
@@ -1046,6 +1118,12 @@
   },
   "25945": {
    "titulo": "EDIN TERZIC, REGRESIÓN Y SALIDA DE BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-27"
+  },
+  "25954": {
+   "titulo": "ARNE SLOT, POSESIÓN 6X6",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
