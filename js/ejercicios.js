@@ -486,7 +486,7 @@ function ejRenderSVG() {
 
     // Jugadores (encima de todo)
     for (const p of ejP.players) {
-        const isGk = p.number == 1 && p.team !== 'tarea' && !p.colorFijo;
+        const isGk = p.number == 1 && p.team !== 'tarea' && !p.colorFijo && !p.sinPortero;
         const gkColor = ejEsRival(p) ? ejP.rivalGkColor : ejP.myGkColor;
         const effectiveColor = isGk ? gkColor : p.color;
         const tc = ejFichaColores(p, effectiveColor);
@@ -796,6 +796,7 @@ if (ejP.activeTool === 'connect') { if (!isBackground && el) { var _cid = parseI
                 id, x: pos.x, y: pos.y, color, team: ejP._tareaColor ? 'tarea' : (ejP._addingRival ? 'rival' : 'my'),
                 scale, number: ejP.showNumbers ? counts[color] : '',
                 showNumber: ejP.showNumbers,
+                sinPortero: true, // ficha sin nombre: aunque lleve el 1 es un jugador de campo, no el portero
                 hasVest: ejP.hasVest, vestColor: ejP.vestColor, estilo: ejP.fichaEstilo || 'foto', anon: !!ejP.fichaAnon
             });
             // Mantener activo "Añadir jugador" para colocar varios seguidos
@@ -1244,6 +1245,36 @@ let ejProyFaseCargadaId = null; // id de la fase cuyo contenido esta en la pizar
 // guardado. Antes se sustituía por lo que hubiera en la pizarra (o se borraba si estaba vacía).
 var ejPizarraDeId = null;
 
+// Ventana propia para pedir un texto (antes se usaba la ventanita gris del navegador).
+// Devuelve el texto, o null si se cancela.
+function ejPedirTexto(titulo, valor) {
+    return new Promise(function(resolve) {
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
+        ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:18px;width:min(420px,100%);box-shadow:0 18px 50px rgba(0,0,0,.5)">' +
+            '<label for="ej-pedir-inp" style="display:block;color:#e2e8f0;font-size:14px;font-weight:600;margin-bottom:10px"></label>' +
+            '<input id="ej-pedir-inp" type="text" maxlength="120" style="width:100%;box-sizing:border-box;padding:10px 12px;background:#1e293b;border:1px solid #475569;border-radius:8px;color:#fff;font-size:14px">' +
+            '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">' +
+            '<button type="button" data-r="no" style="padding:8px 14px;background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:8px;cursor:pointer;font-weight:600">Cancelar</button>' +
+            '<button type="button" data-r="si" style="padding:8px 14px;background:#7c3aed;border:none;color:#fff;border-radius:8px;cursor:pointer;font-weight:600">Aceptar</button></div></div>';
+        ov.querySelector('label').textContent = titulo;
+        const inp = ov.querySelector('input');
+        inp.value = valor || '';
+        const cerrar = function(v) { ov.remove(); resolve(v); };
+        ov.addEventListener('click', function(e) {
+            if (e.target === ov || e.target.dataset.r === 'no') cerrar(null);
+            else if (e.target.dataset.r === 'si') cerrar(inp.value);
+        });
+        inp.addEventListener('keydown', function(e) {
+            e.stopPropagation(); // que las teclas de la pizarra (flechas, Supr) no actuen mientras se escribe
+            if (e.key === 'Enter') cerrar(inp.value);
+            else if (e.key === 'Escape') cerrar(null);
+        });
+        document.body.appendChild(ov);
+        inp.focus(); inp.select();
+    });
+}
+
 function ejProyPanel() {
     let p = document.getElementById('ej-proy-panel');
     // Si habia un proyecto abierto se vuelve a el (antes se volvia a la lista y las flechas dejaban de pasar fase)
@@ -1296,7 +1327,7 @@ async function ejProyListar() {
 }
 
 async function ejProyCrear() {
-    const nombre = prompt('Nombre del proyecto (ej: Presión alta):');
+    const nombre = await ejPedirTexto('Nombre del proyecto (ej: Presión alta):');
     if (!nombre || !nombre.trim()) return;
     const { error } = await supabaseClient.from('pizarra_proyectos').insert({ coach_id: ejProyCoachId(), nombre: nombre.trim(), club_id: window.ejClubId || null });
     if (error) { ejToast('Error: ' + error.message, 'error'); return; }
@@ -1355,7 +1386,7 @@ async function ejProyAnadirFase() {
     if (!ejProyActual) return;
     const hayDibujo = ejP.players.length > 0 || ejP.lines.length > 0 || ejP.shapes.length > 0 || ejP.equipment.length > 0 || ejP.texts.length > 0;
     if (!hayDibujo) { ejToast('La pizarra esta vacía: dibuja la fase antes de anadirla', 'warning'); return; }
-    const nombre = prompt('Nombre de la fase:', 'Fase ' + (ejProyItems.length + 1));
+    const nombre = await ejPedirTexto('Nombre de la fase:', 'Fase ' + (ejProyItems.length + 1));
     if (nombre === null) return;
     const bd = ejProyBoardDataActual();
     let thumb = null;
@@ -1379,7 +1410,7 @@ async function ejProyRenombrar(itemId) {
     const it = ejProyItems.find(function(x) { return x.id === itemId; });
     if (!it) return;
     const actual = it.nombre || (it.custom_exercises && it.custom_exercises.name) || '';
-    const nuevo = prompt('Nuevo nombre de la fase:', actual);
+    const nuevo = await ejPedirTexto('Nuevo nombre de la fase:', actual);
     if (nuevo === null) return;
     const limpio = nuevo.trim();
     if (!limpio) { ejToast('El nombre no puede quedar vacío', 'warning'); return; }
@@ -1418,7 +1449,7 @@ async function ejProyEnviarBanco() {
     if (ejProyIdx < 0) { ejToast('Selecciona primero la fase que hara de portada (clic en su miniatura)', 'warning'); return; }
     const it = ejProyItems[ejProyIdx];
     if (!it.board_data && it.exercise_id) { ejToast('Esa fase ya es una pizarra del banco', 'warning'); return; }
-    const desc = prompt('Descripción para la ficha del banco (opcional):', '');
+    const desc = await ejPedirTexto('Descripción para la ficha del banco (opcional):', '');
     if (desc === null) return;
     const item = {
         club_id: window.ejClubId || null,
@@ -4984,8 +5015,9 @@ async function ejBancoCargar(id) {
             window.ejThumbnailPendiente = data.thumbnail_svg;
         }
 
-        // 9. Mostrar ficha y actualizar media
-        ejShowTab('ficha', document.querySelector('[onclick*="\'ficha\'"]'));
+        // 9. «Editar» abre el dibujo si el ejercicio lo tiene; si no hay dibujo que editar, la ficha
+        if (data.board_data) ejShowTab('pizarra', document.querySelector('.ej-nav-btn[onclick*="\'pizarra\'"]'));
+        else ejShowTab('ficha', document.querySelector('[onclick*="\'ficha\'"]'));
         setTimeout(function() { ejActualizarFichaMedia(); ejPrepararThumbParaPDF(); }, 300);
 
         // 10. Mostrar barra con nombre del ejercicio cargado
@@ -7144,7 +7176,7 @@ function ejObjBar() {
     if (hay('equipment')) { h += B('gi', 'ejObjGirar(-15)', 'Girar a la izquierda'); h += B('gd', 'ejObjGirar(15)', 'Girar a la derecha'); }
     if (hay('equipment') || hay('player')) { h += B('me', 'ejObjTam(\'down\')', 'Más pequeño'); h += B('ma', 'ejObjTam(\'up\')', 'Más grande'); }
     if (uno) {
-        var colJug = uno.type === 'player' && uno.obj.number == 1 && uno.obj.team !== 'tarea' && !uno.obj.colorFijo
+        var colJug = uno.type === 'player' && uno.obj.number == 1 && uno.obj.team !== 'tarea' && !uno.obj.colorFijo && !uno.obj.sinPortero
             ? (ejEsRival(uno.obj) ? ejP.rivalGkColor : ejP.myGkColor) : uno.obj.color;
         var col = uno.type === 'player' ? ejFichaColores(uno.obj, colJug).fill : (uno.obj.color || '#94a3b8');
         h += '<button type="button" class="ej-ob-col' + (ejP._objPaleta ? ' on' : '') + '" onclick="ejObjPaleta()" title="Color"><i style="background:' + col + '"></i></button>';
@@ -7548,7 +7580,7 @@ function ejKitDe(p) {
     if (!cfg || ejP._sinKit || p.team === 'tarea' || ejEsRival(p)) return null;
     var esColorGk = p.color === ejP.myGkColor && ejP.myGkColor !== ejP.myColor;
     if (p.color !== ejP.myColor && !esColorGk) return null;
-    var portero = esColorGk || p.number == 1;
+    var portero = esColorGk || (p.number == 1 && !p.sinPortero);
     return cfg.kits[(portero ? 'por' : 'jug') + ((p.eq || ejP.miKit) === 2 ? '2' : '1')];
 }
 // Colores con los que se pinta una ficha. Sustituye a la consulta directa de EJ_TEAM_COLORS.

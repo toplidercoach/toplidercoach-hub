@@ -261,6 +261,7 @@ if (hasta) {
                                     <button class="mc-btn mc-btn-editar" onclick="editarPartido('${p.id}')">✏️ Editar</button>
                                     <button class="mc-btn mc-btn-stats" onclick="abrirModalAsistenciaSesion('${p.id}', true)">💚 Wellness</button>
                                     <button class="mc-btn mc-btn-stats" onclick="abrirModalResultado('${p.id}')">📊 Stats</button>
+                                    ${p.opponent && typeof rvAbrirPorNombre === 'function' ? `<button class="mc-btn mc-btn-ver" data-rival="${String(p.opponent).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" onclick="rvAbrirPorNombre(this.dataset.rival)" title="Abrir la ficha de este rival en Rivales">🛡️ Rival</button>` : ''}
                                     <button class="mc-btn mc-btn-eliminar" onclick="eliminarPartido('${p.id}')">🗑️</button>
                                 </div>
                             </div>

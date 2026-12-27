@@ -152,7 +152,7 @@
     function sisLeer() { var wm = pp.planActual.weekly_map || {}; var x = wm.sistemas && typeof wm.sistemas === 'object' ? wm.sistemas : {}; return { notes: x.notes || '', media: Array.isArray(x.media) ? x.media : [], rival_media: Array.isArray(x.rival_media) ? x.rival_media : [] }; }
     async function sisGuardar(x) {
         var wm = pp.planActual.weekly_map || {}; wm.sistemas = x;
-        try { await supabaseClient.from('match_plans').update({ weekly_map: wm, updated_at: new Date().toISOString() }).eq('id', pp.planActual.id); pp.planActual.weekly_map = wm; }
+        try { await (await ppPlanReal()).from('match_plans').update({ weekly_map: wm, updated_at: new Date().toISOString() }).eq('id', pp.planActual.id); pp.planActual.weekly_map = wm; }
         catch (e) { showToast('No se pudo guardar: ' + e.message); }
     }
     window.chSisNotas = async function (v) { var x = sisLeer(); x.notes = v || ''; await sisGuardar(x); };
@@ -170,12 +170,12 @@
     async function cierreGuardar(ci) {
         var wm = pp.planActual.weekly_map || {}; wm.charla = wm.charla && typeof wm.charla === 'object' ? wm.charla : {}; wm.charla.cierre = ci;
         try { localStorage.setItem('tlc_charla_cierre', JSON.stringify({ titulo: ci.titulo, texto: ci.texto, media: ci.media.filter(function (m) { return m.type !== 'image' || (m.url || '').length < 200; }) })); } catch (e) {}
-        try { await supabaseClient.from('match_plans').update({ weekly_map: wm, updated_at: new Date().toISOString() }).eq('id', pp.planActual.id); pp.planActual.weekly_map = wm; }
+        try { await (await ppPlanReal()).from('match_plans').update({ weekly_map: wm, updated_at: new Date().toISOString() }).eq('id', pp.planActual.id); pp.planActual.weekly_map = wm; }
         catch (e) { showToast('No se pudo guardar el cierre: ' + e.message); }
     }
     async function cfgGuardar(cfg) {
         var wm = pp.planActual.weekly_map || {}; var ant = wm.charla && typeof wm.charla === 'object' ? wm.charla : {}; wm.charla = { off: cfg.off, orden: cfg.orden, cierre: ant.cierre || null };
-        try { await supabaseClient.from('match_plans').update({ weekly_map: wm, updated_at: new Date().toISOString() }).eq('id', pp.planActual.id); pp.planActual.weekly_map = wm; }
+        try { await (await ppPlanReal()).from('match_plans').update({ weekly_map: wm, updated_at: new Date().toISOString() }).eq('id', pp.planActual.id); pp.planActual.weekly_map = wm; }
         catch (e) { showToast('No se pudo guardar la selección: ' + e.message); }
     }
     // Lista ordenada segun la configuracion guardada (las nuevas van al final, antes del cierre)

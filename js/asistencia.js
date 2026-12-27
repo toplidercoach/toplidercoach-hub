@@ -314,6 +314,9 @@ async function cargarAsistenciaRango() {
         const sesionIds = sesiones.map(s => s.id);
         const asistencias = await asisCargarAsistencias(sesionIds);
         
+        // Una sesion celebrada en la que no se paso lista no cuenta como falta: queda fuera del porcentaje
+        const sesionesConLista = new Set((asistencias || []).map(a => a.sesion_id)).size;
+
         // Calcular stats por jugador
         let htmlRows = '';
         let totalPorcentaje = 0;
@@ -321,7 +324,7 @@ async function cargarAsistenciaRango() {
         for (const jugador of jugadores) {
             const asistJugador = asistencias ? asistencias.filter(a => a.jugador_id === jugador.id) : [];
             const asistencias_si = asistJugador.filter(a => a.asistio === true).length;
-            const porcentaje = totalSesiones > 0 ? Math.round((asistencias_si / totalSesiones) * 100) : 0;
+            const porcentaje = sesionesConLista > 0 ? Math.round((asistencias_si / sesionesConLista) * 100) : 0;
             totalPorcentaje += porcentaje;
             
             const conPeso = asistJugador.filter(a => a.peso);
@@ -347,7 +350,7 @@ async function cargarAsistenciaRango() {
                             </div>
                         </div>
                     </td>
-                    <td>${totalSesiones}</td>
+                    <td title="Sesiones con lista pasada${totalSesiones > sesionesConLista ? '. Hay ' + (totalSesiones - sesionesConLista) + ' sin lista, que no cuentan' : ''}">${sesionesConLista}${totalSesiones > sesionesConLista ? ' <small style="color:#9ca3af">de ' + totalSesiones + '</small>' : ''}</td>
                     <td>${asistencias_si}</td>
                     <td class="${clasePorc}">${porcentaje}%</td>
                     <td>${promPeso} kg</td>
@@ -1049,7 +1052,8 @@ async function generarPDFJugador(jugadorId) {
         const totalSesiones = sesiones ? sesiones.length : 0;
         const asistio = asistencias ? asistencias.filter(a => a.asistio === true).length : 0;
         const faltas = asistencias ? asistencias.filter(a => a.asistio === false).length : 0;
-        const porcentaje = totalSesiones > 0 ? Math.round((asistio / totalSesiones) * 100) : 0;
+        // Solo cuentan las sesiones en las que se le paso lista (presente o ausente)
+        const porcentaje = (asistio + faltas) > 0 ? Math.round((asistio / (asistio + faltas)) * 100) : 0;
         
         const conPeso = asistencias ? asistencias.filter(a => a.peso) : [];
         const conWellness = asistencias ? asistencias.map(a => wIndiceBienestar(a)).filter(v => v !== null) : [];
@@ -1244,12 +1248,14 @@ async function generarPDFPlantillaGeneral() {
         const sesionIds = sesiones.map(s => s.id);
         const asistencias = await asisCargarAsistencias(sesionIds);
         
+        // Las sesiones sin lista no cuentan como falta
+        const sesionesConListaPdf = new Set((asistencias || []).map(a => a.sesion_id)).size;
         // Calcular stats por jugador
         const statsJugadores = jugadores.map(j => {
             const asistJ = asistencias ? asistencias.filter(a => a.jugador_id === j.id) : [];
             const si = asistJ.filter(a => a.asistio === true).length;
             const no = asistJ.filter(a => a.asistio === false).length;
-            const pct = totalSesiones > 0 ? Math.round((si / totalSesiones) * 100) : 0;
+            const pct = sesionesConListaPdf > 0 ? Math.round((si / sesionesConListaPdf) * 100) : 0;
             const cW = asistJ.map(a => wIndiceBienestar(a)).filter(v => v !== null); const cM = asistJ.filter(a => a.estado_muscular !== null && a.estado_muscular !== undefined); const cP = asistJ.filter(a => a.peso);
             return {
                 ...j, asistencias: si, ausencias: no, porcentaje: pct,

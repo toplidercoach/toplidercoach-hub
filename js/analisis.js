@@ -23,6 +23,32 @@ let analisisPartidoAbierto = '';
     });
 });
 
+// Si el analisis aun no tiene sistema ni alineacion, se traen los que ya se pusieron en Partidos.
+// Los dos campos no ordenan igual los puestos: cada jugador va al puesto mas cercano al que tenia.
+function analisisTraerDePartidos(partido) {
+    const sel = document.getElementById('team-formation-initial');
+    if (!sel || sel.value || !partido.formacion) return;
+    const sistema = '1-' + partido.formacion;
+    if (!SISTEMAS_POSICIONES[sistema] || ![...sel.options].some(o => o.value === sistema)) return;
+    sel.value = sistema;
+    const slots = Array.isArray(partido.alineacion_slots) ? partido.alineacion_slots : [];
+    const origen = (typeof FORMACIONES_MAPA !== 'undefined' && FORMACIONES_MAPA[partido.formacion]) || [];
+    if (Object.keys(alineacionCampo).length || !slots.length || !origen.length) return;
+    const destino = SISTEMAS_POSICIONES[sistema];
+    const libres = destino.map((_, i) => i);
+    slots.forEach((jugId, i) => {
+        if (!jugId || !origen[i] || !libres.length) return;
+        let mejor = 0, dMejor = Infinity;
+        libres.forEach((idx, k) => {
+            const d = Math.pow(destino[idx].x - origen[i].x, 2) + Math.pow(destino[idx].y - origen[i].y, 2);
+            if (d < dMejor) { dMejor = d; mejor = k; }
+        });
+        alineacionCampo[libres[mejor]] = jugId;
+        libres.splice(mejor, 1);
+    });
+    if (typeof showToast === 'function') showToast('Sistema y alineación traídos de Partidos. Puedes cambiarlos.');
+}
+
 // Nombre corto para el campo: el primer apellido (antes salia el segundo)
 function analisisNombreCorto(nombre) {
     const partes = String(nombre || '').trim().split(/\s+/);
@@ -606,11 +632,12 @@ async function cargarAnalisisExistente(matchId) {
     // Cargar titulares y suplentes en el campo visual
     const { data: partido } = await supabaseClient
         .from('matches')
-        .select('titulares, suplentes')
+        .select('titulares, suplentes, formacion, alineacion_slots')
         .eq('id', matchId)
         .single();
     
     if (partido) {
+        analisisTraerDePartidos(partido);
         // Obtener fotos de los jugadores
         const titularesConFoto = await cargarFotosJugadores(partido.titulares || []);
         const suplentesConFoto = await cargarFotosJugadores(partido.suplentes || []);

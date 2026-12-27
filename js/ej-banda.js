@@ -156,6 +156,29 @@ function ejBandaSitio(j, g, rival) {
     for (n = 0; n < 12 && ocupado(x, y); n++) x += rival ? -26 : 26;
     return { x: x, y: y };
 }
+// Ficha sin nombre del mismo equipo que mejor encaja con el puesto del jugador (o null si no hay).
+// El portero ocupa la ficha de portero de la formación (la del 1); los demás, la de su línea y su lado.
+function ejBandaFichaLibre(j, g, rival) {
+    var libres = ejP.players.filter(function (p) {
+        return !p.name && p.team !== 'tarea' && ejEsRival(p) === rival && !p.rol;
+    });
+    var esDelPortero = function (p) { return p.number == 1 && !p.sinPortero && !p.colorFijo; };
+    if (g[0] === 'POR') return libres.filter(esDelPortero)[0] || null;
+    var candidatas = libres.filter(function (p) { return !esDelPortero(p); });
+    if (!candidatas.length) return null;
+    // Profundidad: 0 en la portería propia. Defensas a las fichas más retrasadas, delanteros a las más adelantadas.
+    var prof = function (p) { return rival ? ejP.svgW - p.x : p.x; };
+    var profs = candidatas.map(prof).sort(function (a, b) { return a - b; });
+    var meta = g[0] === 'DEF' ? profs[0] : g[0] === 'DEL' ? profs[profs.length - 1] : profs[Math.floor((profs.length - 1) / 2)];
+    var lado = ejJugLadoFino(j.position);
+    if (rival) lado = 2 - lado;
+    var yi = 40 + (0.22 + lado * 0.28) * (ejP.svgH - 80);
+    // Las fichas de una misma línea no están todas a la misma altura (el punta va algo más arriba que los extremos):
+    // se da un margen para que dentro de la línea mande el lado.
+    var margen = ejP.svgW * 0.08;
+    var dist = function (p) { return Math.max(0, Math.abs(prof(p) - meta) - margen) * 3 + Math.abs(p.y - yi); };
+    return candidatas.slice().sort(function (a, b) { return dist(a) - dist(b); })[0];
+}
 // ¿Se pueden pasar puntos del campo a puntos de la pantalla? (sin cámara inclinada)
 function ejBandaPantalla(x, y) {
     var svg = document.getElementById('ej-svg');
@@ -233,6 +256,23 @@ function ejBandaMeter(indices, uno) {
         if (rival) grupo.reverse();
         grupo.forEach(function (i, k) {
             var j = lista[i];
+            // Si hay fichas sin nombre de este equipo (las que pone «Formación»), el jugador ocupa la de su puesto
+            var libre = ejBandaFichaLibre(j, g, rival);
+            if (libre) {
+                var gk = g[0] === 'POR';
+                libre.name = j.name;
+                libre.number = (j.number === null || j.number === undefined) ? '' : j.number;
+                libre.photo = j.photo || null;
+                libre.showNumber = lab !== 'name' && lab !== 'solotexto';
+                libre.showName = lab !== 'num';
+                libre.soloTexto = lab === 'solotexto';
+                libre.color = rival ? (gk ? ejP.rivalGkColor : ejP.rivalColor) : (gk ? ejP.myGkColor : ejP.myColor);
+                libre.sinPortero = !gk; // un jugador de campo con el dorsal 1 no se pinta de portero
+                delete libre.colorFijo;
+                nuevos.push({ i: i, p: libre });
+                ultimo = libre;
+                return;
+            }
             var x = (rival ? 1 - g[2] : g[2]) * ejP.svgW;
             var alto = ejP.svgH - 80;
             var y, n;

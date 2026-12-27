@@ -187,7 +187,7 @@ function ejObjBar() {
     if (hay('equipment') || hay('player')) sat.push({ ic: 'tam', fn: 'ejOrbDial(\'tam\')', t: 'Tamaño: arrastra el pomo para hacerlo más grande o más pequeño', on: ejOrb.dial === 'tam' });
     var col = null;
     if (uno) {
-        var colJug = uno.type === 'player' && uno.obj.number == 1 && uno.obj.team !== 'tarea' && !uno.obj.colorFijo
+        var colJug = uno.type === 'player' && uno.obj.number == 1 && uno.obj.team !== 'tarea' && !uno.obj.colorFijo && !uno.obj.sinPortero
             ? (ejEsRival(uno.obj) ? ejP.rivalGkColor : ejP.myGkColor) : uno.obj.color;
         col = uno.type === 'player' ? ejFichaColores(uno.obj, colJug).fill : (uno.obj.color || '#94a3b8');
         sat.push({ color: col, fn: 'ejOrbColor()', t: 'Color', on: !!ejP._objPaleta });
