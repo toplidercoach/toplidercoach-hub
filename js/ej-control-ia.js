@@ -7,7 +7,7 @@ const A = window.ejAnimarIA, V = window.ejCrearIA; if (!A || !V) return;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v, d) => { const t = Math.abs(v).toFixed(d), [a, b] = t.split('.'); return (v < 0 && +t ? '−' : '') + a.replace(/\B(?=(\d{3})+$)/g, '.') + (b ? ',' + b : ''); };
 const eur = v => num(+v, 2) + ' €', ent = v => num(+v, 0);
-const QUE = { crear: 'Pedir 3 propuestas', ajustar: 'Cambiar una tarea', animar: 'Animar' };
+const QUE = { sesion: 'Preparar una sesión', crear: 'Pedir 3 propuestas', ajustar: 'Cambiar una tarea', animar: 'Animar' };
 const MINIMO = 30;            // créditos gastados en 30 días para fiarse de la media
 const REFERENCIA = 0.022;     // € por crédito, medidos el 27/12/2026 con Sonnet 5.6 (sin uso suficiente todavía)
 const CSS = `#eia .ks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}#eia .k{background:#1e293b;border-radius:12px;padding:14px 16px}#eia .k span{display:block;font-size:14px;color:#cbd5e1}#eia .k b{display:block;font-size:26px;line-height:1.3;color:#fff;font-variant-numeric:tabular-nums}#eia .k small{font-size:13px;color:#a9b6c9}#eia .k.fin{outline:2px solid #a78bfa}

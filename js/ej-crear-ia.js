@@ -107,6 +107,24 @@ async function arrancar(v) { // saldo primero: si la cuenta no puede usar la IA,
   return true;
 }
 
+// Dibujo de una tarea, cada uno con sus propios identificadores
+const svg = t => `<svg viewBox="0 0 800 500" role="img" aria-label="Dibujo de ${esc(t.titulo)}">${ids(A.dibujo(aPizarra(t)))}</svg>`;
+let serie = 0; const ids = h => { const p = 'p' + (++serie) + '-'; return h.replace(/id="ia-/g, `id="${p}`).replace(/url\(#ia-/g, `url(#${p}`).replace(/href="#ia-/g, `href="#${p}`); }; // cada dibujo con sus propios identificadores
+async function trabajar(v, cuerpo, titulo, bien, mal, espera) { // pide algo al servidor con la ventana en espera
+  v.alVolver = null; cuerpo.peticion = crypto.randomUUID();
+  v.cuerpo.innerHTML = `<div class="c" style="max-width:560px;margin:8vh auto 0"><h3>${esc(titulo)}</h3><div class="bar"><i></i></div><p role="status">${espera || 'Puede tardar uno o dos minutos.'} No cierres esta ventana.</p></div>`;
+  let r = null;
+  for (let k = 0; k < 20 && v.vivo; k++) { // si se corta la conexión se repite la misma petición, que no se cobra dos veces
+    try { r = await A.llamar(cuerpo); } catch (e) { r = null; }
+    if (r && !(k && r.error === 'en_curso')) break;
+    await new Promise(f => setTimeout(f, 8000));
+  }
+  if (r && r.saldo != null && S) S.saldo = r.saldo; pinSaldo(); if (!v.vivo) return; v.pon();
+  if (!r) return mal('Se ha cortado la conexión. Si la petición no se termina, tus créditos vuelven solos en unos minutos.');
+  if (r.error) return mal(esc(r.error === 'no_posible' ? 'No queda claro qué quieres entrenar. No se te ha cobrado nada. Cuéntalo con más detalle.' : A.fallo(r.error)));
+  bien(r);
+}
+
 /* ---------- 3. Crear, elegir, ajustar y añadir ---------- */
 // Desde la pizarra (op.pizarra) la tarea se abre dibujada en ella; desde el planificador se añade a un bloque
 const conDibujo = () => ejP.players.length + ejP.lines.length + ejP.shapes.length + ejP.texts.length + ejP.equipment.length > 0;
@@ -134,29 +152,12 @@ async function crear(seccion, op = {}) {
       if (F.texto.trim().length < 8) { t.focus(); return A.avisa('Escribe qué quieres entrenar.', 'warning'); }
       const ed = [F.jug && `Jugadores de campo, contando comodines: ${+F.jug}.`, F.por !== '' && `Porteros: ${+F.por}.`, F.min && `Tiempo total con descansos: ${+F.min} minutos.`, F.dia && `Día: ${F.dia} (MD es el día de partido).`, F.edad && `Edad: ${F.edad}.`].filter(Boolean).join(' ');
       const p = F.texto.trim() + (ed ? '. DATOS: ' + ed : '');
-      trabajar({ accion: 'crear', pedido: p }, 'Diseñando tus tres tareas', r => { pedido = p; pideJug = +F.jug || 0; tareas = r.tareas; atras = {}; sel = 0; guarda(); elegir(); }, pedir);
+      trabajar(v, { accion: 'crear', pedido: p }, 'Diseñando tus tres tareas', r => { pedido = p; pideJug = +F.jug || 0; tareas = r.tareas; atras = {}; sel = 0; guarda(); elegir(); }, pedir);
     };
     t.focus();
   }
 
-  async function trabajar(cuerpo, titulo, bien, mal) {
-    v.alVolver = null; cuerpo.peticion = crypto.randomUUID();
-    C.innerHTML = `<div class="c" style="max-width:560px;margin:8vh auto 0"><h3>${esc(titulo)}</h3><div class="bar"><i></i></div><p role="status">Puede tardar uno o dos minutos. No cierres esta ventana.</p></div>`;
-    let r = null;
-    for (let k = 0; k < 20 && v.vivo; k++) { // si se corta la conexión se repite la misma petición, que no se cobra dos veces
-      try { r = await A.llamar(cuerpo); } catch (e) { r = null; }
-      if (r && !(k && r.error === 'en_curso')) break;
-      await new Promise(f => setTimeout(f, 8000));
-    }
-    if (r && r.saldo != null && S) S.saldo = r.saldo; pinSaldo(); if (!v.vivo) return; v.pon();
-    if (!r) return mal('Se ha cortado la conexión. Si la petición no se termina, tus créditos vuelven solos en unos minutos.');
-    if (r.error) return mal(esc(r.error === 'no_posible' ? 'No queda claro qué tarea quieres. No se te ha cobrado nada. Cuéntalo con más detalle.' : A.fallo(r.error)));
-    bien(r);
-  }
-
   function avisoCuenta(t) { const { campo: c, gk } = cuenta(t); return pideJug && c !== pideJug && c + gk !== pideJug ? `Pediste ${cuantos(pideJug, 'jugador', 'jugadores')} y aquí salen ${c}.` : ''; }
-  const svg = t => `<svg viewBox="0 0 800 500" role="img" aria-label="Dibujo de ${esc(t.titulo)}">${ids(A.dibujo(aPizarra(t)))}</svg>`;
-  let serie = 0; const ids = h => { const p = 'p' + (++serie) + '-'; return h.replace(/id="ia-/g, `id="${p}`).replace(/url\(#ia-/g, `url(#${p}`).replace(/href="#ia-/g, `href="#${p}`); }; // cada dibujo con sus propios identificadores
 
   function elegir() {
     v.alVolver = null;
@@ -175,7 +176,7 @@ async function crear(seccion, op = {}) {
       <label for="eic-c">Pedir un cambio</label><textarea id="eic-c" rows="3" maxlength="600" placeholder="Por ejemplo: hazlo 6 contra 6 y añade una portería">${esc(cambio)}</textarea>${falta(c) ? sinSaldo(c, 'cada cambio') : `<button type="button" style="width:100%" data-x="cambia">Cambiar la tarea (${cred(c)})</button>`}${(atras[sel] || []).length ? '<button type="button" class="dos" data-x="des">Volver a la versión anterior</button>' : ''}<button type="button" class="dos" data-x="lista">Ver las tres propuestas</button></div></div>`;
     $('#eic-n').oninput = e => { t.titulo = e.target.value; guarda(); }; const b = $('#eic-b'); if (b) b.onchange = () => bloque = b.value; $('#eic-c').oninput = e => cambio = e.target.value;
     $('[data-x=lista]').onclick = elegir; const d = $('[data-x=des]'); if (d) d.onclick = () => { tareas[sel] = atras[sel].pop(); guarda(); ver(); };
-    const k = $('[data-x=cambia]'); if (k) k.onclick = () => { if (!cambio.trim()) { $('#eic-c').focus(); return A.avisa('Escribe qué quieres cambiar.', 'warning'); } trabajar({ accion: 'ajustar', pedido, tarea: t, cambio }, 'Cambiando la tarea', r => { (atras[sel] = atras[sel] || []).push(t); tareas[sel] = r.tareas[0]; cambio = ''; guarda(); ver(); }, ver); };
+    const k = $('[data-x=cambia]'); if (k) k.onclick = () => { if (!cambio.trim()) { $('#eic-c').focus(); return A.avisa('Escribe qué quieres cambiar.', 'warning'); } trabajar(v, { accion: 'ajustar', pedido, tarea: t, cambio }, 'Cambiando la tarea', r => { (atras[sel] = atras[sel] || []).push(t); tareas[sel] = r.tareas[0]; cambio = ''; guarda(); ver(); }, ver); };
     ['sesion', 'banco', 'pizarra'].forEach(q => { const e = $(`[data-x=${q}]`); if (e) e.onclick = () => guardar(q, e); }); const y = $('[data-x=yanima]'); y.onclick = () => guardar(y.dataset.q, y, true); v.el.scrollTop = 0; $('[data-x=lista]').focus({ preventScroll: true });
   }
 
@@ -211,11 +212,11 @@ async function crear(seccion, op = {}) {
 /* ---------- 4. Créditos ---------- */
 async function creditos() {
   const v = ventana('Tus créditos'); if (!v) return; if (!(await arrancar(v))) return;
-  const QUE = { crear: 'Tres propuestas de tarea', ajustar: 'Cambio en una tarea', animar: 'Animación' };
+  const QUE = { sesion: 'Sesión completa', crear: 'Tres propuestas de tarea', ajustar: 'Cambio en una tarea', animar: 'Animación' };
   const pinta = () => {
     const c = S.costes, m = S.movimientos || [], tareasCompletas = Math.floor(S.paquete / (c.crear + c.ajustar + c.animar));
     v.cuerpo.innerHTML = `<div class="g"><div class="c"><h3>Últimos movimientos</h3><ul class="mov">${m.map(x => `<li><span>${esc(x.tipo === 'regalo' ? 'Regalo de bienvenida' : x.tipo === 'compra' ? 'Compra de créditos' : x.tipo === 'reembolso' ? 'Reembolso' : QUE[x.accion] || 'Uso')}${x.estado === 'devuelto' ? ' (no salió, devueltos)' : x.estado === 'en_curso' ? ' (en marcha)' : ''}<br><small class="t">${esc(new Date(x.creado).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}</small></span><b>${x.estado === 'devuelto' ? '0' : (x.creditos > 0 ? '+' : '−') + Math.abs(x.creditos)}</b></li>`).join('')}</ul></div>
-      <div class="c"><h3>Tienes ${cred(S.saldo)}</h3><p>Para qué sirven:</p><ul class="mov" style="margin-bottom:16px"><li><span>Pedir 3 propuestas de tarea</span><b>${c.crear}</b></li><li><span>Cambiar una tarea con una frase</span><b>${c.ajustar}</b></li><li><span>Animar un ejercicio</span><b>${c.animar}</b></li></ul>${A.htmlComprar(S)}<p class="t">${S.paquete} créditos dan para unas ${tareasCompletas} tareas pedidas, cambiadas una vez y animadas. Dibujar, guardar y añadir a la sesión no gasta.</p><p class="t" style="font-size:13px;margin:0">Las propuestas y animaciones se generan con inteligencia artificial a partir de lo que escribes. Revísalas antes de llevarlas al campo.</p>${S.admin && window.ejControlIA ? '<hr><button type="button" class="dos" data-x="control">Control del negocio (solo lo ves tú)</button>' : ''}</div></div>`;
+      <div class="c"><h3>Tienes ${cred(S.saldo)}</h3><p>Para qué sirven:</p><ul class="mov" style="margin-bottom:16px">${c.sesion && window.ejSesionIA ? `<li><span>Preparar una sesión completa</span><b>${c.sesion}</b></li>` : ''}<li><span>Pedir 3 propuestas de tarea</span><b>${c.crear}</b></li><li><span>Cambiar una tarea con una frase</span><b>${c.ajustar}</b></li><li><span>Animar un ejercicio</span><b>${c.animar}</b></li></ul>${A.htmlComprar(S)}<p class="t">${S.paquete} créditos dan para unas ${tareasCompletas} tareas pedidas, cambiadas una vez y animadas. Dibujar, guardar y añadir a la sesión no gasta.</p><p class="t" style="font-size:13px;margin:0">Las propuestas y animaciones se generan con inteligencia artificial a partir de lo que escribes. Revísalas antes de llevarlas al campo.</p>${S.admin && window.ejControlIA ? '<hr><button type="button" class="dos" data-x="control">Control del negocio (solo lo ves tú)</button>' : ''}</div></div>`;
     const k = v.$('[data-x=control]'); if (k) k.onclick = () => { v.cerrar(); window.ejControlIA.abrir(); };
   };
   v.alVolver = pinta; pinta();
@@ -242,6 +243,6 @@ function ponerPizarra() {
   nav.insertBefore(g, nav.querySelector('#ej-jugbar')); pinSaldo(); saldoInicial(); if (typeof ejFranjaAjustar === 'function') ejFranjaAjustar();
 }
 function init() { if (!A.activo()) return; estilos(); let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); document.addEventListener('hubReady', () => { if (document.querySelector('.eic-cr')) saldoInicial(); }); }
-window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana };
+window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana, arrancar, trabajar, svg, espacio, total, tiempo, cuenta, cuantos, cred, miniatura, imagen, quien, falta: coste => S.saldo < coste, saldo: () => S };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
