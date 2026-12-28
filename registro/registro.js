@@ -1,15 +1,18 @@
 // Registro propio de TopLiderCoach: elegir plan, crear la cuenta y pagar en Stripe o PayPal. Sin WordPress.
-// En pruebas: solo funciona con el pase que da el administrador (#pase=…). Los datos de la tarjeta nunca pasan por aquí.
+// Con «?prueba» habla con el registro de pruebas (función «registro»); sin él, con el de verdad («registro/real»).
+// En pruebas, o mientras el de verdad está cerrado, hace falta el pase que da el administrador (#pase=…). Los datos de la tarjeta nunca pasan por aquí.
 (function () {
 'use strict';
 var BASE = 'https://cqteodxyvavyroxeshoz.supabase.co', CLAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxdGVvZHh5dmF2eXJveGVzaG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUyNzc2OTksImV4cCI6MjA4MDg1MzY5OX0.8sJC6twae2pnrf8NDVlOV2KnSOhBC1RrqWC0IiuE614';
+var q = new URLSearchParams(location.search), PRUEBA = q.has('prueba'), FUNCION = PRUEBA ? 'registro' : 'registro/real';
+function enlace(x) { return '?' + (PRUEBA ? 'prueba' + (x ? '&' : '') : '') + (x || ''); }
 var app = document.getElementById('app'), eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 var PLANES = [['mensual', 'Mensual', 10.9, 'Se paga cada mes'], ['trimestral', 'Trimestral', 24, 'Cada 3 meses. Sale a 8 € al mes'], ['anual', 'Anual', 85, 'Cada año. Sale a 7,08 € al mes']];
 var NOMBRE = {}; PLANES.forEach(function (p) { NOMBRE[p[0]] = p[1]; });
 var ERROR = {
   nombre: 'Escribe tu nombre.', correo: 'Revisa el correo, no parece correcto.', clave: 'La contraseña tiene que tener 8 caracteres o más.', condiciones: 'Tienes que aceptar las condiciones para seguir.',
   ya_existe: 'Ese correo ya tiene cuenta. Entra con ella o usa otro correo.', ya_suscrito: 'Ese correo ya tiene una suscripción activa. No hace falta que pagues otra vez.',
-  falta_stripe: 'El pago con tarjeta todavía no está preparado.', falta_paypal: 'El pago con PayPal todavía no está preparado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas.',
+  falta_stripe: 'El pago con tarjeta todavía no está preparado.', falta_paypal: 'El pago con PayPal todavía no está preparado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.', clave_no_es_real: 'El pago con tarjeta todavía no está preparado.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas.',
   falta_correo: 'El envío de correos todavía no está preparado.', enlace: 'Este enlace ya se ha usado o ha caducado. Pide otro.',
   codigo: 'Ese código no existe o ya no vale.', codigo_plan: 'Ese código es para otro plan.', codigo_usado: 'Ya usaste ese código en tu suscripción anterior.', muchos: 'Has hecho demasiados intentos seguidos. Espera una hora y vuelve a probar.',
   pase: 'Tu pase de prueba ha caducado. Vuelve a abrir esta página desde el administrador.'
@@ -21,18 +24,19 @@ function el(t, p, h) {
   return e;
 }
 function dia(f) { return new Date(f).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric' }); }
-function dato(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
+function dato(k, v) { if (!PRUEBA) k += '-real'; try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
 function enviar(url, datos, token) {
   return fetch(BASE + url, { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + (token || CLAVE), 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || 'error'); e.estado = r.status; throw e; } return j; }); });
 }
-function funcion(datos, token) { return enviar('/functions/v1/registro', datos, token); }
+function funcion(datos, token) { return enviar('/functions/v1/' + FUNCION, datos, token); }
 function queja(e) { return ERROR[e.message] || 'No se ha podido hacer. Prueba otra vez en un momento.'; }
+function alRegistroDeSiempre() { location.replace('https://toplidercoach.com/registrarse/'); }
 function poner(h) { app.replaceChildren.apply(app, h); scrollTo(0, 0); }
 
 /* ---------- Alta ---------- */
-function alta(volver) {
-  var q = new URLSearchParams(location.search), elegido = NOMBRE[q.get('plan')] ? q.get('plan') : 'anual';
+function alta(volver, opciones) {
+  var elegido = NOMBRE[q.get('plan')] ? q.get('plan') : 'anual';
   var m = el('p', { class: 'mal', role: 'alert' }), b = el('button', { class: 'btn', type: 'submit' }, 'Ir a pagar'), pp = el('input', { type: 'radio', name: 'via', value: 'paypal' }), ppT = el('span', { class: 'gris' }, 'Con tu cuenta de PayPal');
   var precio = {}, nota = {}, dto = null, cod = el('input', { name: 'codigo', id: 'codigo', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '30' }), dice = el('p', { class: 'gris', role: 'status' }), aplicar = el('button', { class: 'btn dos', type: 'button', onclick: ponerCodigo }, 'Aplicar');
   function pintarPrecios() {
@@ -78,17 +82,17 @@ function alta(volver) {
       el('label', { class: 'acepta' }, [el('input', { type: 'checkbox', name: 'acepta' }), el('span', {}, ['He leído y acepto los ', el('a', { href: 'https://toplidercoach.com/terminos-y-condiciones-tienda/', target: '_blank', rel: 'noopener' }, 'términos y condiciones'), ' y autorizo los cobros de la suscripción. Se renueva sola hasta que la canceles, y puedes hacerlo cuando quieras desde tu cuenta.'])]),
       m, b])
   ]);
-  poner([el('h1', {}, volver ? 'Vuelve a TopLiderCoach' : 'Crea tu cuenta'), volver ? null : el('p', { class: 'gris' }, ['¿Ya tienes cuenta? ', el('a', { href: '?cuenta' }, 'Entra aquí'), '.']), f].filter(Boolean));
+  poner([el('h1', {}, volver ? 'Vuelve a TopLiderCoach' : 'Crea tu cuenta'), volver ? null : el('p', { class: 'gris' }, ['¿Ya tienes cuenta? ', el('a', { href: enlace('cuenta') }, 'Entra aquí'), '.']), f].filter(Boolean));
   if (q.get('codigo')) { cod.value = q.get('codigo').slice(0, 30); ponerCodigo(); }
-  funcion({ accion: 'opciones', pase: dato('pase') }).then(function (o) { if (!o.paypal) { pp.disabled = true; ppT.textContent = 'Todavía no está preparado'; } if (!o.tarjeta) m.textContent = ERROR.falta_stripe; }).catch(function (e) { m.textContent = queja(e); });
+  (opciones ? Promise.resolve(opciones) : funcion({ accion: 'opciones', pase: dato('pase') })).then(function (o) { if (!o.paypal) { pp.disabled = true; ppT.textContent = 'Todavía no está preparado'; } if (!o.tarjeta) m.textContent = ERROR.falta_stripe; }).catch(function (e) { m.textContent = queja(e); });
 }
 
 /* ---------- Al volver del pago ---------- */
 function vuelta(id, veces) {
   if (!veces) poner([el('h1', {}, 'Confirmando tu pago…'), el('p', { class: 'gris' }, 'Tarda unos segundos. No cierres esta página.')]);
   funcion({ accion: 'estado', alta: id, pase: dato('pase') }).then(function (r) {
-    if (r.entra) return poner([el('h1', {}, 'Ya tienes acceso'), el('p', {}, ['Tu plan ' + NOMBRE[r.plan].toLowerCase() + ' está activo. Entra con el correo ', el('b', {}, r.correo), ' y la contraseña que acabas de elegir.']), el('div', { class: 'botones' }, el('a', { class: 'btn', href: '?cuenta' }, 'Entrar en mi cuenta'))]);
-    if (veces >= 12) return poner([el('h1', {}, 'El pago aún no está confirmado'), el('p', {}, 'Si has terminado de pagar, espera un minuto y vuelve a mirar. No pagues otra vez.'), el('div', { class: 'botones' }, [el('button', { class: 'btn', onclick: function () { vuelta(id, 0); } }, 'Volver a mirar'), el('a', { class: 'btn dos', href: '?' }, 'Volver al registro')])]);
+    if (r.entra) return poner([el('h1', {}, 'Ya tienes acceso'), el('p', {}, ['Tu plan ' + NOMBRE[r.plan].toLowerCase() + ' está activo. Entra con el correo ', el('b', {}, r.correo), ' y la contraseña que acabas de elegir.']), el('div', { class: 'botones' }, el('a', { class: 'btn', href: enlace('cuenta') }, 'Entrar en mi cuenta'))]);
+    if (veces >= 12) return poner([el('h1', {}, 'El pago aún no está confirmado'), el('p', {}, 'Si has terminado de pagar, espera un minuto y vuelve a mirar. No pagues otra vez.'), el('div', { class: 'botones' }, [el('button', { class: 'btn', onclick: function () { vuelta(id, 0); } }, 'Volver a mirar'), el('a', { class: 'btn dos', href: enlace('') }, 'Volver al registro')])]);
     setTimeout(function () { vuelta(id, (veces || 0) + 1); }, 2500);
   }).catch(function (e) { poner([el('h1', {}, 'No se ha podido comprobar el pago'), el('p', { class: 'mal' }, queja(e)), el('div', { class: 'botones' }, el('button', { class: 'btn', onclick: function () { vuelta(id, 0); } }, 'Volver a mirar'))]); });
 }
@@ -100,7 +104,7 @@ function entrar(aviso) {
     ev.preventDefault(); b.disabled = true; m.textContent = '';
     enviar('/auth/v1/token?grant_type=password', { email: c.value.trim(), password: p.value }).then(function (j) { dato('cuenta', j.access_token); return cuenta(); })
       .catch(function (e) { b.disabled = false; m.textContent = e.estado === 400 ? 'El correo o la contraseña no son correctos.' : 'No se ha podido entrar. Prueba otra vez en un momento.'; });
-  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: '?olvido' }, '¿Has olvidado la contraseña?'))]);
+  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: enlace('olvido') }, '¿Has olvidado la contraseña?'))]);
   c.focus();
 }
 function olvido() {
@@ -127,7 +131,7 @@ function claveNueva(codigo) {
 function cuenta(datos) {
   var t = dato('cuenta'); if (!t) { entrar(); return Promise.resolve(); }
   return (datos ? Promise.resolve(datos) : funcion({ accion: 'cuenta' }, t)).then(function (d) {
-    var m = el('p', { class: 'mal', role: 'alert' }), bot = d.entra ? [el('a', { class: 'btn', href: '../' }, 'Abrir el planificador')] : [];
+    var m = el('p', { class: 'mal', role: 'alert' }), bot = d.entra ? [el('a', { class: 'btn', href: '../' }, 'Abrir el planificador'), boton('btn dos', 'Ver los contenidos de la web', function (b) { hacer('web', b, function (r) { location.href = r.ir; }); })] : [];
     function hacer(accion, b, fin) { b.disabled = true; m.textContent = ''; funcion({ accion: accion }, t).then(fin).catch(function (e) { b.disabled = false; m.textContent = queja(e); }); }
     function boton(clase, texto, hecho) { var b = el('button', { type: 'button', class: clase, onclick: function () { hecho(b); } }, texto); return b; }
     if (d.estado === 'cancelado') bot.push(boton('btn', 'Volver a suscribirme', function () { alta(t); }));
@@ -151,12 +155,15 @@ function cuenta(datos) {
 var pase = /^#pase=([\w-]{30,100})$/.exec(location.hash);
 if (pase) { dato('pase', pase[1]); history.replaceState(null, '', location.pathname + location.search); }
 var nueva = /^#nueva=([\w-]{20,200})$/.exec(location.hash);
-if (nueva) history.replaceState(null, '', location.pathname);
-var q = new URLSearchParams(location.search);
+if (nueva) history.replaceState(null, '', location.pathname + (PRUEBA ? '?prueba' : ''));
+if (dato('pase')) document.body.prepend(el('p', { class: 'prueba' }, PRUEBA ? 'En pruebas: aquí no se cobra dinero de verdad.' : 'Aún cerrado al público: solo lo ves tú. Aquí SÍ se cobra dinero de verdad.'));
 if (nueva) claveNueva(nueva[1]);
-else if (!dato('pase') && !q.has('cuenta')) poner([el('h1', {}, 'Esta página está en pruebas'), el('p', {}, ['Para suscribirte, ve a ', el('a', { href: 'https://toplidercoach.com/registrarse/' }, 'la página de registro'), '.'])]);
-else {
-  if (dato('pase')) document.body.prepend(el('p', { class: 'prueba' }, 'En pruebas: aquí no se cobra dinero de verdad.'));
-  if (q.get('vuelta')) vuelta(q.get('vuelta'), 0); else if (q.has('cuenta')) cuenta(); else if (q.has('olvido')) olvido(); else alta();
-}
+else if (q.get('vuelta')) vuelta(q.get('vuelta'), 0);
+else if (q.has('cuenta')) cuenta();
+else if (q.has('olvido')) olvido();
+else if (PRUEBA && !dato('pase')) alRegistroDeSiempre();
+// Con el registro cerrado, o si algo falla, nadie se queda sin poder suscribirse: va a la página de siempre
+else funcion({ accion: 'opciones', pase: dato('pase') }).then(function (o) { if (!o.tarjeta && !o.paypal) alRegistroDeSiempre(); else alta(null, o); }).catch(function (e) {
+  if (dato('pase')) { dato('pase', null); poner([el('h1', {}, 'Vuelve a abrir esta página'), el('p', {}, queja(e))]); } else alRegistroDeSiempre();
+});
 })();

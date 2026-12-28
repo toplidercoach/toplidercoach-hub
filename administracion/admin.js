@@ -26,7 +26,7 @@ function auth(tipo, datos) {
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error_code || j.msg || 'error'); e.estado = r.status; throw e; } guardar(j); return j; }); });
 }
 function funcion(datos, token) {
-  var cual = datos.para || 'suscriptores'; // «registro» es la función del registro nuevo
+  var cual = datos.para || 'suscriptores'; // «registro» y «registro/real» son las funciones del registro nuevo
   return fetch(BASE + '/functions/v1/' + cual, { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + (token || CLAVE), 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || 'error'); e.estado = r.status; throw e; } return j; }); });
 }
@@ -85,7 +85,7 @@ function cifra(t, v, s) { return el('div', { class: 'cifra' }, [el('span', { cla
 function suma(l) { return eur.format(l.reduce(function (a, p) { return a + (+p.precio || 0); }, 0)); }
 function aStripe(p) { return p && /^cus_/.test(p.cliente || '') ? el('a', { href: 'https://dashboard.stripe.com/customers/' + encodeURIComponent(p.cliente), target: '_blank', rel: 'noopener noreferrer' }, 'Ver en Stripe') : null; }
 
-/* ---------- Registro nuevo (en pruebas, sin dinero de verdad) ---------- */
+/* ---------- Registro nuevo: el de verdad arriba y el de pruebas, sin dinero, debajo ---------- */
 var PASOS = [
   ['alta', 'Alta con tarjeta: se cobra y se crea la cuenta', null, function (r) { return r.estado === 'activo' && r.cuenta && r.cobrados === 1 && r.entra; }],
   ['renueva', 'Pasa un mes: se renueva y sigue entrando', ['avanzar'], function (r) { return r.estado === 'activo' && r.cobrados === 2 && r.entra; }],
@@ -95,29 +95,59 @@ var PASOS = [
   ['termina', 'Llega la fecha: pierde el acceso y no se cobra más', ['avanzar'], function (r) { return r.estado === 'cancelado' && r.cobrados === 3 && !r.entra; }]
 ];
 var PLAN = { mensual: 'Mensual', trimestral: 'Trimestral', anual: 'Anual' };
-var FALTA = { codigo_nombre: 'El código tiene que tener entre 3 y 30 letras o números, sin espacios.', codigo_porcentaje: 'El descuento tiene que ir del 5 al 90 %.', codigo_fecha: 'La fecha tiene que ser futura.', codigo_usos: 'El máximo de usos tiene que ser un número.', codigo_repetido: 'Ese código ya existe.', falta_stripe: 'Falta guardar la clave de pruebas de Stripe.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas. No se ha usado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.' };
+var FALTA = { codigo_nombre: 'El código tiene que tener entre 3 y 30 letras o números, sin espacios.', codigo_porcentaje: 'El descuento tiene que ir del 5 al 90 %.', codigo_fecha: 'La fecha tiene que ser futura.', codigo_usos: 'El máximo de usos tiene que ser un número.', codigo_repetido: 'Ese código ya existe.', falta_stripe: 'Falta guardar la clave de pruebas de Stripe.', falta_paypal: 'Faltan las claves de PayPal.', falta_correo: 'Falta el buzón de los correos.', clave_no_es_real: 'La clave de Stripe guardada no es la de cobros reales. No se ha usado.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas. No se ha usado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.' };
 function reg(d) { d.para = 'registro'; return pedir(d); }
+function regReal(d) { d.para = 'registro/real'; return pedir(d); }
+function tablaAltas(l) {
+  return tabla([['Nombre'], ['Correo'], ['Plan'], ['Pago'], ['Estado'], ['Acceso hasta'], ['Alta']], l.map(function (a) {
+    return fila([a.nombre, a.correo, PLAN[a.plan] + (a.codigo ? ' · ' + a.codigo : ''), a.via === 'tarjeta' ? 'Tarjeta' : 'PayPal', { sin_terminar: 'Sin terminar', activo: a.se_cancela ? 'Cancelado, aún entra' : 'Activo', pago_fallido: 'Cobro fallido', cancelado: 'Terminado' }[a.estado], cl('f', dia(a.acceso_hasta)), cl('f', hora(a.creado))]);
+  }));
+}
+// Se abre la pestaña antes de pedir el pase para que el navegador no la bloquee
+function abrirConPase(pide, ruta) {
+  var v = window.open('', '_blank'); if (v) v.opener = null;
+  return pide({ accion: 'pase' }).then(function (j) { var u = new URL(ruta + '#pase=' + j.pase, location.href).href; if (v) v.location.replace(u); else location.href = u; }, function (e) { if (v) v.close(); throw e; });
+}
+function registroReal(c) {
+  var m = el('p', { class: 'mal', role: 'alert' }), zona = el('div', {}, el('p', { class: 'gris' }, 'Cargando…'));
+  c.append(el('h1', {}, 'Registro nuevo'), m, zona);
+  function hacer(b, f) { b.disabled = true; m.textContent = ''; return f().catch(function (e) { m.textContent = FALTA[e.message] || 'No se ha podido hacer. Prueba otra vez.'; }).then(function () { b.disabled = false; }); }
+  function ver() {
+    return regReal({ accion: 'panel' }).then(function (r) {
+      var listo = r.stripe === 'lista' && r.paypal === 'lista' && r.correo === 'lista';
+      var probar = el('button', { class: 'btn dos', type: 'button', disabled: r.stripe === 'lista' || r.paypal === 'lista' ? null : '', onclick: function () { hacer(probar, function () { return abrirConPase(regReal, '../registro/'); }); } }, 'Probarlo yo antes');
+      var abrir = el('button', { class: 'btn', type: 'button', disabled: listo || r.abierto ? null : '', onclick: function () {
+        if (!abrir.dataset.si) { abrir.dataset.si = '1'; abrir.textContent = r.abierto ? 'Sí, cerrar' : 'Sí, abrir y cobrar de verdad'; return; }
+        hacer(abrir, function () { return regReal({ accion: 'abrir', si: !r.abierto }).then(ver); });
+      } }, r.abierto ? 'Cerrar el registro' : 'Abrir al público');
+      zona.replaceChildren(
+        el('p', { class: r.abierto ? 'bien' : 'gris' }, r.abierto ? 'Abierto. Los clientes nuevos se suscriben aquí y se les cobra de verdad.' : 'Cerrado. Quien llegue va a la página de registro de siempre.'),
+        el('div', { class: 'cifras' }, [cifra('Tarjeta (Stripe)', r.stripe === 'lista' ? 'Lista' : 'Falta la clave', r.stripe === 'otra' ? 'La guardada no es la de cobros reales' : null), cifra('PayPal', r.paypal === 'lista' ? 'Listo' : 'Faltan las claves'), cifra('Correos a los clientes', r.correo === 'lista' ? 'Listos' : 'Falta el buzón')]),
+        el('div', { class: 'filtros' }, [abrir, probar]), el('p', { class: 'gris' }, '«Probarlo yo antes» cobra de verdad: usa tu tarjeta y luego devuélvete el pago desde Stripe o PayPal.'),
+        el('h2', {}, 'Altas'), r.altas.length ? tablaAltas(r.altas) : el('p', { class: 'gris' }, 'Todavía no hay ninguna.'));
+    }).catch(function (e) { zona.replaceChildren(); m.textContent = 'No se ha podido cargar. Prueba otra vez.'; });
+  }
+  ver();
+}
 function registro(c) {
   var m = el('p', { class: 'mal', role: 'alert' }), lista = el('ol', { class: 'claves' }), zona = el('div', {}, el('p', { class: 'gris' }, 'Cargando…'));
-  c.append(el('h1', {}, 'Registro nuevo'), el('p', { class: 'gris' }, 'El registro propio con los 3 planes, en pruebas. Aquí no se cobra dinero de verdad y los clientes no lo ven.'), m, zona);
+  registroReal(c);
+  c.append(el('h1', {}, 'Pruebas'), el('p', { class: 'gris' }, 'El mismo registro con dinero de mentira. Los clientes no lo ven.'), m, zona);
   function mal(e) { m.textContent = FALTA[e.message] || 'No se ha podido hacer. Prueba otra vez.'; }
   function ocupado(b, f) { b.disabled = true; m.textContent = ''; return f().catch(mal).then(function () { b.disabled = false; }); }
   function ver() {
     return reg({ accion: 'panel' }).then(function (r) {
       var lista_ok = r.stripe === 'lista';
       var abrir = el('button', { class: 'btn', type: 'button', disabled: lista_ok ? null : '', onclick: function () {
-        var v = window.open('', '_blank'); if (v) v.opener = null; // se abre antes de pedir el pase para que el navegador no lo bloquee
-        ocupado(abrir, function () { return reg({ accion: 'pase' }).then(function (j) { var u = new URL('../registro/#pase=' + j.pase, location.href).href; if (v) v.location.replace(u); else location.href = u; }, function (e) { if (v) v.close(); throw e; }); });
+        ocupado(abrir, function () { return abrirConPase(reg, '../registro/?prueba'); });
       } }, 'Abrir el registro de prueba');
       var auto = el('button', { class: 'btn dos', type: 'button', disabled: lista_ok ? null : '', onclick: function () { ocupado(auto, probar).then(ver); } }, 'Hacer la prueba automática');
       var borrar = el('button', { class: 'btn dos', type: 'button', onclick: function () { if (!borrar.dataset.si) { borrar.dataset.si = '1'; borrar.textContent = 'Sí, borrar las ' + r.altas.length + ' altas de prueba'; return; } ocupado(borrar, function () { return reg({ accion: 'borrar_pruebas' }).then(ver); }); } }, 'Borrar las pruebas');
       zona.replaceChildren(
-        el('div', { class: 'cifras' }, [cifra('Tarjeta (Stripe de pruebas)', r.stripe === 'lista' ? 'Lista' : 'Falta la clave', r.stripe === 'no_es_de_prueba' ? 'La guardada no es la de pruebas' : null), cifra('PayPal de pruebas', r.paypal === 'lista' ? 'Listo' : 'Faltan las claves'), cifra('Correos a los clientes', r.correo === 'lista' ? 'Listos' : 'Falta el buzón')]),
+        el('div', { class: 'cifras' }, [cifra('Tarjeta (Stripe de pruebas)', r.stripe === 'lista' ? 'Lista' : 'Falta la clave', r.stripe === 'otra' ? 'La guardada no es la de pruebas' : null), cifra('PayPal de pruebas', r.paypal === 'lista' ? 'Listo' : 'Faltan las claves'), cifra('Correos a los clientes', r.correo === 'lista' ? 'Listos' : 'Falta el buzón')]),
         el('div', { class: 'filtros' }, [abrir, auto]), el('p', { class: 'gris' }, 'Tarjeta que acepta el pago: 4242 4242 4242 4242, con cualquier fecha futura y cualquier código. Tarjeta que lo rechaza: 4000 0000 0000 0002. Usa un correo que no tenga ya cuenta.'), lista,
         el('h2', {}, 'Altas de prueba'),
-        r.altas.length ? tabla([['Nombre'], ['Correo'], ['Plan'], ['Pago'], ['Estado'], ['Acceso hasta'], ['Alta']], r.altas.map(function (a) {
-          return fila([a.nombre, a.correo, PLAN[a.plan] + (a.codigo ? ' · ' + a.codigo : ''), a.via === 'tarjeta' ? 'Tarjeta' : 'PayPal', { sin_terminar: 'Sin terminar', activo: a.se_cancela ? 'Cancelado, aún entra' : 'Activo', pago_fallido: 'Cobro fallido', cancelado: 'Terminado' }[a.estado], cl('f', dia(a.acceso_hasta)), cl('f', hora(a.creado))]);
-        })) : el('p', { class: 'gris' }, 'Todavía no hay ninguna.'));
+        r.altas.length ? tablaAltas(r.altas) : el('p', { class: 'gris' }, 'Todavía no hay ninguna.'));
       if (r.altas.length) zona.append(el('div', { class: 'filtros' }, borrar));
       zona.append(codigos(r.codigos || []));
     }).catch(function (e) { zona.replaceChildren(); mal(e); });
@@ -131,7 +161,7 @@ function registro(c) {
     function elige(n, o) { return el('select', { name: n }, o.map(function (x) { return el('option', { value: x[0] }, x[1]); })); }
     f.append(campo('Código', el('input', { name: 'codigo', maxlength: '30', autocomplete: 'off' })), campo('Descuento (%)', el('input', { name: 'porcentaje', type: 'number', min: '5', max: '90' })), campo('Se aplica', elige('dura', [['primero', 'Primer pago'], ['siempre', 'Todos los pagos']])),
       campo('Plan', elige('plan', [['', 'Los tres']].concat(Object.keys(PLAN).map(function (k) { return [k, PLAN[k]]; })))), campo('Último día (opcional)', el('input', { name: 'caduca', type: 'date' })), campo('Usos máx. (opcional)', el('input', { name: 'max_usos', type: 'number', min: '1' })), b);
-    return el('section', {}, [el('h2', {}, 'Códigos de descuento'), el('p', { class: 'gris' }, 'Valen igual con tarjeta y con PayPal. Son solo de este registro: los de la web actual siguen aparte.'), f,
+    return el('section', {}, [el('h2', {}, 'Códigos de descuento'), el('p', { class: 'gris' }, 'Valen igual con tarjeta y con PayPal, en el registro de verdad y en las pruebas. Los de la web actual siguen aparte.'), f,
       l.length ? tabla([['Código'], ['Descuento'], ['Plan'], ['Último día'], ['Usos', 'n'], ['Estado'], ['']], l.map(function (c) {
         var x = el('button', { class: 'btn dos', type: 'button', onclick: function () { ocupado(x, function () { return reg({ accion: 'codigo_activo', codigo: c.codigo, activo: !c.activo }).then(ver); }); } }, c.activo ? 'Apagar' : 'Encender');
         return fila([c.codigo, c.porcentaje + ' % ' + (c.dura === 'siempre' ? 'en todos los pagos' : 'en el primer pago'), c.plan ? PLAN[c.plan] : 'Los tres', c.caduca ? cl('f', dia(c.caduca)) : 'Sin fecha', cl('n', c.usos + (c.max_usos ? ' de ' + c.max_usos : '')), c.activo ? 'Encendido' : 'Apagado', x]);
