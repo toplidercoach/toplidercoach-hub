@@ -225,7 +225,7 @@ async function pedirConsumo() {
   const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/ia_consumo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jwt }, body: '{}' });
   const d = await r.json(); if (!r.ok || d.error || !Array.isArray(d.movimientos)) throw new Error(d.error || d.message || 'consumo'); return d;
 }
-const USOS = { rival: ['Informe de rival', 'Informes de rival'], sesion: ['Sesión completa', 'Sesiones completas'], crear: ['3 propuestas de tarea', 'Propuestas de tarea'], ajustar: ['Cambio en una tarea', 'Cambios en tareas'], animar: ['Animación de un ejercicio', 'Animaciones'] };
+const USOS = { rival: ['Informe de rival', 'Informes de rival'], partido: ['Informe del partido', 'Informes de partido'], jugador: ['Informe de jugador', 'Informes de jugador'], sesion: ['Sesión completa', 'Sesiones completas'], crear: ['3 propuestas de tarea', 'Propuestas de tarea'], ajustar: ['Cambio en una tarea', 'Cambios en tareas'], animar: ['Animación de un ejercicio', 'Animaciones'] };
 function cuando(f) {
   const d = new Date(f), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((dia(new Date()) - dia(d)) / 864e5);
   return (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
@@ -236,6 +236,7 @@ function detalle(x) { // título y explicación de un movimiento
   if (x.estado === 'devuelto') return [t, 'No salió bien y se te devolvieron los créditos.'];
   if (x.estado === 'en_curso') return [t, 'En marcha.'];
   if (r) return [t, `${r.partidos} ${r.partidos === 1 ? 'partido leído' : 'partidos leídos'}. ${r.deshecho ? 'Datos deshechos; el informe se conserva.' : r.sitios && r.sitios.length ? 'Rellenado: ' + r.sitios.join(', ') + '.' : ''}`];
+  if (x.accion === 'partido') return [t, x.terminado ? '' : 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos > Nuestro partido.'];
   return [t, x.accion === 'rival' ? 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos.' : x.tareas ? x.tareas.filter(Boolean).join(' · ') : ''];
 }
 // Todo lo que gasta créditos: [precio, dónde está, nombre, para qué sirve, cómo se dice en plural]
@@ -244,7 +245,9 @@ const FUNCIONES = D => { const c = S.costes; return [
   [c.crear, 'Planificador y Pizarra', 'Diseñar una tarea', 'Escribes lo que quieres entrenar y eliges entre tres tareas dibujadas.', 'tareas diseñadas'],
   [c.ajustar, 'Planificador y Pizarra', 'Cambiar una tarea con una frase', 'Por ejemplo: «hazla más corta» o «añade un comodín».', ''],
   [c.animar, 'Planificador y Pizarra', 'Animar un ejercicio', 'Pone en movimiento a los jugadores y el balón de tu dibujo.', 'animaciones'],
-  [window.rdLector && D && D.coste_rival, 'Gestión de Competición > Rellenar datos', 'Informe de rival', 'Metes las actas y rellena Rivales, Análisis de Rivales y Plan de Partido. Incluye el informe para descargar.', 'informes de rival']].filter(x => x[0]); };
+  [window.rdLector && D && D.coste_rival, 'Gestión de Competición > Rellenar datos', 'Informe de rival', 'Metes las actas y rellena Rivales, Análisis de Rivales y Plan de Partido. Incluye el informe para descargar.', 'informes de rival'],
+  [window.paPartido && D && D.coste_partido, 'Gestión de Competición > Rellenar datos', 'Informe de nuestro partido', 'Metes los archivos del GPS y los pantallazos de estadísticas y sale el informe del partido, con sus gráficos.', 'informes de partido'],
+  [window.paPartido && D && D.coste_jugador, 'Gestión de Competición > Rellenar datos', 'Informe GPS de un jugador', 'Sale del informe del partido: sus datos, su puesto en el equipo y sus partidos anteriores.', 'informes de jugador']].filter(x => x[0]); };
 // El panel de créditos, igual en la ventana y en la sección del menú
 function panel(caja, ver, irControl) {
   let D = null, falla = false; const vive = () => caja.isConnected;
