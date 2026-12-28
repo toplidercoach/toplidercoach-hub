@@ -44,6 +44,7 @@
     }
     var q = function (s) { return caja.querySelector(s); };
     function opciones() {
+        q('.ejb-solo').parentNode.hidden = !todos.some(function (e) { return e._a; }); // sin animados publicados, el filtro no pinta nada
         FILTROS.forEach(function (f) {
             var s = q('[data-k="' + f[0] + '"]'), v = s.value, m = {};
             todos.forEach(function (e) { f[2](e).forEach(function (x) { m[x] = (m[x] || 0) + 1; }); });

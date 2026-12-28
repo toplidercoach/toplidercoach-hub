@@ -6,7 +6,7 @@
 'use strict';
 // Mientras PARA_TODOS sea false, los botones solo salen en el navegador donde se haya abierto el HUB
 // una vez con ?animaria=1 al final de la dirección (con ?animaria=0 se vuelven a quitar).
-const PARA_TODOS = false;
+const PARA_TODOS = true;
 const RUEDA = 14; // radio de una ficha a escala 1
 const OBST = { manikin: 11, cone: 8, marker: 0, hurdle: 14, bench: 16, stickRed: 5, stickYellow: 5, smallGoal: 20, goalSmall: 20, goalMedium: 28, goalLarge: 34, wall: 20 }; // hueco que ocupa cada material
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,11 +23,11 @@ async function llamar(cuerpo) {
   return JSON.parse(await r.text());
 }
 const FALLO = {
-  sesion: 'Tu sesión ha caducado. Sal del HUB, vuelve a entrar e inténtalo otra vez.',
+  sesion: 'Tu sesión ha caducado. Sal del planificador, vuelve a entrar e inténtalo otra vez.',
   cerrado: 'Esta función todavía no está disponible en tu cuenta.',
   sin_saldo: 'No te quedan créditos suficientes.',
   sin_jugadores: 'Coloca primero a los jugadores en la pizarra.',
-  tope: 'Hoy se ha llegado al límite diario del HUB. Mañana vuelve a estar disponible. No se te ha cobrado nada.',
+  tope: 'Hoy se ha llegado al límite diario del planificador. Mañana vuelve a estar disponible. No se te ha cobrado nada.',
   ocupada: 'El planificador está saturado en este momento. No se te ha cobrado nada; prueba en unos minutos.',
   en_curso: 'Tienes otra petición en marcha. Espera a que termine.',
   devuelto: 'No se terminó y se te han devuelto los créditos. Vuelve a intentarlo.',
