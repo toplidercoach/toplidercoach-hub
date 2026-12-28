@@ -612,17 +612,41 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "8243": {
+   "titulo": "POCHETINO FÍSICO Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "8246": {
+   "titulo": "SPALLETTI RONDO 8X4 EN TRES ZONAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "8333": {
    "titulo": "STEFANO PIOLI RUEDA DE PASES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "8362": {
+   "titulo": "GUARDIOLA ACCIÓN COMBINATIVA Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "8477": {
    "titulo": "SIMEONE RUEDA ACTIVACIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "8568": {
+   "titulo": "JUEGOS REDUCIDOS 4 ESCENARIOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "8571": {
    "titulo": "NAGELSMANN ATAQUE Y TRANSICIÓN",
@@ -803,6 +827,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "9302": {
+   "titulo": "ERIK TEN HAG JUEGO DE POSICIÓN 4X4+3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "9322": {
    "titulo": "ANCELOTTI FINALIZACIÓN DOS PERFILES",
@@ -990,6 +1020,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "10731": {
+   "titulo": "GUARDIOLA FINALIZACIÓN 3 GRUPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "11029": {
    "titulo": "KLOOP 1VS1 FÍSICO TÉCNICO",
    "estado": "prueba",
@@ -1020,11 +1056,29 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "11356": {
+   "titulo": "MENDILIBAR DEFENSA EN INFERIORIDAD Y DUELOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "12268": {
+   "titulo": "TUCHEL RONDO + TRANSICIÓN Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "12282": {
    "titulo": "DE ZERBI RONDO CONTINUO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "12287": {
+   "titulo": "EMERY JUEGO DE POSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "12297": {
    "titulo": "DE ZERBI RONDO POSICIONAL",
