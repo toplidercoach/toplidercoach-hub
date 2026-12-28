@@ -24,6 +24,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "973": {
+   "titulo": "DE ZERBI PARTIDO 3 ZONAS PORTERIAS OPUESTAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "1062": {
    "titulo": "XABI ALONSO POSESIÓN MULTIPORTERÍAS",
    "estado": "prueba",
@@ -101,6 +107,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "2162": {
+   "titulo": "BIELSA PRESIÓN ALTA SECTOR INTERIOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "2169": {
    "titulo": "BIELSA PARED Y DESMARQUE",
@@ -234,6 +246,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "3961": {
+   "titulo": "ERIK TEN HAG RONDO TAPAR LÍNEAS DE PASE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3977": {
    "titulo": "NIKO KOVAC DUELOS 2X2 Y 1X1",
    "estado": "prueba",
@@ -270,11 +288,23 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "4344": {
+   "titulo": "GUARDIOLA RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "4383": {
    "titulo": "EDDIE HOWE, FINALIZACIÓN PASES DIAGONALES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "4402": {
+   "titulo": "GUARDIOLA RUEDA DE PASES (2)",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "4561": {
    "titulo": "BIELSA CENTROS LATERALES",
@@ -318,6 +348,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "5233": {
+   "titulo": "POSTECOGLOU,FÍSICO TÉCNICO CIRCUITO DE COORDINACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "5326": {
    "titulo": "ALLEGRI RUEDA DE PASES DIAMANTE",
    "estado": "prueba",
@@ -347,6 +383,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "6302": {
+   "titulo": "JORGE VILDA, FÍSICO TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "6328": {
    "titulo": "CHRISTOPHE GALTIER RUEDA DE PASES",
@@ -503,6 +545,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "8991": {
+   "titulo": "TUCHEL PARTIDILLO HEXAGONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "9004": {
    "titulo": "NAGELSMANN FINALIZACIÓN DOS SECTORES",
@@ -1350,6 +1398,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "25610": {
+   "titulo": "KOMPANY, DEFENSA 4+2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "25616": {
    "titulo": "SIMEONE, RUEDA DE PASES, PAREDES",
    "estado": "prueba",
@@ -1457,6 +1511,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "26057": {
+   "titulo": "FRANCESCO FARIOLI, 11X5 CON TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "26068": {
    "titulo": "HANSI FLICK, POSESIÓN FÍSICO TÉCNICA",
