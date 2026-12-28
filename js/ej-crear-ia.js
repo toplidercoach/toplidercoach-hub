@@ -232,8 +232,17 @@ function cuando(f) {
   const d = new Date(f), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((dia(new Date()) - dia(d)) / 864e5);
   return (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 }
+// Compras: importe para todos; forma de pago y recibo solo llegan a quien pagó (los créditos de un club los ve todo su cuerpo técnico)
+const euros = x => (x.eur == null ? '' : ' · ' + Math.abs(Number(x.eur)).toFixed(2).replace('.', ',') + ' €');
+const fechaPago = f => { const d = new Date(f); return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
+function pagado(x) {
+  const p = x.tipo === 'compra' && x.pago; if (!p || !p.forma) return '';
+  if (p.fin) return `Pagado con ${{ visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' }[p.marca] || 'tarjeta'} acabada en ${p.fin}`;
+  return 'Pagado con ' + ({ card: 'tarjeta', link: 'Link', sepa_debit: 'domiciliación bancaria', ideal: 'iDEAL', p24: 'Przelewy24', eps: 'EPS' }[p.forma] || p.forma.charAt(0).toUpperCase() + p.forma.slice(1));
+}
+const recibo = x => (x.tipo === 'compra' && x.pago && /^https:\/\/pay\.stripe\.com\//.test(x.pago.recibo || '') ? `<br><a href="${esc(x.pago.recibo)}" target="_blank" rel="noopener" style="color:#c4b5fd">Ver recibo</a>` : '');
 function detalle(x) { // título y explicación de un movimiento
-  if (x.tipo !== 'uso') return [x.tipo === 'regalo' ? 'Regalo de bienvenida' : x.tipo === 'compra' ? 'Compra de créditos' : x.tipo === 'reembolso' ? 'Reembolso de una compra' : 'Ajuste de saldo', ''];
+  if (x.tipo !== 'uso') return [x.tipo === 'regalo' ? 'Regalo de bienvenida' : x.tipo === 'compra' ? 'Compra de ' + cred(x.creditos) + euros(x) : x.tipo === 'reembolso' ? 'Reembolso de una compra' + euros(x) : 'Ajuste de saldo', pagado(x)];
   const r = x.resumen, t = (USOS[x.accion] || ['Uso del asistente'])[0] + (x.nombre ? ': ' + x.nombre : '');
   if (x.estado === 'devuelto') return [t, 'No salió bien y se te devolvieron los créditos.'];
   if (x.estado === 'en_curso') return [t, 'En marcha.'];
@@ -261,7 +270,7 @@ function panel(caja, ver, irControl) {
     m.forEach(x => { if (x.tipo === 'uso' && x.estado !== 'devuelto') { const k = USOS[x.accion] ? x.accion : 'otro', n = Math.abs(x.creditos); (g[k] = g[k] || { n: 0, c: 0 }).n++; g[k].c += n; total += n; } });
     return `${falla ? '<p class="ojo">Ahora no se puede cargar el detalle completo. Estos son los últimos movimientos.</p>' : ''}<h3>${total ? `Has gastado ${cred(total)}` : 'Todavía no has gastado créditos'}</h3>
       ${total ? `<ul>${Object.entries(g).sort((a, b) => b[1].c - a[1].c).map(([k, u]) => `<li><span>${(USOS[k] || ['', 'Otros usos'])[1]} <small>(${u.n})</small></span><b>${u.c}</b></li>`).join('')}</ul>` : ''}
-      <h3>Movimiento a movimiento</h3><ul>${m.map(x => { const [t, d] = detalle(x), n = x.estado === 'devuelto' ? 0 : x.creditos; return `<li><span><strong>${esc(t)}</strong>${d ? `<br>${esc(d)}` : ''}<br><small>${esc(cuando(x.creado))}</small></span><span class="nu"><b>${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}</b>${x.queda != null ? `<small>quedaron ${x.queda}</small>` : ''}</span></li>`; }).join('')}</ul>`;
+      <h3>Movimiento a movimiento</h3><ul>${m.map(x => { const [t, d] = detalle(x), n = x.estado === 'devuelto' ? 0 : x.creditos; return `<li><span><strong>${esc(t)}</strong>${d ? `<br>${esc(d)}` : ''}${recibo(x)}<br><small>${esc(x.tipo === 'compra' ? fechaPago(x.creado) : cuando(x.creado))}</small></span><span class="nu"><b>${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}</b>${x.queda != null ? `<small>quedaron ${x.queda}</small>` : ''}</span></li>`; }).join('')}</ul>`;
   };
   const comprar = () => { const da = FUNCIONES(D).filter(x => x[4]).map(x => `${Math.floor(S.paquete / x[0])} ${x[4]}`); return `${A.htmlComprar(S)}${S.paquete && da.length > 1 ? `<p>${S.paquete} créditos dan para ${da.slice(0, -1).join(', ')} o ${da[da.length - 1]}.</p>` : ''}`; };
   const pinta = () => {
