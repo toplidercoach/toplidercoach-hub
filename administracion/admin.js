@@ -94,7 +94,8 @@ var PASOS = [
   ['cancela', 'Cancela: no se le corta lo que ya ha pagado', ['cancelar'], function (r) { return r.se_cancela && r.estado === 'activo' && r.entra; }],
   ['termina', 'Llega la fecha: pierde el acceso y no se cobra más', ['avanzar'], function (r) { return r.estado === 'cancelado' && r.cobrados === 3 && !r.entra; }]
 ];
-var FALTA = { falta_stripe: 'Falta guardar la clave de pruebas de Stripe.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas. No se ha usado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.' };
+var PLAN = { mensual: 'Mensual', trimestral: 'Trimestral', anual: 'Anual' };
+var FALTA = { codigo_nombre: 'El código tiene que tener entre 3 y 30 letras o números, sin espacios.', codigo_porcentaje: 'El descuento tiene que ir del 5 al 90 %.', codigo_fecha: 'La fecha tiene que ser futura.', codigo_usos: 'El máximo de usos tiene que ser un número.', codigo_repetido: 'Ese código ya existe.', falta_stripe: 'Falta guardar la clave de pruebas de Stripe.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas. No se ha usado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.' };
 function reg(d) { d.para = 'registro'; return pedir(d); }
 function registro(c) {
   var m = el('p', { class: 'mal', role: 'alert' }), lista = el('ol', { class: 'claves' }), zona = el('div', {}, el('p', { class: 'gris' }, 'Cargando…'));
@@ -115,10 +116,26 @@ function registro(c) {
         el('div', { class: 'filtros' }, [abrir, auto]), el('p', { class: 'gris' }, 'Tarjeta que acepta el pago: 4242 4242 4242 4242, con cualquier fecha futura y cualquier código. Tarjeta que lo rechaza: 4000 0000 0000 0002. Usa un correo que no tenga ya cuenta.'), lista,
         el('h2', {}, 'Altas de prueba'),
         r.altas.length ? tabla([['Nombre'], ['Correo'], ['Plan'], ['Pago'], ['Estado'], ['Acceso hasta'], ['Alta']], r.altas.map(function (a) {
-          return fila([a.nombre, a.correo, { mensual: 'Mensual', trimestral: 'Trimestral', anual: 'Anual' }[a.plan], a.via === 'tarjeta' ? 'Tarjeta' : 'PayPal', { sin_terminar: 'Sin terminar', activo: a.se_cancela ? 'Cancelado, aún entra' : 'Activo', pago_fallido: 'Cobro fallido', cancelado: 'Terminado' }[a.estado], cl('f', dia(a.acceso_hasta)), cl('f', hora(a.creado))]);
+          return fila([a.nombre, a.correo, PLAN[a.plan] + (a.codigo ? ' · ' + a.codigo : ''), a.via === 'tarjeta' ? 'Tarjeta' : 'PayPal', { sin_terminar: 'Sin terminar', activo: a.se_cancela ? 'Cancelado, aún entra' : 'Activo', pago_fallido: 'Cobro fallido', cancelado: 'Terminado' }[a.estado], cl('f', dia(a.acceso_hasta)), cl('f', hora(a.creado))]);
         })) : el('p', { class: 'gris' }, 'Todavía no hay ninguna.'));
       if (r.altas.length) zona.append(el('div', { class: 'filtros' }, borrar));
+      zona.append(codigos(r.codigos || []));
     }).catch(function (e) { zona.replaceChildren(); mal(e); });
+  }
+  function codigos(l) {
+    var f = el('form', { class: 'filtros alta-codigo', novalidate: '', onsubmit: function (ev) {
+      ev.preventDefault(); var d = Object.fromEntries(new FormData(f)); d.accion = 'codigo_crear'; if (d.caduca) d.caduca += 'T21:59:59Z';
+      ocupado(b, function () { return reg(d).then(ver); });
+    } }), b = el('button', { class: 'btn', type: 'submit' }, 'Crear código');
+    function campo(t, c) { return el('label', {}, [t, c]); }
+    function elige(n, o) { return el('select', { name: n }, o.map(function (x) { return el('option', { value: x[0] }, x[1]); })); }
+    f.append(campo('Código', el('input', { name: 'codigo', maxlength: '30', autocomplete: 'off' })), campo('Descuento (%)', el('input', { name: 'porcentaje', type: 'number', min: '5', max: '90' })), campo('Se aplica', elige('dura', [['primero', 'Primer pago'], ['siempre', 'Todos los pagos']])),
+      campo('Plan', elige('plan', [['', 'Los tres']].concat(Object.keys(PLAN).map(function (k) { return [k, PLAN[k]]; })))), campo('Último día (opcional)', el('input', { name: 'caduca', type: 'date' })), campo('Usos máx. (opcional)', el('input', { name: 'max_usos', type: 'number', min: '1' })), b);
+    return el('section', {}, [el('h2', {}, 'Códigos de descuento'), el('p', { class: 'gris' }, 'Valen igual con tarjeta y con PayPal. Son solo de este registro: los de la web actual siguen aparte.'), f,
+      l.length ? tabla([['Código'], ['Descuento'], ['Plan'], ['Último día'], ['Usos', 'n'], ['Estado'], ['']], l.map(function (c) {
+        var x = el('button', { class: 'btn dos', type: 'button', onclick: function () { ocupado(x, function () { return reg({ accion: 'codigo_activo', codigo: c.codigo, activo: !c.activo }).then(ver); }); } }, c.activo ? 'Apagar' : 'Encender');
+        return fila([c.codigo, c.porcentaje + ' % ' + (c.dura === 'siempre' ? 'en todos los pagos' : 'en el primer pago'), c.plan ? PLAN[c.plan] : 'Los tres', c.caduca ? cl('f', dia(c.caduca)) : 'Sin fecha', cl('n', c.usos + (c.max_usos ? ' de ' + c.max_usos : '')), c.activo ? 'Encendido' : 'Apagado', x]);
+      })) : el('p', { class: 'gris' }, 'Todavía no hay ninguno.')]);
   }
   function hasta(id, vale) {
     var fin = Date.now() + 150000;

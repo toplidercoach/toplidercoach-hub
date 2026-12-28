@@ -22,6 +22,7 @@ small{color:var(--tinta2);font-weight:400;font-size:15px}
 .acepta{display:grid;grid-template-columns:auto 1fr;gap:11px;align-items:start}.acepta input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ambar)}
 .btn{background:var(--ambar);color:#1a1200;border:0;border-radius:9px;padding:14px 22px;font-weight:600;cursor:pointer}.btn:hover{background:#fbbf24}.btn[disabled]{opacity:.55;cursor:default}
 .btn.dos{background:transparent;color:var(--tinta);border:1px solid var(--linea)}.btn.dos:hover{background:var(--caja)}
+.precio s{font-size:.6em;font-weight:500;color:var(--tinta2)}.codigo{display:grid;gap:6px}.codigo label{font-weight:500}.codigo div{display:flex;gap:10px}.codigo input{min-width:0;text-transform:uppercase}.codigo p{margin:0;min-height:1.5em}
 .pagar{display:grid;gap:12px}.botones{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
 dl{display:grid;grid-template-columns:auto 1fr;gap:9px 22px;margin:22px 0}dt{color:var(--tinta2)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 table{border-collapse:collapse;width:100%}td{padding:10px 0;border-bottom:1px solid #2c3b55}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
