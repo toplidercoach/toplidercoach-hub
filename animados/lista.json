@@ -198,6 +198,12 @@
    "version": 2,
    "fecha": "2026-12-27"
   },
+  "2186": {
+   "titulo": "BIELSA FINALIZACIÓN RUPTURA SEGUNDA LÍNEA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "2193": {
    "titulo": "BIELSA DEFENSIVO COBERTURAS",
    "estado": "prueba",
@@ -534,6 +540,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "5915": {
+   "titulo": "BIELSA RUPTURAS SEGUNDA LÍNEA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "5925": {
    "titulo": "OLIVER GLASNER RUEDA DE PASES",
    "estado": "prueba",
@@ -588,14 +600,56 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "6521": {
+   "titulo": "JAVI CALLEJA RONDO POR EQUIPOS CON PORTERÍAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "6613": {
+   "titulo": "POCHETINO RUEDA DE PASES 4 FILAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "6688": {
+   "titulo": "GUARDIOLA PARTIDO TRANSICIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "6752": {
    "titulo": "ROGER SCHMIDT RUEDA DE PASES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "6765": {
+   "titulo": "ERIK TEN HAG RUEDA DE PASES 3+1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "6768": {
+   "titulo": "ZIDANE DUELOS 1X1 Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
   "6994": {
    "titulo": "ANCELOTTI CUADRADO DE FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "6997": {
+   "titulo": "EMERY RONDO TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "7773": {
+   "titulo": "XAVI HERNÁNDEZ CENTROS LATERALES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -611,6 +665,18 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "8237": {
+   "titulo": "JAVI CALLEJA RONDO PRESIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "8240": {
+   "titulo": "NAGELSMANN POSESIÓN HEXÁGONO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "8243": {
    "titulo": "POCHETINO FÍSICO Y FINALIZACIÓN",
