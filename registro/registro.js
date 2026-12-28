@@ -31,7 +31,7 @@ function enviar(url, datos, token) {
 }
 function funcion(datos, token) { return enviar('/functions/v1/' + FUNCION, datos, token); }
 function queja(e) { return ERROR[e.message] || 'No se ha podido hacer. Prueba otra vez en un momento.'; }
-function alRegistroDeSiempre() { location.replace('https://toplidercoach.com/registrarse/'); }
+function alRegistroDeSiempre() { location.replace('https://toplidercoach.com/registrarse/?clasico=1'); }
 function poner(h) { app.replaceChildren.apply(app, h); scrollTo(0, 0); }
 
 /* ---------- Alta ---------- */
@@ -104,7 +104,7 @@ function entrar(aviso) {
     ev.preventDefault(); b.disabled = true; m.textContent = '';
     enviar('/auth/v1/token?grant_type=password', { email: c.value.trim(), password: p.value }).then(function (j) { dato('cuenta', j.access_token); return cuenta(); })
       .catch(function (e) { b.disabled = false; m.textContent = e.estado === 400 ? 'El correo o la contraseña no son correctos.' : 'No se ha podido entrar. Prueba otra vez en un momento.'; });
-  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: enlace('olvido') }, '¿Has olvidado la contraseña?'))]);
+  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: enlace('olvido') }, '¿Has olvidado la contraseña?')), el('p', { class: 'gris' }, ['¿Te suscribiste en toplidercoach.com? Tu cuenta sigue ', el('a', { href: 'https://toplidercoach.com/registrarse/tu-membresia/' }, 'en la web'), '.'])]);
   c.focus();
 }
 function olvido() {
