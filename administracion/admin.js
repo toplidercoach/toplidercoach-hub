@@ -81,11 +81,12 @@ function suma(l) { return eur.format(l.reduce(function (a, p) { return a + (+p.p
 function aStripe(p) { return p && /^cus_/.test(p.cliente || '') ? el('a', { href: 'https://dashboard.stripe.com/customers/' + encodeURIComponent(p.cliente), target: '_blank', rel: 'noopener noreferrer' }, 'Ver en Stripe') : null; }
 
 /* ---------- Vistas ---------- */
-var VISTAS = [['resumen', 'Resumen'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran']];
+var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran']];
 function pintar() {
   var c = D.config || {}, cuerpo = el('main');
   app.replaceChildren(el('div', { class: 'barra' }, el('div', {}, [el('div', { class: 'marca' }, 'TopLiderCoach'), el('nav', { 'aria-label': 'Secciones' }, VISTAS.map(function (v) { return el('button', { type: 'button', 'aria-current': v[0] === vista ? 'page' : null, onclick: function () { vista = v[0]; tope = 100; pintar(); scrollTo(0, 0); } }, v[1]); })), el('button', { class: 'btn dos', type: 'button', onclick: salir }, 'Salir')])), cuerpo);
-  ({ resumen: resumen, gente: gente, pagos: pagos, revisar: revisar, cancelados: cancelados })[vista](cuerpo);
+  ({ resumen: resumen, estadisticas: estadisticas, gente: gente, pagos: pagos, revisar: revisar, cancelados: cancelados })[vista](cuerpo);
+  var h = cuerpo.querySelector('h1'), fila1 = el('div', { class: 'titulo' }); h.replaceWith(fila1); fila1.append(h, el('button', { class: 'btn dos', type: 'button', id: 'pdf', disabled: vista === 'estadisticas' && !D.est ? '' : null, onclick: imprimir }, 'Guardar en PDF'));
   cuerpo.append(el('p', { class: 'gris' }, 'Datos de las ' + hora(c.ultima_web) + '. Se actualizan solos cada hora.' + (c.ultimo_error ? ' En la última copia falló: ' + c.ultimo_error : '')));
 }
 function resumen(T) {
@@ -101,7 +102,7 @@ function resumen(T) {
 }
 var COL = [['nombre', 'Cliente'], ['plan', 'Plan'], ['precio', 'Precio', 'n'], ['cobra', 'Cómo paga'], ['estado', 'Estado'], ['fecha', 'Renueva o acaba'], ['desde', 'Desde'], ['total', 'Total pagado', 'n'], ['uso', 'Usó el planificador']];
 function gente(T) {
-  var caja = el('div'), planes = []; (D.gente || []).forEach(function (p) { if (p.plan && planes.indexOf(p.plan) < 0) planes.push(p.plan); });
+  var caja = el('div', { id: 'lista' }), planes = []; (D.gente || []).forEach(function (p) { if (p.plan && planes.indexOf(p.plan) < 0) planes.push(p.plan); });
   function sel(k, n, o) { var s = el('select', { 'aria-label': n, onchange: function () { F[k] = s.value; tope = 100; lista(caja); } }, o.map(function (x) { return el('option', { value: x[0] }, x[1]); })); s.value = F[k]; return s; }
   var q = el('input', { type: 'search', placeholder: 'Buscar por nombre o correo', 'aria-label': 'Buscar por nombre o correo', oninput: function () { F.q = q.value; tope = 100; lista(caja); } }); q.value = F.q;
   T.append(el('h1', {}, 'Suscriptores'), el('div', { class: 'filtros' }, [q, sel('ver', 'Acceso', [['dentro', 'Con acceso'], ['fuera', 'Sin acceso'], ['nouso', 'Pagan y no usan el planificador'], ['', 'Todos']]),
@@ -114,9 +115,9 @@ function lista(caja) {
     return (!q || ((p.nombre || '') + ' ' + (p.email || '')).toLowerCase().indexOf(q) >= 0) && (!F.cobra || p.cobra === F.cobra) && (!F.plan || p.plan === F.plan) && (F.ver === '' || (F.ver === 'dentro' ? p.entra : F.ver === 'fuera' ? !p.entra : p.entra && p.renueva && !p.uso));
   });
   l.sort(function (a, b) { var x = a[k], y = b[k]; if (x === y) return 0; if (x === null || x === undefined) return 1; if (y === null || y === undefined) return -1; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'es')) * orden[1]; });
-  caja.replaceChildren(el('p', { class: 'gris' }, num.format(l.length) + (l.length === 1 ? ' resultado' : ' resultados') + '. Pulsa un nombre para ver sus pagos.'), tabla(COL.map(function (c) { return [el('button', { type: 'button', onclick: function () { orden = [c[0], orden[0] === c[0] ? -orden[1] : 1]; lista(caja); } }, c[1] + (k === c[0] ? (orden[1] > 0 ? ' ↑' : ' ↓') : '')), c[2]]; }), l.slice(0, tope).map(function (p) {
+  caja.replaceChildren(el('p', { class: 'gris' }, [num.format(l.length) + (l.length === 1 ? ' resultado' : ' resultados') + filtros() + '.', el('span', { class: 'pantalla' }, ' Pulsa un nombre para ver sus pagos.')]), tabla(COL.concat([['notas', 'Notas', 'papel']]).map(function (c) { return [el('button', { type: 'button', onclick: function () { orden = [c[0], orden[0] === c[0] ? -orden[1] : 1]; lista(caja); } }, c[1] + (k === c[0] ? (orden[1] > 0 ? ' ↑' : ' ↓') : '')), c[2]]; }), l.slice(0, tope).map(function (p) {
     var tr = fila([[el('button', { type: 'button', class: 'nombre', onclick: function () { ficha(tr, p); } }, p.nombre || p.email || 'Sin nombre'), p.email && p.email !== p.nombre ? el('div', { class: 'gris' }, p.email) : null], p.plan || '—', cl('n', eur.format(p.precio || 0)), PAGA[p.cobra] || '—',
-      [ESTADO[p.estado] || p.estado, p.fallo ? el('div', { class: 'mal' }, 'Cobro fallido') : null], cl('f', p.fecha ? [dia(p.fecha), el('div', { class: 'gris' }, p.renueva ? 'renueva' : 'acaba')] : ['Sin fecha']), cl('f', dia(p.desde)), cl('n', eur.format(p.total || 0)), cl('f', p.uso ? dia(p.uso) : 'No')]);
+      [ESTADO[p.estado] || p.estado, p.fallo ? el('div', { class: 'mal' }, 'Cobro fallido') : null], cl('f', p.fecha ? [dia(p.fecha), el('div', { class: 'gris' }, p.renueva ? 'renueva' : 'acaba')] : ['Sin fecha']), cl('f', dia(p.desde)), cl('n', eur.format(p.total || 0)), cl('f', p.uso ? dia(p.uso) : 'No'), cl('papel', '')]);
     return tr;
   })));
   if (l.length > tope) caja.append(el('p', {}, el('button', { type: 'button', class: 'btn dos', onclick: function () { tope += 200; lista(caja); } }, 'Ver más')));
@@ -168,6 +169,100 @@ function cancelados(T) {
     marcar();
   });
   if (!l.length) T.append(el('p', {}, 'No queda nadie en esta situación.'));
+}
+
+/* ---------- Guardar en PDF: usa la ventana de imprimir del navegador ---------- */
+function filtros() {
+  var x = [{ dentro: 'con acceso', fuera: 'sin acceso', nouso: 'pagan y no usan el planificador' }[F.ver], F.cobra && PAGA[F.cobra], F.plan, F.q.trim() && '«' + F.q.trim() + '»'].filter(Boolean);
+  return x.length ? ' (' + x.join(', ') + ')' : '';
+}
+function imprimir() {
+  var titulo = document.title, antes = tope, nombre = VISTAS.filter(function (v) { return v[0] === vista; })[0][1];
+  if (vista === 'gente') { tope = Infinity; lista(document.getElementById('lista')); }
+  var cerrados = [].slice.call(document.querySelectorAll('details:not([open])')); cerrados.forEach(function (d) { d.open = true; });
+  document.title = 'TopLiderCoach - ' + nombre + ' - ' + new Date().toLocaleDateString('sv-SE');
+  addEventListener('afterprint', function () {
+    document.title = titulo; cerrados.forEach(function (d) { d.open = false; });
+    if (vista === 'gente') { tope = antes; lista(document.getElementById('lista')); }
+  }, { once: true });
+  window.print();
+}
+
+/* ---------- Estadísticas ---------- */
+function svg(t, p, h) { var e = document.createElementNS('http://www.w3.org/2000/svg', t); for (var k in p) e.setAttribute(k, p[k]); [].concat(h === undefined ? [] : h).forEach(function (x) { e.append(x); }); return e; }
+function escala(max) { var b = Math.pow(10, Math.floor(Math.log10(max || 1))), paso = [0.25, 0.5, 1, 2, 2.5].map(function (x) { return x * b; }).filter(function (x) { return max / x <= 5 && x >= 1; })[0] || Math.max(1, b); return { paso: paso, tope: Math.ceil((max || 1) / paso) * paso }; }
+// Gráfico de columnas o de línea. series: [{ n: nombre, v: valores }], con null donde no hay dato.
+function grafico(titulo, etiquetas, series, f, linea) {
+  var W = 760, H = 250, x0 = 58, y0 = 214, alto = 190, banda = (W - x0 - 14) / etiquetas.length, todos = [].concat.apply([], series.map(function (s) { return s.v; })).filter(function (v) { return v !== null; });
+  var e = escala(Math.max.apply(null, todos.concat(1))), y = function (v) { return y0 - v / e.tope * alto; }, g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': titulo });
+  for (var v = 0; v <= e.tope + 0.001; v += e.paso) g.append(svg('line', { x1: x0, x2: W - 8, y1: y(v), y2: y(v), class: 'eje' }), svg('text', { x: x0 - 8, y: y(v) + 4, 'text-anchor': 'end' }, num.format(v)));
+  var saltar = Math.ceil(etiquetas.length / 13), ancho = Math.min(20, (banda - 10) / series.length - 2);
+  etiquetas.forEach(function (t, i) { if (i % saltar === 0) g.append(svg('text', { x: x0 + banda * (i + 0.5), y: H - 14, 'text-anchor': 'middle' }, t)); });
+  series.forEach(function (s, k) {
+    if (linea) {
+      var pts = s.v.map(function (v, i) { return [x0 + banda * (i + 0.5), y(v)]; }), u = pts[pts.length - 1];
+      g.append(svg('polyline', { points: pts.map(function (q) { return q.join(','); }).join(' '), class: 'linea s' + (k + 1) }), svg('circle', { cx: u[0], cy: u[1], r: 5, class: 'punto s' + (k + 1) }), svg('text', { x: u[0], y: u[1] - 12, 'text-anchor': 'end', class: 'fuerte' }, f(s.v[s.v.length - 1])));
+      return;
+    }
+    s.v.forEach(function (v, i) {
+      if (!v) return;
+      var a = x0 + banda * (i + 0.5) + (k - series.length / 2) * (ancho + 2) + 1, b = y(v), q = Math.min(4, y0 - b);
+      g.append(svg('path', { class: 'barra-g s' + (k + 1), d: 'M' + a + ' ' + y0 + 'V' + (b + q) + 'q0 ' + -q + ' ' + q + ' ' + -q + 'h' + (ancho - 2 * q) + 'q' + q + ' 0 ' + q + ' ' + q + 'V' + y0 + 'z' }));
+    });
+  });
+  var globo = el('div', { class: 'globo', hidden: '' }), caja = el('div', { class: 'lienzo' }, [g, globo]);
+  etiquetas.forEach(function (t, i) {
+    var z = svg('rect', { x: x0 + banda * i, y: y0 - alto, width: banda, height: alto, class: 'zona' });
+    z.addEventListener('pointerenter', function () { globo.replaceChildren(el('b', {}, t)); series.forEach(function (s) { if (s.v[i] !== null) globo.append(el('div', {}, (series.length > 1 ? s.n + ': ' : '') + f(s.v[i]))); }); globo.hidden = false; globo.style.left = Math.min(84, Math.max(8, (x0 + banda * (i + 0.5)) / W * 100)) + '%'; });
+    g.append(z);
+  });
+  g.addEventListener('pointerleave', function () { globo.hidden = true; });
+  return el('figure', {}, [el('figcaption', {}, titulo), series.length > 1 ? el('div', { class: 'leyenda' }, series.map(function (s, k) { return el('span', {}, [el('i', { class: 's' + (k + 1) }), s.n]); })) : null, caja]);
+}
+function pct(a, b) { return b ? Math.round(a / b * 100) + ' %' : '—'; }
+function cambio(a, b, alReves) { if (!b) return '—'; var d = Math.round((a - b) / b * 100); return el('span', { class: d === 0 ? null : (d > 0) === !alReves ? 'bien' : 'mal' }, (d > 0 ? '+' : '') + num.format(d) + ' %'); }
+function estadisticas(T) {
+  T.append(el('h1', {}, 'Estadísticas'));
+  if (!D.est) {
+    var esp = el('p', { class: 'espera' }, 'Calculando…'); T.append(esp);
+    pedir({ accion: 'estadisticas' }).then(function (j) { D.est = j; if (vista === 'estadisticas') pintar(); }).catch(function () { esp.textContent = 'No se han podido calcular. Vuelve a pulsar «Estadísticas».'; });
+    return;
+  }
+  var E = D.est, P = E.periodos, M = E.meses, ult = M[M.length - 1], tres = M.slice(-4, -1), sum = function (l, k) { return l.reduce(function (a, m) { return a + +m[k]; }, 0); };
+  var corto = function (m, a) { return new Date(m + 'T12:00:00').toLocaleDateString('es-ES', a ? { month: 'short', year: '2-digit' } : { month: 'short' }); };
+  var ano = +ult.mes.slice(0, 4), de = function (a, k) { return Array.from({ length: 12 }, function (_, i) { var x = M.filter(function (m) { return m.mes.slice(0, 7) === a + '-' + ('0' + (i + 1)).slice(-2); })[0]; return x ? +x[k] : null; }); };
+
+  // Lo que se ve en los datos, en frases
+  var nota = [], dif = P.ano_antes.ingresos ? Math.round((P.ano.ingresos / P.ano_antes.ingresos - 1) * 100) : null, tipos = E.tipos || [];
+  if (dif !== null) nota.push('Este año has ingresado ' + eur.format(P.ano.ingresos) + ', un ' + Math.abs(dif) + ' % ' + (dif >= 0 ? 'más' : 'menos') + ' que en las mismas fechas de ' + (ano - 1) + '.');
+  var en = sum(tres, 'nuevos'), sa = sum(tres, 'bajas');
+  nota.push('En los tres últimos meses completos entraron ' + num.format(en) + ' clientes y se fueron ' + num.format(sa) + (sa > en ? ': la base ha bajado en ' + num.format(sa - en) + '.' : ': la base ha crecido en ' + num.format(en - sa) + '.'));
+  nota.push('Este mes han entrado ' + num.format(ult.nuevos) + ' clientes nuevos. La media de los tres meses anteriores es de ' + num.format(Math.round(en / 3)) + '.');
+  if (tipos.length > 1) { var a1 = tipos[0], z1 = tipos[tipos.length - 1]; nota.push('Quien empieza con el plan ' + a1.tipo.toLowerCase() + ' es quien más aguanta: siguen ' + pct(a1.m13, a1.n) + ' pasados 13 meses. Con el ' + z1.tipo.toLowerCase() + ', ' + pct(z1.m13, z1.n) + '.'); }
+  var g = (D.gente || []).filter(function (p) { return p.entra && p.renueva; }), no = g.filter(function (p) { return !p.uso; });
+  if (g.length && D.uso_desde) nota.push(num.format(no.length) + ' de los ' + num.format(g.length) + ' clientes que pagan no han abierto el planificador desde el ' + dia(D.uso_desde) + '.');
+  T.append(el('h2', {}, 'Lo más importante'), el('ul', { class: 'claves' }, nota.map(function (n) { return el('li', {}, n); })));
+
+  var filasC = [['Ingresos', 'ingresos', eur], ['Cobros', 'cobros', num], ['Clientes nuevos', 'nuevos', num], ['Clientes que se van', 'bajas', num, true]];
+  T.append(el('h2', {}, 'Comparado con el año pasado'), tabla([[''], ['Este año', 'n'], ['Año pasado, mismas fechas', 'n'], ['Cambio', 'n'], ['Este mes', 'n'], ['Mismo mes, año pasado', 'n'], ['Cambio', 'n']], filasC.map(function (q) {
+    var v = function (k) { return q[2].format(P[k][q[1]]); };
+    return fila([q[0], cl('n', v('ano')), cl('n', v('ano_antes')), cl('n', cambio(P.ano[q[1]], P.ano_antes[q[1]], q[3])), cl('n', v('mes')), cl('n', v('mes_ano_antes')), cl('n', cambio(P.mes[q[1]], P.mes_ano_antes[q[1]], q[3]))]);
+  })));
+
+  var u12 = M.slice(-12), u24 = M.slice(-24);
+  T.append(el('div', { class: 'graficos' }, [
+    grafico('Ingresos por mes, en euros', Array.from({ length: 12 }, function (_, i) { return corto('2026-' + ('0' + (i + 1)).slice(-2) + '-01'); }), [{ n: String(ano), v: de(ano, 'ingresos') }, { n: String(ano - 1), v: de(ano - 1, 'ingresos') }], function (v) { return eur.format(v); }),
+    grafico('Clientes nuevos y clientes que se van', u12.map(function (m) { return corto(m.mes); }), [{ n: 'Nuevos', v: u12.map(function (m) { return +m.nuevos; }) }, { n: 'Se van', v: u12.map(function (m) { return +m.bajas; }) }], function (v) { return num.format(v); }),
+    grafico('Clientes de pago al empezar cada mes', u24.map(function (m) { return corto(m.mes, true); }), [{ n: 'Clientes', v: u24.map(function (m) { return +m.inicio; }) }], function (v) { return num.format(v); }, true)]));
+
+  T.append(el('h2', {}, 'Qué plan conserva más clientes'), tabla([['Plan con el que empezaron'], ['Clientes', 'n'], ['Siguen a los 13 meses', 'n'], ['Total pagado de media', 'n']], tipos.map(function (t) { return fila([t.tipo, cl('n', num.format(t.n)), cl('n', pct(t.m13, t.n)), cl('n', eur.format(t.media))]); })), el('p', { class: 'gris' }, 'Clientes que empezaron a pagar hace entre 13 y 37 meses. Son 13 meses para dar tiempo a la primera renovación anual.'));
+  T.append(el('h2', {}, 'Cuántos siguen con el paso del tiempo'), tabla([['Empezaron a pagar en'], ['Clientes', 'n'], ['A los 3 meses', 'n'], ['A los 6 meses', 'n'], ['A los 13 meses', 'n'], ['Siguen hoy', 'n']], (E.grupos || []).map(function (q) {
+    var x = function (v) { return cl('n', v === null ? '—' : pct(v, q.n)); };
+    return fila([['enero a marzo', 'abril a junio', 'julio a septiembre', 'octubre a diciembre'][Math.floor((+q.desde.slice(5, 7) - 1) / 3)] + ' de ' + q.desde.slice(0, 4), cl('n', num.format(q.n)), x(q.m3), x(q.m6), x(q.m13), x(q.siguen)]);
+  })), el('p', { class: 'gris' }, 'Una raya significa que todavía no ha pasado ese tiempo para todo el grupo.'));
+  T.append(el('h2', {}, 'Todos los meses'), el('details', {}, [el('summary', {}, 'Ver la tabla completa, con cobros fallidos y devueltos'), el('div', {}, tabla([['Mes'], ['Ingresos', 'n'], ['Cobros', 'n'], ['Fallidos', 'n'], ['Devueltos', 'n'], ['Nuevos', 'n'], ['Se van', 'n'], ['Clientes al empezar', 'n'], ['Se van, sobre el total', 'n']], M.slice().reverse().map(function (m) {
+    return fila([cl('f', corto(m.mes, true)), cl('n', eur.format(m.ingresos))].concat(['cobros', 'fallidos', 'devueltos', 'nuevos', 'bajas', 'inicio'].map(function (k) { return cl('n', num.format(m[k])); }), [cl('n', m.inicio ? (m.bajas / m.inicio * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %' : '—')]));
+  })))]));
 }
 
 var t = /^#activar=([A-Za-z0-9_-]{40,})$/.exec(location.hash);
