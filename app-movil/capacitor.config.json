@@ -1,0 +1,11 @@
+{
+  "appId": "com.toplidercoach.app",
+  "appName": "TopLiderCoach",
+  "webDir": "www",
+  "backgroundColor": "#0a0a0f",
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#0a0a0f" },
+    "Keyboard": { "resize": "native" }
+  }
+}

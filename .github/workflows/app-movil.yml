@@ -1,0 +1,39 @@
+# Comprueba que la app compila y genera un archivo de prueba para Android.
+# No publica nada en las tiendas ni toca la web.
+name: App móvil (prueba)
+on:
+  push:
+    branches: [app-movil]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: app-movil
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: app-movil/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-android-prueba
+          path: app-movil/android/app/build/outputs/apk/debug/app-debug.apk
+  iphone:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run ios
+      - run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}
+        shell: bash
+        working-directory: app-movil/ios/App
