@@ -1026,11 +1026,53 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "12297": {
+   "titulo": "DE ZERBI RONDO POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "12322": {
    "titulo": "XABI ALONSO JUEGO POSICIONAL Y DESMARQUE EN RUPTURA",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "12433": {
+   "titulo": "ERIK TEN HAG TRANSICIONES",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "12435": {
+   "titulo": "LUIS ENRIQUE 3X2 SUPERAR LÍNEAS",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "12665": {
+   "titulo": "POCHETINO TRANSICIÓN LÍNEA DEFENSIVA",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "12668": {
+   "titulo": "ARTETA POSESIÓN Y ATAQUE DEL LADO DÉBIL",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "12771": {
+   "titulo": "XAVI HERNÁNDEZ RONDO 3 EQUIPOS",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "12774": {
+   "titulo": "TUCHEL RONDO SUPERIORIDADES",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
   },
   "12779": {
    "titulo": "STEFANO PIOLI TRANSICIONES 3X2",
@@ -1038,17 +1080,35 @@
    "version": 1,
    "fecha": "2026-12-26"
   },
+  "12783": {
+   "titulo": "LAMPARD PARTIDO BIDIRECCIONAL",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
   "12792": {
    "titulo": "VALVERDE CENTROS LATERALES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "12796": {
+   "titulo": "INZAGHI TRANSICIONES 2X2",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
   "12830": {
    "titulo": "XABI ALONSO RUEDA DE PASES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "12834": {
+   "titulo": "DE ZERBI SALIDA DE BALÓN ESPACIO INTERIOR",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
   },
   "12840": {
    "titulo": "EMERY RONDO 3X1",
