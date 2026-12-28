@@ -111,7 +111,7 @@
         // Enlaces a la web de TopLiderCoach (se abren en pestaña nueva)
         var hw = document.createElement('div'); hw.className = 'grp'; hw.innerHTML = '<span>TopLiderCoach</span>'; frag.appendChild(hw);
         WEB.forEach(function (w) {
-            var a = document.createElement('a'); a.className = 'it ext'; a.href = w.url; a.target = '_blank'; a.rel = 'noopener';
+            var a = document.createElement('a'); a.className = 'it ext'; a.href = (window.cmAuthSource === 'registro' && w.label === 'Tu cuenta') ? 'registro/?cuenta' : w.url; a.target = '_blank'; a.rel = 'noopener';
             a.innerHTML = '<svg viewBox="0 0 24 24">' + w.ico + '</svg><span class="lb">' + w.label + '</span><span class="tip">' + w.label + '</span>';
             frag.appendChild(a);
         });

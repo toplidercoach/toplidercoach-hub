@@ -111,7 +111,7 @@ function registro(c) {
       var auto = el('button', { class: 'btn dos', type: 'button', disabled: lista_ok ? null : '', onclick: function () { ocupado(auto, probar).then(ver); } }, 'Hacer la prueba automática');
       var borrar = el('button', { class: 'btn dos', type: 'button', onclick: function () { if (!borrar.dataset.si) { borrar.dataset.si = '1'; borrar.textContent = 'Sí, borrar las ' + r.altas.length + ' altas de prueba'; return; } ocupado(borrar, function () { return reg({ accion: 'borrar_pruebas' }).then(ver); }); } }, 'Borrar las pruebas');
       zona.replaceChildren(
-        el('div', { class: 'cifras' }, [cifra('Tarjeta (Stripe de pruebas)', r.stripe === 'lista' ? 'Lista' : 'Falta la clave', r.stripe === 'no_es_de_prueba' ? 'La guardada no es la de pruebas' : null), cifra('PayPal de pruebas', r.paypal === 'lista' ? 'Listo' : 'Faltan las claves')]),
+        el('div', { class: 'cifras' }, [cifra('Tarjeta (Stripe de pruebas)', r.stripe === 'lista' ? 'Lista' : 'Falta la clave', r.stripe === 'no_es_de_prueba' ? 'La guardada no es la de pruebas' : null), cifra('PayPal de pruebas', r.paypal === 'lista' ? 'Listo' : 'Faltan las claves'), cifra('Correos a los clientes', r.correo === 'lista' ? 'Listos' : 'Falta el buzón')]),
         el('div', { class: 'filtros' }, [abrir, auto]), el('p', { class: 'gris' }, 'Tarjeta que acepta el pago: 4242 4242 4242 4242, con cualquier fecha futura y cualquier código. Tarjeta que lo rechaza: 4000 0000 0000 0002. Usa un correo que no tenga ya cuenta.'), lista,
         el('h2', {}, 'Altas de prueba'),
         r.altas.length ? tabla([['Nombre'], ['Correo'], ['Plan'], ['Pago'], ['Estado'], ['Acceso hasta'], ['Alta']], r.altas.map(function (a) {

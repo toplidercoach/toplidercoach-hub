@@ -148,7 +148,7 @@ async function login() {
             if (acc.ok) {
                 usuario = acc.usuario;
                 token = sb.session ? sb.session.access_token : null;
-                window.cmAuthSource = 'supabase';
+                window.cmAuthSource = acc.fuente || 'supabase';
                 localStorage.setItem('hub_user', JSON.stringify(usuario));
                 localStorage.setItem('cm_auth', 'supabase');
                 localStorage.removeItem('hub_token');
@@ -172,10 +172,47 @@ async function login() {
     errorDiv.style.display = 'block';
 }
 
+// ===== REGISTRO PROPIO: entrenador autonomo que se suscribio sin WordPress =====
+// La funcion «registro» dice si su suscripcion esta al dia y cual es su numero de entrenador.
+// Desde ahi el HUB lo trata igual que a un entrenador de WordPress (cmAuthSource = 'registro').
+async function resolverAccesoRegistro() {
+    let r, correo;
+    try {
+        const { data: s } = await supabaseClient.auth.getSession();
+        correo = s.session.user.email;
+        const resp = await fetch(SUPABASE_URL + '/functions/v1/registro', {
+            method: 'POST',
+            headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + s.session.access_token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ accion: 'acceso' })
+        });
+        r = await resp.json();
+        if (!resp.ok && resp.status !== 404) throw new Error(r.error);
+    } catch (e) {
+        // Sin respuesta: quien ya estaba dentro en este ordenador sigue; se vuelve a mirar mas tarde
+        console.error('[Registro] No se ha podido comprobar el acceso:', e);
+        const antes = JSON.parse(localStorage.getItem('hub_user') || 'null');
+        if (antes && antes.tipo === 'registro' && antes.email === correo) { vigilarAccesoRegistro(); return { ok: true, usuario: antes, fuente: 'registro' }; }
+        return { ok: false, motivo: 'No se ha podido comprobar tu suscripción. Inténtalo de nuevo en un momento.' };
+    }
+    if (!r.entra) return { ok: false, motivo: 'Tu suscripción no está activa. Entra en club.toplidercoach.com/registro/?cuenta para volver a suscribirte.' };
+    vigilarAccesoRegistro();
+    return { ok: true, fuente: 'registro', usuario: { id: r.id, name: r.nombre, display_name: r.nombre, email: r.correo, tipo: 'registro' } };
+}
+// Con el HUB abierto muchos dias, se comprueba cada 6 horas
+function vigilarAccesoRegistro() {
+    if (window.__vigilaRegistro) return;
+    window.__vigilaRegistro = setInterval(async function () {
+        const acc = await resolverAccesoRegistro();
+        if (!acc.ok && !/comprobar/.test(acc.motivo)) { alert(acc.motivo); logout(); }
+    }, 6 * 60 * 60 * 1000);
+}
+
 // ===== CLUB MODE: resolver acceso de un miembro autenticado por Supabase Auth =====
 // Comprueba que es miembro ACTIVO de un club con LICENCIA ACTIVA.
 // Devuelve { ok:true, usuario } o { ok:false, motivo }.
 async function cmResolverAcceso(authUser) {
+    // Entrenador dado de alta en el registro propio (/registro/): no es de ningun club
+    if (authUser.app_metadata && authUser.app_metadata.tlc_registro) return await resolverAccesoRegistro();
     try {
         const { data: m } = await supabaseClient
             .from('club_members')
@@ -486,9 +523,13 @@ document.addEventListener('DOMContentLoaded', async function() {
                 if (acc.ok) {
                     usuario = acc.usuario;
                     token = s.session.access_token;
-                    window.cmAuthSource = 'supabase';
+                    window.cmAuthSource = acc.fuente || 'supabase';
                     mostrarApp();
                     return;
+                }
+                if (s.session.user.app_metadata.tlc_registro) {
+                    document.getElementById('login-error').textContent = acc.motivo;
+                    document.getElementById('login-error').style.display = 'block';
                 }
             }
             // Sesion invalida o sin acceso: limpiar

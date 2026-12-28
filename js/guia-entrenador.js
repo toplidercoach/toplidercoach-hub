@@ -43,7 +43,7 @@
         } catch (e) { return 9999; }
     }
     function elegible() {
-        if (window.cmAuthSource !== 'wp') return false;                       // solo entrenador autonomo
+        if (window.cmAuthSource !== 'wp' && window.cmAuthSource !== 'registro') return false;                       // solo entrenador autonomo
         if (window.cmState && window.cmState.activo) return false;            // nunca en Modo Club
         try { if (localStorage.getItem('hub_token') === 'demo') return false; } catch (e) {}
         return !!club() && typeof supabaseClient !== 'undefined' && !!supabaseClient;

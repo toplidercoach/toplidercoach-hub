@@ -10,6 +10,7 @@ var ERROR = {
   nombre: 'Escribe tu nombre.', correo: 'Revisa el correo, no parece correcto.', clave: 'La contraseña tiene que tener 8 caracteres o más.', condiciones: 'Tienes que aceptar las condiciones para seguir.',
   ya_existe: 'Ese correo ya tiene cuenta. Entra con ella o usa otro correo.', ya_suscrito: 'Ese correo ya tiene una suscripción activa. No hace falta que pagues otra vez.',
   falta_stripe: 'El pago con tarjeta todavía no está preparado.', falta_paypal: 'El pago con PayPal todavía no está preparado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas.',
+  falta_correo: 'El envío de correos todavía no está preparado.', enlace: 'Este enlace ya se ha usado o ha caducado. Pide otro.',
   pase: 'Tu pase de prueba ha caducado. Vuelve a abrir esta página desde el administrador.'
 };
 function el(t, p, h) {
@@ -76,18 +77,39 @@ function entrar(aviso) {
     ev.preventDefault(); b.disabled = true; m.textContent = '';
     enviar('/auth/v1/token?grant_type=password', { email: c.value.trim(), password: p.value }).then(function (j) { dato('cuenta', j.access_token); return cuenta(); })
       .catch(function (e) { b.disabled = false; m.textContent = e.estado === 400 ? 'El correo o la contraseña no son correctos.' : 'No se ha podido entrar. Prueba otra vez en un momento.'; });
-  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])])]);
+  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: '?olvido' }, '¿Has olvidado la contraseña?'))]);
   c.focus();
+}
+function olvido() {
+  var c = el('input', { type: 'email', autocomplete: 'username' }), b = el('button', { class: 'btn', type: 'submit' }, 'Enviarme el enlace'), m = el('p', { class: 'mal', role: 'alert' });
+  poner([el('h1', {}, 'Cambia tu contraseña'), el('p', { class: 'gris' }, 'Te mandamos un enlace a tu correo para elegir una nueva.'), el('form', { novalidate: '', onsubmit: function (ev) {
+    ev.preventDefault(); m.textContent = ''; if (!c.value.trim()) { m.textContent = ERROR.correo; c.focus(); return; } b.disabled = true;
+    funcion({ accion: 'recuperar', pase: dato('pase'), correo: c.value.trim() }).then(function () { poner([el('h1', {}, 'Mira tu correo'), el('p', {}, ['Si ', el('b', {}, c.value.trim()), ' tiene cuenta, te llegará un enlace en unos minutos. Mira también en el correo no deseado.'])]); })
+      .catch(function (e) { b.disabled = false; m.textContent = queja(e); });
+  } }, [el('div', { class: 'campos' }, el('label', {}, ['Correo', c])), el('div', { class: 'pagar' }, [m, b])])]);
+  c.focus();
+}
+function claveNueva(codigo) {
+  var p = el('input', { type: 'password', autocomplete: 'new-password' }), b = el('button', { class: 'btn', type: 'submit' }, 'Guardar'), m = el('p', { class: 'mal', role: 'alert' }), sesion = null;
+  poner([el('h1', {}, 'Elige una contraseña nueva'), el('form', { novalidate: '', onsubmit: function (ev) {
+    ev.preventDefault(); m.textContent = ''; if (p.value.length < 8) { m.textContent = ERROR.clave; p.focus(); return; } b.disabled = true;
+    // El enlace se gasta al usarlo: si solo falla el guardado, se reintenta con la misma sesión
+    (sesion ? Promise.resolve(sesion) : enviar('/auth/v1/verify', { type: 'recovery', token_hash: codigo }).then(function (j) { return (sesion = j.access_token); }, function (e) { throw e.estado < 500 ? new Error('enlace') : e; }))
+      .then(function (t) { return fetch(BASE + '/auth/v1/user', { method: 'PUT', headers: { apikey: CLAVE, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: p.value }) }); })
+      .then(function (r) { if (r.ok) return; return r.json().then(function (j) { if (j.error_code !== 'same_password') throw new Error('error'); }); })
+      .then(function () { dato('cuenta', sesion); return cuenta(); }).catch(function (e) { b.disabled = false; m.textContent = queja(e); });
+  } }, [el('div', { class: 'campos' }, el('label', {}, ['Contraseña nueva', p, el('small', {}, '8 caracteres o más.')])), el('div', { class: 'pagar' }, [m, b])])]);
+  p.focus();
 }
 function cuenta(datos) {
   var t = dato('cuenta'); if (!t) { entrar(); return Promise.resolve(); }
   return (datos ? Promise.resolve(datos) : funcion({ accion: 'cuenta' }, t)).then(function (d) {
-    var m = el('p', { class: 'mal', role: 'alert' }), bot = [];
+    var m = el('p', { class: 'mal', role: 'alert' }), bot = d.entra ? [el('a', { class: 'btn', href: '../' }, 'Abrir el planificador')] : [];
     function hacer(accion, b, fin) { b.disabled = true; m.textContent = ''; funcion({ accion: accion }, t).then(fin).catch(function (e) { b.disabled = false; m.textContent = queja(e); }); }
     function boton(clase, texto, hecho) { var b = el('button', { type: 'button', class: clase, onclick: function () { hecho(b); } }, texto); return b; }
     if (d.estado === 'cancelado') bot.push(boton('btn', 'Volver a suscribirme', function () { alta(t); }));
     else {
-      if (d.via === 'tarjeta') bot.push(boton('btn', 'Cambiar tarjeta y ver facturas', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
+      if (d.via === 'tarjeta') bot.push(boton('btn dos', 'Cambiar tarjeta y ver facturas', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
       if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function (b) {
         if (b.dataset.seguro) return hacer('cancelar', b, cuenta);
         b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Seguirás teniendo acceso hasta el ' + dia(d.acceso_hasta) + ' y no se te cobrará más.';
@@ -105,10 +127,13 @@ function cuenta(datos) {
 /* ---------- Empezar ---------- */
 var pase = /^#pase=([\w-]{30,100})$/.exec(location.hash);
 if (pase) { dato('pase', pase[1]); history.replaceState(null, '', location.pathname + location.search); }
+var nueva = /^#nueva=([\w-]{20,200})$/.exec(location.hash);
+if (nueva) history.replaceState(null, '', location.pathname);
 var q = new URLSearchParams(location.search);
-if (!dato('pase')) poner([el('h1', {}, 'Esta página está en pruebas'), el('p', {}, ['Para suscribirte, ve a ', el('a', { href: 'https://toplidercoach.com/registrarse/' }, 'la página de registro'), '.'])]);
+if (nueva) claveNueva(nueva[1]);
+else if (!dato('pase') && !q.has('cuenta')) poner([el('h1', {}, 'Esta página está en pruebas'), el('p', {}, ['Para suscribirte, ve a ', el('a', { href: 'https://toplidercoach.com/registrarse/' }, 'la página de registro'), '.'])]);
 else {
-  document.body.prepend(el('p', { class: 'prueba' }, 'En pruebas: aquí no se cobra dinero de verdad.'));
-  if (q.get('vuelta')) vuelta(q.get('vuelta'), 0); else if (q.has('cuenta')) cuenta(); else alta();
+  if (dato('pase')) document.body.prepend(el('p', { class: 'prueba' }, 'En pruebas: aquí no se cobra dinero de verdad.'));
+  if (q.get('vuelta')) vuelta(q.get('vuelta'), 0); else if (q.has('cuenta')) cuenta(); else if (q.has('olvido')) olvido(); else alta();
 }
 })();
