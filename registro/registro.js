@@ -11,6 +11,7 @@ var ERROR = {
   ya_existe: 'Ese correo ya tiene cuenta. Entra con ella o usa otro correo.', ya_suscrito: 'Ese correo ya tiene una suscripción activa. No hace falta que pagues otra vez.',
   falta_stripe: 'El pago con tarjeta todavía no está preparado.', falta_paypal: 'El pago con PayPal todavía no está preparado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas.',
   falta_correo: 'El envío de correos todavía no está preparado.', enlace: 'Este enlace ya se ha usado o ha caducado. Pide otro.',
+  codigo: 'Ese código no existe o ya no vale.', codigo_plan: 'Ese código es para otro plan.', codigo_usado: 'Ya usaste ese código en tu suscripción anterior.', muchos: 'Has hecho demasiados intentos seguidos. Espera una hora y vuelve a probar.',
   pase: 'Tu pase de prueba ha caducado. Vuelve a abrir esta página desde el administrador.'
 };
 function el(t, p, h) {
@@ -33,6 +34,26 @@ function poner(h) { app.replaceChildren.apply(app, h); scrollTo(0, 0); }
 function alta(volver) {
   var q = new URLSearchParams(location.search), elegido = NOMBRE[q.get('plan')] ? q.get('plan') : 'anual';
   var m = el('p', { class: 'mal', role: 'alert' }), b = el('button', { class: 'btn', type: 'submit' }, 'Ir a pagar'), pp = el('input', { type: 'radio', name: 'via', value: 'paypal' }), ppT = el('span', { class: 'gris' }, 'Con tu cuenta de PayPal');
+  var precio = {}, nota = {}, dto = null, cod = el('input', { name: 'codigo', id: 'codigo', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '30' }), dice = el('p', { class: 'gris', role: 'status' }), aplicar = el('button', { class: 'btn dos', type: 'button', onclick: ponerCodigo }, 'Aplicar');
+  function pintarPrecios() {
+    PLANES.forEach(function (p) {
+      var n = dto && dto.precios[p[0]], hay = typeof n === 'number';
+      precio[p[0]].replaceChildren.apply(precio[p[0]], hay ? [el('s', { 'aria-label': 'Antes ' + eur.format(p[2]) }, eur.format(p[2])), ' ' + eur.format(n)] : [eur.format(p[2])]);
+      nota[p[0]].textContent = !hay ? p[3] : dto.dura === 'siempre' ? 'En todos los pagos' : 'El primer pago. Después, ' + eur.format(p[2]);
+    });
+  }
+  function ponerCodigo() {
+    var t = cod.value.trim(); dto = null; pintarPrecios(); dice.className = 'gris'; dice.textContent = '';
+    if (!t) return;
+    aplicar.disabled = true;
+    funcion({ accion: 'codigo', pase: dato('pase'), codigo: t }).then(function (r) {
+      if (cod.value.trim() !== t) return;
+      dto = r; cod.value = r.codigo; pintarPrecios(); dice.className = 'bien';
+      dice.textContent = r.porcentaje + ' % de descuento ' + (r.dura === 'siempre' ? 'en todos los pagos' : 'en el primer pago') + (r.plan ? ', solo en el plan ' + NOMBRE[r.plan].toLowerCase() : '') + '.';
+    }).catch(function (e) { dice.className = 'mal'; dice.textContent = queja(e); }).then(function () { aplicar.disabled = false; });
+  }
+  cod.addEventListener('input', function () { dice.textContent = ''; if (dto) { dto = null; pintarPrecios(); } });
+  cod.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ponerCodigo(); } });
   function campo(t, p, nota) { return el('label', {}, [t, el('input', p), nota ? el('small', {}, nota) : null]); }
   var f = el('form', { novalidate: '', onsubmit: function (ev) {
     ev.preventDefault(); m.textContent = '';
@@ -40,11 +61,11 @@ function alta(volver) {
     b.disabled = true; b.textContent = 'Preparando el pago…';
     funcion(d).then(function (r) { location.href = r.ir; }).catch(function (e) {
       b.disabled = false; b.textContent = 'Ir a pagar'; m.textContent = queja(e);
-      var c = f.elements[{ condiciones: 'acepta', ya_existe: 'correo', ya_suscrito: 'correo' }[e.message] || e.message]; if (c && c.focus) c.focus();
+      var c = f.elements[{ condiciones: 'acepta', ya_existe: 'correo', ya_suscrito: 'correo', codigo_plan: 'codigo', codigo_usado: 'codigo' }[e.message] || e.message]; if (c && c.focus) c.focus();
     });
   } }, [
     el('fieldset', {}, [el('legend', {}, 'Elige tu plan'), el('div', { class: 'planes' }, PLANES.map(function (p) {
-      return el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'plan', value: p[0], checked: p[0] === elegido ? '' : null }), el('b', {}, p[1]), el('span', { class: 'precio' }, eur.format(p[2])), el('span', { class: 'gris' }, p[3])]);
+      return el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'plan', value: p[0], checked: p[0] === elegido ? '' : null }), el('b', {}, p[1]), precio[p[0]] = el('span', { class: 'precio' }, eur.format(p[2])), nota[p[0]] = el('span', { class: 'gris' }, p[3])]);
     })), el('p', { class: 'gris' }, 'Los tres dan lo mismo: acceso completo al planificador y a todos los contenidos.')]),
     volver ? null : el('fieldset', {}, [el('legend', {}, 'Tus datos'), el('div', { class: 'campos' }, [
       campo('Nombre y apellidos', { name: 'nombre', autocomplete: 'name', maxlength: '100' }), campo('Correo', { name: 'correo', type: 'email', autocomplete: 'email', maxlength: '200' }, 'Con él entrarás en tu cuenta.'),
@@ -52,11 +73,13 @@ function alta(volver) {
     el('fieldset', {}, [el('legend', {}, 'Cómo quieres pagar'), el('div', { class: 'vias' }, [
       el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'via', value: 'tarjeta', checked: '' }), el('b', {}, 'Tarjeta'), el('span', { class: 'gris' }, 'Pago seguro con Stripe')]),
       el('label', { class: 'opcion' }, [pp, el('b', {}, 'PayPal'), ppT])])]),
+    el('div', { class: 'codigo' }, [el('label', { for: 'codigo' }, 'Código de descuento, si tienes uno'), el('div', {}, [cod, aplicar]), dice]),
     el('div', { class: 'pagar' }, [
       el('label', { class: 'acepta' }, [el('input', { type: 'checkbox', name: 'acepta' }), el('span', {}, ['He leído y acepto los ', el('a', { href: 'https://toplidercoach.com/terminos-y-condiciones-tienda/', target: '_blank', rel: 'noopener' }, 'términos y condiciones'), ' y autorizo los cobros de la suscripción. Se renueva sola hasta que la canceles, y puedes hacerlo cuando quieras desde tu cuenta.'])]),
       m, b])
   ]);
   poner([el('h1', {}, volver ? 'Vuelve a TopLiderCoach' : 'Crea tu cuenta'), volver ? null : el('p', { class: 'gris' }, ['¿Ya tienes cuenta? ', el('a', { href: '?cuenta' }, 'Entra aquí'), '.']), f].filter(Boolean));
+  if (q.get('codigo')) { cod.value = q.get('codigo').slice(0, 30); ponerCodigo(); }
   funcion({ accion: 'opciones', pase: dato('pase') }).then(function (o) { if (!o.paypal) { pp.disabled = true; ppT.textContent = 'Todavía no está preparado'; } if (!o.tarjeta) m.textContent = ERROR.falta_stripe; }).catch(function (e) { m.textContent = queja(e); });
 }
 

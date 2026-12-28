@@ -24,7 +24,7 @@ th button{all:unset;cursor:pointer}.n{text-align:right;font-variant-numeric:tabu
 .medida{display:block;height:6px;border-radius:3px;background:var(--campo);margin:5px 0 0 auto}
 .nombre{background:none;border:0;padding:0;color:#fcd34d;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .filtros{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 10px}
-input,select{background:var(--caja);border:1px solid #44546f;border-radius:8px;padding:10px 12px;max-width:100%}.filtros input{flex:1 1 260px}
+input,select{background:var(--caja);border:1px solid #44546f;border-radius:8px;padding:10px 12px;max-width:100%}.filtros input{flex:1 1 260px}.alta-codigo{align-items:end}.alta-codigo label{display:grid;gap:4px;flex:1 1 170px}.alta-codigo input,.alta-codigo select{width:100%}
 .btn{background:var(--ambar);color:#1a1200;border:0;border-radius:8px;padding:10px 17px;font-weight:600;cursor:pointer}.btn:hover{background:#fbbf24}.btn[disabled]{opacity:.55;cursor:default}
 .btn.dos{background:transparent;color:var(--tinta);border:1px solid #44546f}.btn.dos:hover{background:var(--caja2)}
 .btn[aria-pressed=true]{outline:3px solid var(--bien);outline-offset:1px}
