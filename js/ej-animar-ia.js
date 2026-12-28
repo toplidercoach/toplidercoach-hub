@@ -33,6 +33,8 @@ const FALLO = {
   devuelto: 'No se terminó y se te han devuelto los créditos. Vuelve a intentarlo.',
   no_posible: 'Con este dibujo y este texto no queda claro qué tiene que pasar. No se te ha cobrado nada.'
 };
+// Quien gasta o suma créditos lo dice, y el saldo de la barra de arriba se pone al día
+const avisaSaldo = n => { if (n != null) document.dispatchEvent(new CustomEvent('ia-saldo', { detail: n })); };
 const fallo = e => FALLO[e] || 'No ha salido bien y no se te ha cobrado nada. Vuelve a intentarlo.';
 
 const htmlComprar = S => S.comprar ? `<a class="bt pri" target="_blank" rel="noopener" href="${esc(S.comprar)}">Comprar ${S.paquete} créditos por ${esc(S.precio)}</a><p class="t" style="margin-top:8px">Se abre en otra pestaña. Al volver aquí verás el saldo nuevo.</p>` : `<button type="button" class="pri" disabled>${S.paquete ? `Comprar ${S.paquete} créditos por ${esc(S.precio)}` : 'Comprar créditos'}</button><p class="t" style="margin-top:8px">La compra todavía no está abierta.</p>`;
@@ -182,7 +184,7 @@ function abrir(bd0, ej, op) {
   let confirmado = false;
   const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } };
   document.addEventListener('keydown', tecla); $('[data-x=cerrar]').onclick = cerrar;
-  const pon = n => { if (S && n != null) S.saldo = n; $('.cr').textContent = S ? `Créditos: ${S.saldo}` : 'Créditos: –'; };
+  const pon = n => { if (S && n != null) { S.saldo = n; avisaSaldo(n); } $('.cr').textContent = S ? `Créditos: ${S.saldo}` : 'Créditos: –'; };
   async function saldo() { if (ocupado) return; let r; try { r = await llamar({ accion: 'saldo' }); } catch (e) { r = { error: 'red' }; } if (!vivo || ocupado) return; if (r.error) { if (!S) { pon(); panel.innerHTML = `<div class="av">${esc(r.error === 'red' ? 'No hay conexión con el servidor. Cierra la ventana y vuelve a intentarlo.' : fallo(r.error))}</div>`; } return; } const primera = !S, tenia = S && S.saldo; S = r; pon(); if (primera || (tenia < r.coste) !== (r.saldo < r.coste)) pinta(); }
   const cuesta = () => `${S.coste} créditos`;
   const comprar = () => htmlComprar(S);
@@ -267,11 +269,11 @@ function poner() {
 async function vueltaDePago() { // Stripe devuelve al HUB con ?ia_pago=cs_...
   const q = new URLSearchParams(location.search), id = q.get('ia_pago'); if (!id) return;
   q.delete('ia_pago'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
-  try { const r = await llamar({ accion: 'pago', session_id: id }); if (r.estado === 'listo') avisa(`Pago recibido. Tienes ${r.saldo} créditos.`, 'success'); else if (r.estado === 'pendiente') avisa('El pago se está confirmando. Los créditos aparecerán en unos minutos.', 'info'); else avisa('No hemos podido comprobar el pago. Si se te ha cobrado, escríbenos.', 'warning'); }
+  try { const r = await llamar({ accion: 'pago', session_id: id }); if (r.estado === 'listo') avisaSaldo(r.saldo), avisa(`Pago recibido. Tienes ${r.saldo} créditos.`, 'success'); else if (r.estado === 'pendiente') avisa('El pago se está confirmando. Los créditos aparecerán en unos minutos.', 'info'); else avisa('No hemos podido comprobar el pago. Si se te ha cobrado, escríbenos.', 'warning'); }
   catch (e) { avisa('No hemos podido comprobar el pago ahora. Los créditos se sumarán solos en unos minutos.', 'warning'); }
 }
 function activo() { let v = null; try { const q = new URLSearchParams(location.search).get('animaria'); if (q !== null) localStorage.setItem('ej_animaria', q === '1' ? '1' : '0'); v = localStorage.getItem('ej_animaria'); } catch (e) {} return PARA_TODOS || v === '1'; }
 function init() { vueltaDePago(); if (!activo()) return; css(); let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); }
-window.ejAnimarIA = { abrir, desdePizarra, desdeSesion, aFotogramas, datosPizarra, llamar, fallo, dibujo, css, htmlComprar, avisa, activo };
+window.ejAnimarIA = { abrir, desdePizarra, desdeSesion, aFotogramas, datosPizarra, llamar, fallo, dibujo, css, htmlComprar, avisa, avisaSaldo, activo };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

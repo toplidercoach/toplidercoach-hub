@@ -99,7 +99,7 @@ async function leer() {
   if (saldo() != null && saldo() < est.coste) { st.compra = true; pintar(); raiz.querySelector('.com').scrollIntoView({ block: 'nearest' }); return; }
   const S = st, G = st.conGuardadas ? guardadas() : [], im = imagenes(); st.peticion = st.peticion || crypto.randomUUID(); st.aviso = ''; st.ocupado = im.length ? 'Leyendo los archivos. Suele tardar menos de un minuto; no cierres esta pestaña.' : 'Preparando los datos…'; st.parte = null; pintar();
   const pdfs = Math.min(est.max_pdf, actasNuevas().length + G.length), r = await pedir({ accion: 'preparar', peticion: st.peticion, pdfs, imagenes: im.map(a => a.img.b64), club_id: club() }); if (st !== S) return;
-  if (r.saldo != null && cta()) cta().saldo = r.saldo;
+  if (r.saldo != null && cta()) { cta().saldo = r.saldo; A.avisaSaldo(r.saldo); }
   if (r.error) { st.ocupado = null; if (r.error !== 'en_curso' && r.error !== 'red') st.peticion = null; if (r.error === 'sin_saldo') st.compra = true; else st.aviso = fallo(r.error); return pintar(); }
   try {
     st.lecturas = lecturas(r.lecturas, im); st.guardadas = await traer(G.map(g => g.id)); if (st !== S) return;
@@ -288,7 +288,7 @@ function vAnteriores() {
 function pintar() {
   if (!raiz) return; const f = document.activeElement, clave = f && raiz.contains(f) ? ['data-x', 'data-de', 'data-ed', 'data-usar'].map(k => f.getAttribute(k) != null && `[${k}="${f.getAttribute(k)}"]`).find(Boolean) : null, arc = raiz.querySelector('.arc'), y = arc ? arc.scrollTop : 0;
   const S = cta(), s = saldo();
-  raiz.innerHTML = `<div class="fila cab"><div><h2>Rellena datos con el asistente</h2><p class="t">Mete las actas una vez y se rellena todo lo del rival.</p></div><div class="fila"><strong role="status">${s == null ? 'Créditos' : (s === 1 ? 'Te queda ' : 'Te quedan ') + C.cred(s)}</strong><button type="button" data-x="consumo">Ver consumo</button><button type="button" data-x="comprar">Comprar créditos</button></div></div>
+  raiz.innerHTML = `<div class="fila cab"><div><h2>Rellena datos con el asistente</h2><p class="t">Mete las actas una vez y se rellena todo lo del rival.</p></div></div>
   <div class="com">${st.compra && S ? `<div class="cj" style="border-color:#10b981"><h3>${s < est.coste ? `Te faltan ${C.cred(est.coste - s)} para preparar este rival` : 'Ya tienes créditos suficientes'}</h3>${s < est.coste ? `<div>${A.htmlComprar(S)}</div>` : ''}<div class="fila"><button type="button" data-x="nocompra">${s < est.coste ? 'Ahora no' : 'Seguir'}</button></div></div>` : ''}</div>
   ${vRival()}${vArchivos()}${st.ocupado ? `<div class="cj"><p role="status">${esc(st.ocupado)}</p><div class="bar ${st.parte == null ? 'sin' : ''}"><i${st.parte == null ? '' : ` style="width:${Math.max(4, Math.round(st.parte * 100))}%"`}></i></div></div>` : ''}${st.aviso ? `<p role="alert" class="oj">${esc(st.aviso)}</p>` : ''}${st.paso === 'revisar' ? vRevisar() : ''}${st.paso === 'hecho' ? vHecho() : ''}${vAnteriores()}<p class="t" style="font-size:14px">Los pantallazos se leen y las claves se redactan con inteligencia artificial. Repasa los datos antes de usarlos.</p>`;
   const a2 = raiz.querySelector('.arc'); if (a2) a2.scrollTop = y; if (clave) { const n = raiz.querySelector(clave); if (n && !n.disabled) n.focus({ preventScroll: true }); }
@@ -297,7 +297,7 @@ function pulsar(e) {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const x = b.dataset.x, D = st.res && st.res.datos;
   if (b.dataset.quita) { st.archivos = st.archivos.filter(a => a.id !== b.dataset.quita); st.peticion = null; if (st.sel.startsWith('a:') && !equiposEnActas().some(q => q.nombre === st.sel.slice(2))) { st.sel = ''; st.oficial = ''; } detectar(); return pintar(); }
   if (b.dataset.inf || b.dataset.desh) return antiguo(b, b.dataset.inf || b.dataset.desh, !!b.dataset.inf);
-  if (x === 'elegir') raiz.querySelector('[data-x=file]').click(); else if (x === 'leer') leer(); else if (x === 'rellenar') rellenar(); else if (x === 'comprar' || x === 'consumo') C.creditos(x); else if (x === 'nocompra') { st.compra = false; pintar(); } else if (x === 'informe') verInforme(D.informe); else if (x === 'otro') { st = nuevo(); pintar(); raiz.scrollIntoView({ block: 'start' }); } else if (x === 'luego') { st = nuevo(); pintar(); } else if (b.dataset.seguir) seguir(b.dataset.seguir);
+  if (x === 'elegir') raiz.querySelector('[data-x=file]').click(); else if (x === 'leer') leer(); else if (x === 'rellenar') rellenar();  else if (x === 'nocompra') { st.compra = false; pintar(); } else if (x === 'informe') verInforme(D.informe); else if (x === 'otro') { st = nuevo(); pintar(); raiz.scrollIntoView({ block: 'start' }); } else if (x === 'luego') { st = nuevo(); pintar(); } else if (b.dataset.seguir) seguir(b.dataset.seguir);
   else if (x === 'deshacer') { b.disabled = true; deshacerDe(st.peticion, D, st.res.nombre, null).then(ok => (ok ? cargar(true) : 0)).catch(err => { console.error(err); A.avisa('No se ha podido deshacer. Vuelve a intentarlo.', 'error'); }).then(pintar); }
 }
 async function antiguo(b, ref, inf) {
@@ -336,7 +336,7 @@ async function abrir() {
   raiz.innerHTML = '<p class="t">Cargando…</p>';
   try { deClub = club(); await Promise.all([cargar(), saldoNuevo()]); st = nuevo(); pintar(); } catch (e) { console.error('Rellenar datos:', e); raiz.innerHTML = `<p class="oj">${esc(e.servidor ? fallo(e.servidor) : 'No se ha podido cargar. Vuelve a abrir la pestaña.')}</p>`; }
 }
-async function saldoNuevo() { const r = await A.llamar({ accion: 'saldo' }), s = C.saldo(); if (r.error) return; S0 = r; if (s) Object.assign(s, r); }
+async function saldoNuevo() { const r = await A.llamar({ accion: 'saldo' }), s = C.saldo(); if (r.error) return; S0 = r; if (s) Object.assign(s, r); A.avisaSaldo(r.saldo); }
 function poner() { // la pestaña se añade sola, al final de la fila
   const b = document.querySelector('.matchstats-subtabs'), z = document.getElementById('matchstats-analisisrival'); if (!b || !z || document.getElementById('matchstats-rellenar')) return;
   const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);

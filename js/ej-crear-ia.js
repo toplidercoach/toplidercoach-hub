@@ -70,19 +70,26 @@ const CSS = `#eia.crea .g2{display:grid;grid-template-columns:repeat(3,minmax(0,
 #eia.crea .q{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}#eia.crea .q label{font-weight:600;font-size:14px;display:grid;gap:4px}#eia input,#eia select{width:100%;font:inherit;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:8px;min-height:42px;padding:8px 10px}
 #eia.crea .ej{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px}#eia.crea .ej button{font-size:14px;text-align:left}#eia.crea .dat{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 4px;padding:0}#eia.crea .dat div{display:grid}#eia.crea .dat dt{font-size:13px;color:#a9b6c9}#eia.crea .dat dd{margin:0;color:#fff;font-weight:600}
 #eia.crea .fi{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}#eia.crea .fi h3{margin-top:16px}#eia.crea ul,#eia.crea ol{margin:0;padding-left:20px}#eia.crea li{margin-bottom:5px}#eia.crea .dos{width:100%;margin-top:8px}#eia.crea .mov{list-style:none;padding:0;margin:0}#eia.crea .mov li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #334155;margin:0}#eia.crea .mov b{font-variant-numeric:tabular-nums;color:#fff}
-#eia .cre{display:grid;gap:14px;max-width:820px;margin:0 auto;justify-items:start}#eia .cre>.c{width:100%}#eia .sal{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}#eia .sal p{margin:0;font-size:22px;color:#fff}#eia .ops{display:flex;flex-wrap:wrap;gap:8px}#eia .ops button{font-weight:600}#eia .ops [aria-pressed=true]{background:#7c3aed;border-color:#7c3aed;color:#fff}#eia.crea .mov.res{margin-bottom:22px}#eia .mov li>span:first-child{min-width:0;overflow-wrap:anywhere}#eia .mov strong{color:#fff}#eia .mov .nu{flex:none;display:grid;justify-items:end;align-content:start}#eia.crea .mov b{white-space:nowrap}#eia .nu b{font-size:18px}
-@media (max-width:520px){#eia .ops,#eia .ops button{flex:1 1 100%}}@media (max-width:900px){#eia.crea .g2{grid-template-columns:1fr}#eia.crea .fi{grid-template-columns:1fr}}
+#modulo-creditos{padding:20px}.tlc-cre,.tlc-cre .cu{display:grid;gap:14px;justify-items:start;color:#e2e8f0;font:15px/1.45 Inter,system-ui,sans-serif;max-width:860px;margin:0 auto;width:100%}.tlc-cre *{box-sizing:border-box}.tlc-cre.sec{background:#0f172a;border-radius:12px;padding:20px;max-width:900px}.tlc-cre h2{font-size:22px;margin:0;color:#fff}.tlc-cre h3{font-size:17px;margin:0 0 6px;color:#fff}.tlc-cre ul+h3{margin-top:24px}.tlc-cre p{margin:0 0 10px}.tlc-cre .ca>:last-child{margin-bottom:0}
+.tlc-cre .ca{background:#1b2639;border-radius:12px;padding:16px;width:100%}.tlc-cre .avi{border:1px solid #3b4a63}.tlc-cre .sal{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}.tlc-cre .sal p{margin:0;font-size:22px;color:#fff}.tlc-cre b,.tlc-cre strong{color:#fff}.tlc-cre small,.tlc-cre .t,.tlc-cre .pie{color:#a9b6c9;font-size:13px}.tlc-cre .pie{margin:0}.tlc-cre .ojo{color:#fde68a}
+.tlc-cre button,.tlc-cre a.bt{font:600 15px/1.2 Inter,system-ui,sans-serif;color:#e2e8f0;background:#1e293b;border:1px solid #3b4a63;border-radius:8px;min-height:42px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}.tlc-cre button:hover{background:#2a3a55}.tlc-cre .pri,.tlc-cre a.bt.pri{background:#7c3aed;border-color:#7c3aed;color:#fff;width:100%}.tlc-cre a.pri:hover{background:#6d28d9}.tlc-cre :focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}.tlc-cre .ops{display:flex;flex-wrap:wrap;gap:8px}.tlc-cre .ops [aria-pressed=true]{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.tlc-cre ul,#eia.crea .tlc-cre ul{list-style:none;padding:0;margin:0}.tlc-cre li,#eia.crea .tlc-cre li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #334155;margin:0}.tlc-cre li>span:first-child{min-width:0;overflow-wrap:anywhere}.tlc-cre li b{white-space:nowrap;font-variant-numeric:tabular-nums}.tlc-cre .nu{flex:none;display:grid;justify-items:end;align-content:start}.tlc-cre .nu b{font-size:18px}
+@media (max-width:520px){.tlc-cre .ops,.tlc-cre .ops button{flex:1 1 100%}.tlc-cre.sec{padding:14px 10px}}@media (max-width:900px){#eia.crea .g2{grid-template-columns:1fr}#eia.crea .fi{grid-template-columns:1fr}}
 .eic-an{min-height:64px;border:2px solid #c4b5fd;background:#fff;color:#6d28d9;border-radius:10px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;padding:8px 14px}.eic-an:hover{background:#ede9fe;border-color:#7c3aed}.eic-fila{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eic-fila .tarea-anadir{width:100%}.eic-cr{display:inline-flex;flex:none;border:1px solid #7c3aed;border-radius:8px;overflow:hidden}.eic-cr button{height:38px;padding:0 13px;border:0;background:#f5f3ff;color:#5b21b6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.eic-cr button:hover{background:#ede9fe}.eic-cr .com{background:#7c3aed;color:#fff}.eic-cr .com:hover{background:#6d28d9}.eic-cr .cor{display:none}.ej-module.ej-fr3 .eic-cr .cor{display:inline}
 #eia button:focus-visible,.eic-an:focus-visible,.eic-cr button:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}@media (max-width:520px){.eic-fila{grid-template-columns:1fr}}
 #eic-barra{display:flex;flex:none;align-items:center;align-self:center;gap:6px;margin:0 0 4px 12px}#eic-barra>button,#eic-barra .eic-cr button{height:32px;padding:0 12px;font:700 12.5px Inter,system-ui,sans-serif;white-space:nowrap}#eic-barra>button{border:0;border-radius:7px;background:#7c3aed;color:#fff;cursor:pointer}#eic-barra>button:hover{background:#6d28d9}#eic-barra .eic-cr button{height:30px}#eic-barra .eic-s{background:#1e1b4b;color:#e9e5ff}#eic-barra .eic-s:hover{background:#2e1065}
 .ej-module:has(#ej-tab-pizarra[style*="display: none"]) #eia-piz{display:none}.ej-module.ej-fr3 #eic-barra{gap:4px;margin-left:6px}.ej-module.ej-fr3 #eic-barra button{padding:0 8px}.ej-module.ej-fr3 #eic-barra .lar,.ej-module.ej-fr4 #eic-barra .lar2{display:none}
 @media (max-width:900px) and (orientation:portrait){#eic-barra{order:9;flex:1 0 100%;margin:0;padding:0 0 4px;box-sizing:border-box}#eic-barra .eic-cr{margin-left:auto}}@media (max-width:599px){.ej-nav{flex-wrap:wrap;row-gap:6px}#eic-barra>button{padding:0 10px}#eic-barra .lar{display:none}#eic-barra .cor{display:inline}}@media (max-width:599px){#eic-barra .com .lar2{display:none}#plan-barra .eic-cr{margin-left:auto}}@media (max-width:1700px){#plan-barra .com .lar2{display:none}#plan-barra:has(.eic-cr){gap:8px 14px}#plan-barra .eic-cr button{padding:0 10px}#plan-barra:has(.eic-cr) .pb-leyenda span{white-space:normal}}@media (min-width:1301px){#plan-barra:has(.eic-cr) .pb-acciones button{white-space:nowrap;flex:none}}@media (min-width:901px) and (max-width:1300px){#plan-barra:has(.eic-cr) .pb-reparto{min-width:80px}#plan-barra:has(.eic-cr){gap:10px}#plan-barra:has(.eic-cr) .pb-acciones button{padding-left:10px;padding-right:10px;font-size:13px}}@media (min-width:600px) and (max-width:1300px){#plan-barra .eic-cr .lar{display:none}#plan-barra .eic-cr .cor{display:inline}}@media (min-width:901px) and (max-width:1100px){#plan-barra:has(.eic-cr) .pb-leyenda{display:none}#plan-barra:has(.eic-cr) .pb-reparto{min-width:40px}}@media (min-width:600px) and (max-width:900px) and (orientation:portrait){.ej-module:has(#eic-barra) #ej-pizarra-topbar{top:-131px}}
-#eic-barra button:focus-visible{outline:3px solid #c4b5fd;outline-offset:-2px}`;
+#eic-barra button:focus-visible{outline:3px solid #c4b5fd;outline-offset:-2px}
+#tlc-cred{flex:1 1 0;min-width:0;container-type:inline-size}#tlc-cred[hidden]{display:none}#tlc-cred>div{display:flex;align-items:center;gap:8px}#tlc-cred button{font:600 14px/1 Inter,system-ui,sans-serif;height:38px;padding:0 13px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;cursor:pointer;white-space:nowrap}#tlc-cred button:hover{background:#334155}#tlc-cred .sal{border-color:transparent;background:none;font-size:15px;padding:0 6px}#tlc-cred .sal b{color:#fff}#tlc-cred .com{background:#7c3aed;border-color:#7c3aed;color:#fff}#tlc-cred .com:hover{background:#6d28d9}#tlc-cred .cor{display:none}#tlc-cred button:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}
+@container (max-width:470px){#tlc-cred .con{display:none}}@container (max-width:335px){#tlc-cred .lar{display:none}}@container (max-width:195px){#tlc-cred .med{display:none}#tlc-cred .cor{display:inline}}
+@media (min-width:901px){body.tlc-con-cred .app-header{position:sticky;top:0;z-index:900}html:has(body.tlc-con-cred){scroll-padding-top:90px}}
+@media (max-width:900px){#tlc-current #tlc-cred{flex:none;margin-left:auto;container-type:normal}#tlc-current .lbl{min-width:0}}@media (max-width:600px){#tlc-cred .con,#tlc-cred .lar{display:none}#tlc-cred>div{gap:4px}#tlc-cred button{padding:0 10px}}@media (max-width:900px){body:has(#tlc-current #tlc-cred:not([hidden])) #eic-barra .eic-cr{display:none}}@media (max-width:420px){#tlc-cred .med{display:none}#tlc-cred .cor{display:inline}}`;
 const EJEMPLOS = ['Transiciones tras pérdida para un MD-4', 'Rondo 5 contra 2 con cambio de zona para calentar', 'Finalización tras centro lateral, con portero y dos defensas'];
 let S = null; // último saldo recibido del servidor
 const LS = () => 'ej_crear_ia_' + quien();
 const leer = () => { try { return JSON.parse(localStorage.getItem(LS()) || 'null'); } catch (e) { return null; } };
-const pinSaldo = () => document.querySelectorAll('.eic-s').forEach(b => { const h = S ? '<span class="lar">Créditos: </span>' + S.saldo + '<span class="cor"> cr.</span>' : 'Créditos'; if (b.innerHTML !== h) b.innerHTML = h; b.setAttribute('aria-label', S ? `Tienes ${cred(S.saldo)}. Ver detalle` : 'Ver tus créditos'); });
+const pinSaldo = () => { pinArriba(); document.querySelectorAll('.eic-s').forEach(b => { const h = S ? '<span class="lar">Créditos: </span>' + S.saldo + '<span class="cor"> cr.</span>' : 'Créditos'; if (b.innerHTML !== h) b.innerHTML = h; b.setAttribute('aria-label', S ? `Tienes ${cred(S.saldo)}. Ver detalle` : 'Ver tus créditos'); }); };
 // Saldo y compra, siempre a la vista en el planificador y en la pizarra
 function marcador() { const d = document.createElement('div'); d.className = 'eic-cr'; d.innerHTML = '<button type="button" class="eic-s" title="Ver tus créditos y en qué los has gastado"></button><button type="button" class="com" title="Comprar créditos" aria-label="Comprar créditos">Comprar<span class="lar2"> créditos</span></button>'; d.querySelector('.eic-s').onclick = () => creditos(); d.querySelector('.com').onclick = () => creditos('comprar'); return d; }
 let pidiendo = false; const saldoInicial = () => { if (S || pidiendo || typeof usuario === 'undefined' || !usuario) return; pidiendo = true; pedirSaldo().then(() => pidiendo = false); };
@@ -231,31 +238,49 @@ function detalle(x) { // título y explicación de un movimiento
   if (r) return [t, `${r.partidos} ${r.partidos === 1 ? 'partido leído' : 'partidos leídos'}. ${r.deshecho ? 'Datos deshechos; el informe se conserva.' : r.sitios && r.sitios.length ? 'Rellenado: ' + r.sitios.join(', ') + '.' : ''}`];
   return [t, x.accion === 'rival' ? 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos.' : x.tareas ? x.tareas.filter(Boolean).join(' · ') : ''];
 }
+// Todo lo que gasta créditos: [precio, dónde está, nombre, para qué sirve, cómo se dice en plural]
+const FUNCIONES = D => { const c = S.costes; return [
+  [window.ejSesionIA && c.sesion, 'Planificador > Crear Sesión', 'Preparar una sesión completa', 'Dices qué quieres trabajar y quién entrena, y te propone calentamiento, parte principal y final con sus dibujos.', 'sesiones completas'],
+  [c.crear, 'Planificador y Pizarra', 'Diseñar una tarea', 'Escribes lo que quieres entrenar y eliges entre tres tareas dibujadas.', 'tareas diseñadas'],
+  [c.ajustar, 'Planificador y Pizarra', 'Cambiar una tarea con una frase', 'Por ejemplo: «hazla más corta» o «añade un comodín».', ''],
+  [c.animar, 'Planificador y Pizarra', 'Animar un ejercicio', 'Pone en movimiento a los jugadores y el balón de tu dibujo.', 'animaciones'],
+  [window.rdLector && D && D.coste_rival, 'Gestión de Competición > Rellenar datos', 'Informe de rival', 'Metes las actas y rellena Rivales, Análisis de Rivales y Plan de Partido. Incluye el informe para descargar.', 'informes de rival']].filter(x => x[0]); };
+// El panel de créditos, igual en la ventana y en la sección del menú
+function panel(caja, ver, irControl) {
+  let D = null, falla = false; const vive = () => caja.isConnected;
+  const usos = () => `<h3>Extras que gastan créditos</h3><ul>${FUNCIONES(D).map(([n, donde, t, d]) => `<li><span><strong>${esc(t)}</strong><br>${esc(d)}<br><small>${esc(donde)}</small></span><b>${cred(n)}</b></li>`).join('')}</ul>
+    <h3>Lo que nunca gasta</h3><p>Todo lo demás: crear sesiones a mano, dibujar en la Pizarra, la biblioteca, el calendario, la asistencia, las cargas, los partidos, las estadísticas y tu plantilla.</p><p>Tampoco gasta guardar, añadir a la sesión ni volver a descargar un informe. Si algo no sale bien, los créditos vuelven a tu saldo.</p>`;
+  const consumo = () => {
+    if (!D && !falla) return '<p role="status">Buscando tus movimientos…</p>';
+    const m = D ? D.movimientos : S.movimientos || [], g = {}; let total = 0;
+    m.forEach(x => { if (x.tipo === 'uso' && x.estado !== 'devuelto') { const k = USOS[x.accion] ? x.accion : 'otro', n = Math.abs(x.creditos); (g[k] = g[k] || { n: 0, c: 0 }).n++; g[k].c += n; total += n; } });
+    return `${falla ? '<p class="ojo">Ahora no se puede cargar el detalle completo. Estos son los últimos movimientos.</p>' : ''}<h3>${total ? `Has gastado ${cred(total)}` : 'Todavía no has gastado créditos'}</h3>
+      ${total ? `<ul>${Object.entries(g).sort((a, b) => b[1].c - a[1].c).map(([k, u]) => `<li><span>${(USOS[k] || ['', 'Otros usos'])[1]} <small>(${u.n})</small></span><b>${u.c}</b></li>`).join('')}</ul>` : ''}
+      <h3>Movimiento a movimiento</h3><ul>${m.map(x => { const [t, d] = detalle(x), n = x.estado === 'devuelto' ? 0 : x.creditos; return `<li><span><strong>${esc(t)}</strong>${d ? `<br>${esc(d)}` : ''}<br><small>${esc(cuando(x.creado))}</small></span><span class="nu"><b>${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}</b>${x.queda != null ? `<small>quedaron ${x.queda}</small>` : ''}</span></li>`; }).join('')}</ul>`;
+  };
+  const comprar = () => { const da = FUNCIONES(D).filter(x => x[4]).map(x => `${Math.floor(S.paquete / x[0])} ${x[4]}`); return `${A.htmlComprar(S)}${S.paquete && da.length > 1 ? `<p>${S.paquete} créditos dan para ${da.slice(0, -1).join(', ')} o ${da[da.length - 1]}.</p>` : ''}`; };
+  const pinta = () => {
+    caja.innerHTML = `<div class="ca sal"><p role="status">${S.saldo === 1 ? 'Te queda' : 'Te quedan'} <b>${cred(S.saldo)}</b></p><div class="ops">${[['usos', 'Para qué sirven'], ['consumo', 'Ver consumo'], ['comprar', 'Comprar créditos']].map(([k, t]) => `<button type="button" data-ver="${k}" aria-pressed="${ver === k}">${t}</button>`).join('')}</div></div>
+      <div class="ca avi"><p><b>El planificador funciona entero sin créditos.</b> Solo los gastan unas pocas funciones extra, pensadas para ganar tiempo. Las usas si quieres.</p></div>
+      <div class="ca">${{ usos, consumo, comprar }[ver]()}</div><p class="pie">Las propuestas, animaciones y claves de los informes se generan con inteligencia artificial. Revísalas antes de usarlas.</p>${S.admin && window.ejControlIA ? '<button type="button" data-x="control">Control del negocio (solo lo ves tú)</button>' : ''}`;
+    caja.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { ver = b.dataset.ver; pinta(); caja.querySelector(`[data-ver=${ver}]`).focus(); });
+    const k = caja.querySelector('[data-x=control]'); if (k) k.onclick = irControl;
+  };
+  const carga = async () => { try { D = await pedirConsumo(); falla = false; } catch (e) { console.error('[créditos]', e); falla = !D; } if (vive()) pinta(); };
+  pinta(); return carga;
+}
 async function creditos(vista) {
   const v = ventana('Tus créditos'); if (!v) return; if (!(await arrancar(v))) return;
-  let ver = vista === 'comprar' ? 'comprar' : 'consumo', D = null, falla = false;
-  v.$('.cr').hidden = true; // el saldo ya va en grande
-  const consumo = () => {
-    if (!D && !falla) return '<p class="t" role="status">Buscando tus movimientos…</p>';
-    const m = D ? D.movimientos : S.movimientos || [], usos = {}; let total = 0;
-    m.forEach(x => { if (x.tipo === 'uso' && x.estado !== 'devuelto') { const k = USOS[x.accion] ? x.accion : 'otro', n = Math.abs(x.creditos); (usos[k] = usos[k] || { n: 0, c: 0 }).n++; usos[k].c += n; total += n; } });
-    return `${falla ? '<div class="av">Ahora no se puede cargar el detalle completo. Estos son los últimos movimientos.</div>' : ''}<h3>${total ? `Has gastado ${cred(total)}` : 'Todavía no has gastado créditos'}</h3>
-      ${total ? `<ul class="mov res">${Object.entries(usos).sort((a, b) => b[1].c - a[1].c).map(([k, u]) => `<li><span>${(USOS[k] || ['', 'Otros usos'])[1]} <span class="t">(${u.n})</span></span><b>${u.c}</b></li>`).join('')}</ul>` : ''}
-      <h3>Movimiento a movimiento</h3><ul class="mov">${m.map(x => { const [t, d] = detalle(x), n = x.estado === 'devuelto' ? 0 : x.creditos; return `<li><span><strong>${esc(t)}</strong>${d ? `<br>${esc(d)}` : ''}<br><small class="t">${esc(cuando(x.creado))}</small></span><span class="nu"><b>${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}</b>${x.queda != null ? `<small class="t">quedaron ${x.queda}</small>` : ''}</span></li>`; }).join('')}</ul>`;
-  };
-  const comprar = () => {
-    const c = S.costes, l = [[D && D.coste_rival, 'Informe de rival, con sus datos rellenados', 'informes de rival'], [window.ejSesionIA && c.sesion, 'Preparar una sesión completa', 'sesiones completas'], [c.crear, 'Pedir 3 propuestas de tarea', 'peticiones de tarea'], [c.animar, 'Animar un ejercicio', 'animaciones'], [c.ajustar, 'Cambiar una tarea con una frase', '']].filter(x => x[0]);
-    const da = l.filter(x => x[2]).map(x => `${Math.floor(S.paquete / x[0])} ${x[2]}`);
-    return `${A.htmlComprar(S)}${S.paquete ? `<p>${S.paquete} créditos dan para ${da.slice(0, -1).join(', ')} o ${da[da.length - 1]}.</p>` : ''}<h3 style="margin-top:18px">Lo que gasta cada cosa</h3><ul class="mov">${l.map(x => `<li><span>${x[1]}</span><b>${cred(x[0])}</b></li>`).join('')}</ul><p class="t" style="margin-top:10px">Dibujar, guardar, añadir a la sesión y volver a descargar un informe no gasta.</p>`;
-  };
-  const pinta = () => {
-    v.cuerpo.innerHTML = `<div class="cre"><div class="c sal"><p role="status">${S.saldo === 1 ? 'Te queda' : 'Te quedan'} <b>${cred(S.saldo)}</b></p><div class="ops">${[['consumo', 'Ver consumo'], ['comprar', 'Comprar créditos']].map(([k, t]) => `<button type="button" data-ver="${k}" aria-pressed="${ver === k}">${t}</button>`).join('')}</div></div>
-      <div class="c">${ver === 'comprar' ? comprar() : consumo()}</div><p class="t" style="font-size:13px;margin:0">Las propuestas, animaciones y claves de los informes se generan con inteligencia artificial. Revísalas antes de usarlas.</p>${S.admin && window.ejControlIA ? '<button type="button" data-x="control">Control del negocio (solo lo ves tú)</button>' : ''}</div>`;
-    v.cuerpo.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { ver = b.dataset.ver; pinta(); v.$(`[data-ver=${ver}]`).focus(); });
-    const k = v.$('[data-x=control]'); if (k) k.onclick = () => { v.cerrar(); window.ejControlIA.abrir(); };
-  };
-  const carga = async () => { try { D = await pedirConsumo(); falla = false; } catch (e) { console.error('[créditos]', e); falla = !D; } if (v.vivo) pinta(); };
-  v.alVolver = carga; pinta(); await carga();
+  v.$('.cr').hidden = true; v.cuerpo.className = 'tlc-cre'; // el saldo ya va en grande
+  v.alVolver = panel(v.cuerpo, vista || 'consumo', () => { v.cerrar(); window.ejControlIA.abrir(); }); await v.alVolver();
+}
+// Sección «Créditos» del menú lateral (y del menú del móvil, que copian las pestañas de .main-tabs)
+let recarga = null; const enSeccion = () => { const m = document.getElementById('modulo-creditos'); return !!m && m.classList.contains('active'); };
+function ponerSeccion() {
+  const antes = document.querySelector('.main-tabs > .main-tab.config'), ref = document.getElementById('modulo-config'); if (!antes || !ref || document.getElementById('modulo-creditos')) return;
+  const b = document.createElement('button'), m = document.createElement('div'); b.type = 'button'; b.className = 'main-tab creditos'; b.textContent = 'Créditos'; b.style.display = 'none'; b.setAttribute('onclick', "cambiarModulo('creditos', this)"); antes.after(b);
+  m.id = 'modulo-creditos'; m.className = 'vista-modulo'; m.innerHTML = '<div class="tlc-cre sec"><h2>Créditos</h2><div class="cu"></div></div>'; ref.after(m);
+  registrarModulo('creditos', async () => { await pedirSaldo(); if (!S) return; recarga = panel(m.querySelector('.cu'), 'usos', () => window.ejControlIA.abrir()); recarga(); });
 }
 
 /* ---------- 5. Botones del planificador ---------- */
@@ -266,9 +291,27 @@ function poner() {
     const f = document.createElement('div'), n = document.createElement('button'); f.className = 'eic-fila'; n.type = 'button'; n.className = 'eic-an'; n.textContent = 'Diseñar tarea'; n.title = 'Escribe qué quieres entrenar y elige entre tres tareas'; n.onclick = () => crear(m[1]);
     b.replaceWith(f); f.append(b, n);
   });
-  ponerPizarra();
+  ponerPizarra(); ponerSeccion(); ponerArriba();
   const bar = document.getElementById('plan-barra'); // la barra de abajo del planificador, que no se mueve al bajar
-  if (bar && !document.getElementById('eic-saldo')) { const d = marcador(); d.id = 'eic-saldo'; bar.insertBefore(d, bar.children[2] || null); pinSaldo(); saldoInicial(); }
+  if (bar && !document.getElementById('tlc-cred') && !document.getElementById('eic-saldo')) { const d = marcador(); d.id = 'eic-saldo'; bar.insertBefore(d, bar.children[2] || null); pinSaldo(); saldoInicial(); }
+}
+// Saldo y compra en la barra de arriba del HUB, que se queda fija al bajar. En móvil y tableta van junto al botón del menú
+const ESTRECHA = window.matchMedia('(max-width:900px)');
+function ponerArriba() {
+  const cab = document.querySelector('.app-header'), mov = document.getElementById('tlc-current'), der = cab && cab.querySelector('.header-right'); if (!der) return;
+  let d = document.getElementById('tlc-cred');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'tlc-cred'; d.hidden = true;
+    d.innerHTML = '<div><button type="button" class="sal" title="Ver en qué los has gastado"></button><button type="button" class="con">Ver consumo</button><button type="button" class="com" aria-label="Comprar créditos">Comprar<span class="lar"> créditos</span></button></div>';
+    d.querySelector('.sal').onclick = d.querySelector('.con').onclick = () => creditos('consumo'); d.querySelector('.com').onclick = () => creditos('comprar'); document.body.classList.add('tlc-con-cred');
+  }
+  const sitio = ESTRECHA.matches && mov ? mov : cab; if (d.parentNode !== sitio) { sitio === cab ? cab.insertBefore(d, der) : sitio.appendChild(d); pinArriba(); }
+  saldoInicial();
+}
+function pinArriba() {
+  const d = document.getElementById('tlc-cred'); if (!d) return; d.hidden = !S; const t = document.querySelector('.main-tab.creditos'); if (t && t.style.display !== (S ? '' : 'none')) t.style.display = S ? '' : 'none'; if (!S) return;
+  const h = `<span class="lar">${S.saldo === 1 ? 'Te queda' : 'Te quedan'} </span><b>${S.saldo}<span class="med"> ${S.saldo === 1 ? 'crédito' : 'créditos'}</span><span class="cor"> cr.</span></b>`, b = d.querySelector('.sal');
+  if (b.innerHTML !== h) { b.innerHTML = h; b.setAttribute('aria-label', `${S.saldo === 1 ? 'Te queda' : 'Te quedan'} ${cred(S.saldo)}. Ver consumo`); }
 }
 // En la pizarra: todo junto en la fila de arriba, sin tapar el campo
 function ponerPizarra() {
@@ -278,7 +321,10 @@ function ponerPizarra() {
   g.children[0].onclick = () => crear('principal', { pizarra: true, texto: '' }); g.children[1].onclick = A.desdePizarra; g.appendChild(marcador());
   nav.insertBefore(g, nav.querySelector('#ej-jugbar')); pinSaldo(); saldoInicial(); if (typeof ejFranjaAjustar === 'function') ejFranjaAjustar();
 }
-function init() { if (!A.activo()) return; estilos(); let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); document.addEventListener('hubReady', () => { if (document.querySelector('.eic-cr')) saldoInicial(); }); }
+function init() { if (!A.activo()) return; estilos();
+  document.addEventListener('ia-saldo', e => { if (S) { S.saldo = e.detail; pinSaldo(); if (enSeccion() && recarga) recarga(); } }); ESTRECHA.addEventListener('change', ponerArriba);
+  let ult = Date.now(); window.addEventListener('focus', () => { if (S && Date.now() - ult > 20000 && !document.getElementById('eia')) { ult = Date.now(); pedirSaldo().then(() => { if (enSeccion() && recarga) recarga(); }); } }); // al volver de pagar en otra pestaña
+  let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); document.addEventListener('hubReady', () => { if (document.querySelector('.eic-cr')) saldoInicial(); }); }
 window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana, arrancar, trabajar, svg, espacio, total, tiempo, cuenta, cuantos, cred, miniatura, imagen, quien, falta: coste => S.saldo < coste, saldo: () => S };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -1,4 +1,4 @@
-// ========== EJ-BIBLIOTECA.JS (v1) - Seccion "Biblioteca" del planificador ==========
+// ========== EJ-BIBLIOTECA.JS (v2) - Seccion "Biblioteca" del menu lateral ==========
 // Todos los ejercicios TopLiderCoach juntos, con filtros y ficha, sin tener que estar haciendo una sesion.
 // Los datos para filtrar salen de animados/biblioteca.json (al instante); los ejercicios nuevos de WordPress se suman solos.
 // Se ve cuando en animados/lista.json pone "seccion": "publicado", o entrando con ?animados=1.
@@ -96,7 +96,7 @@
         if (m) m.addEventListener('click', function mira(e) {
             if (!e.target.closest('button') && e.target !== m) return;
             m.removeEventListener('click', mira, true);
-            setTimeout(function () { if (cuenta() > antes && typeof showToast === 'function') showToast('Añadido. Lo tienes en «Crear Sesión».', 'success'); }, 50);
+            setTimeout(function () { if (cuenta() > antes && typeof showToast === 'function') showToast('Añadido. Lo tienes en «Planificador > Crear Sesión».', 'success'); }, 50);
         }, true);
     }
     function volver() { q('.ejb-ficha').innerHTML = ''; q('.ejb-ficha').parentNode.hidden = true; q('.ejb-lista').hidden = false; if (foco) { var b = q('.ejb-c[data-id="' + foco + '"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } } }
@@ -106,12 +106,14 @@
         cargar().then(function () { opciones(); lista(); }).catch(function () { q('.ejb-n').textContent = 'No se ha podido cargar la biblioteca. Recarga la página para volver a intentarlo.'; });
     }
     function montar() {
-        var tabs = document.querySelector('.planificador-subtabs'), mod = document.getElementById('modulo-planificador');
-        if (!tabs || !mod || document.getElementById('planificador-biblioteca')) return;
+        var plan = document.querySelector('.main-tabs > .main-tab.planificador'), modPlan = document.getElementById('modulo-planificador');
+        if (!plan || !modPlan || document.getElementById('planificador-biblioteca')) return;
         var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-        var b = document.createElement('button'); b.className = 'sub-tab'; b.textContent = 'Biblioteca'; b.setAttribute('onclick', "cambiarSubTab('planificador', 'biblioteca', this)");
-        tabs.children[0].after(b);
-        caja = document.createElement('div'); caja.id = 'planificador-biblioteca'; caja.className = 'vista-contenido';
+        // El menu lateral y el del movil copian las pestanas de .main-tabs: con ponerla aqui sale en los dos
+        var b = document.createElement('button'), mod = document.createElement('div'); b.type = 'button'; b.className = 'main-tab biblioteca'; b.textContent = 'Biblioteca'; b.setAttribute('onclick', "cambiarModulo('biblioteca', this)");
+        plan.after(b); if (plan.dataset.cmLocked === '1' && typeof cmBloquear === 'function') cmBloquear(b);
+        mod.id = 'modulo-biblioteca'; mod.className = 'vista-modulo'; modPlan.after(mod);
+        caja = document.createElement('div'); caja.id = 'planificador-biblioteca'; caja.className = 'vista-contenido active';
         caja.innerHTML = '<div class="section-header"><h2>Biblioteca de ejercicios</h2></div><div class="ejb-lista"><div class="ejb-f"><input type="search" placeholder="Buscar por nombre, entrenador, equipo o tema" aria-label="Buscar ejercicio">'
             + FILTROS.map(function (f) { return '<select data-k="' + f[0] + '" aria-label="' + f[1] + '"><option value="">' + f[1] + '</option></select>'; }).join('')
             + '<label><input type="checkbox" class="ejb-solo">Solo animados</label><button type="button" class="ejb-b ejb-limpiar">Limpiar</button></div><p class="ejb-n" role="status"></p><div class="ejb-g"></div><button type="button" class="ejb-b ejb-mas" hidden>Ver más ejercicios</button></div>'
@@ -124,9 +126,9 @@
         q('.ejb-mas').onclick = function () { vistos += 24; lista(); };
         q('.ejb-g').onclick = function (e) { var c = e.target.closest('.ejb-c'); if (c) { foco = c.dataset.id; ficha(foco); } };
         q('.ejb-volver').onclick = volver;
-        registrarSubTab('planificador', 'biblioteca', abrir);
+        registrarModulo('biblioteca', abrir);
     }
     A.lista_ok.then(function () { if (A.pruebas || A.seccion() === 'publicado') montar(); });
     window.ejBiblioteca = { ficha: ficha };
-    console.log('[EjBiblioteca] ej-biblioteca.js v1 cargado');
+    console.log('[EjBiblioteca] ej-biblioteca.js v2 cargado');
 })();

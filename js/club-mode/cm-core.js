@@ -420,7 +420,7 @@ function cmAplicarPermisos() {
         var match = onclick.match(/cambiarModulo\('(\w+)'/);
         if (!match) return;
         var mod = match[1];
-        if (mod === 'planificador') {
+        if (mod === 'planificador' || mod === 'biblioteca') {
             if (!plan.alguna) cmBloquear(tab);
             return;
         }
