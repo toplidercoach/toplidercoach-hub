@@ -132,6 +132,12 @@
    "version": 2,
    "fecha": "2026-12-28"
   },
+  "2422": {
+   "titulo": "SPALLETTI RONDO NAPOLES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "2540": {
    "titulo": "ZIDANE FINALIZACIÓN TIRO POR EQUIPOS",
    "estado": "prueba",
@@ -264,6 +270,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "4000": {
+   "titulo": "SPALLETTI RONDO PASILLOS EXTERIORES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "4078": {
    "titulo": "TUCHEL POSESIÓN OCTOGONAL",
    "estado": "prueba",
@@ -290,6 +302,12 @@
   },
   "4344": {
    "titulo": "GUARDIOLA RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "4350": {
+   "titulo": "TUCHEL FINALIZACIÓN + 3 vs 3",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -354,6 +372,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "5258": {
+   "titulo": "JAVI CALLEJA RONDO POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "5326": {
    "titulo": "ALLEGRI RUEDA DE PASES DIAMANTE",
    "estado": "prueba",
@@ -402,6 +426,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "6484": {
+   "titulo": "ARTETA POSESIÓN Y CENTRO LATERAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "6518": {
    "titulo": "TUCHEL DUELOS ALCANZAR ZONAS",
    "estado": "prueba",
@@ -413,6 +443,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "6994": {
+   "titulo": "ANCELOTTI CUADRADO DE FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "7843": {
    "titulo": "NAGELSMANN RUEDA DE PASES",
@@ -437,6 +473,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "8571": {
+   "titulo": "NAGELSMANN ATAQUE Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "8624": {
    "titulo": "ARTETA RUEDA DE PASES TERCER HOMBRE",
@@ -534,6 +576,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "8964": {
+   "titulo": "GUARDIOLA CENTROS LATERALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "8975": {
    "titulo": "ARTETA RUEDA DE PASES PARED",
    "estado": "prueba",
@@ -557,6 +605,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "9007": {
+   "titulo": "GUARDIOLA FINALIZACIÓN POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "9101": {
    "titulo": "NAGELSMANN RUEDA DE PASES MOSTRARSE AL POSEEDOR",
@@ -1343,6 +1397,12 @@
    "estado": "prueba",
    "version": 2,
    "fecha": "2026-12-27"
+  },
+  "24943": {
+   "titulo": "POSTECOGLOU,JUEGO DE POSICIÓN.",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "24947": {
    "titulo": "SERGIO CONCEIÇAO , FINALIZACIÓN",
