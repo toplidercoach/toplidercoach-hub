@@ -1302,6 +1302,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "22384": {
+   "titulo": "SERGIO CONCEIÇAO, ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "22600": {
    "titulo": "BERIZZO FINALIZACIÓN",
    "estado": "prueba",
@@ -1320,6 +1326,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "22616": {
+   "titulo": "RAFA MARQUEZ, RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "22642": {
    "titulo": "DEMICHELIS, PARTIDILLOS 3X3",
    "estado": "prueba",
@@ -1332,11 +1344,23 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "22878": {
+   "titulo": "SIMEONE, CONTRAATAQUE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "23139": {
    "titulo": "JAGOBA ARRASATE, RUEDA DE PASES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "23145": {
+   "titulo": "GUARDIOLA, TRABAJO LÍNEA DEFENSIVA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "23733": {
    "titulo": "NAGELSMANN, ACTIVACIÓN CON BALÓN",
@@ -1344,11 +1368,29 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "23737": {
+   "titulo": "SEAN DYCHE, PARTIDO 5X5 SSG Y RUPTURA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "23741": {
+   "titulo": "XAVI HERNÁNDEZ, PARTIDO 5X5 Y LÍNEA FUERA DE JUEGO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "23923": {
    "titulo": "IMANOL ALGUACIL, RONDO CONTINUO 4X4 +3",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "23930": {
+   "titulo": "POSTECOGLOU, RONDO 4X2 Y DUELOS 2X2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "23934": {
    "titulo": "TUCHEL ATAQUE Y TRANSICIÓN",
@@ -1367,6 +1409,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "24231": {
+   "titulo": "IRAOLA,FÍSICO TÉCNICO Y DUELOS 1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "24238": {
    "titulo": "MOURINHO, FÍSICO TÉCNICO VELOCIDAD",
@@ -1649,6 +1697,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "25291": {
+   "titulo": "ERIK TEN HAG,PARTIDO REDUCIDO+APOYOS",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
   },
   "25446": {
    "titulo": "IRAOLA, ATAQUE EXTERIOR 2X1",
