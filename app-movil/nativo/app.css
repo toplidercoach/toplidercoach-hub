@@ -73,10 +73,12 @@
 @media (max-width: 900px) {
   /* En modo club basta el escudo: el nombre ya sale en el inicio */
   .app-nativa .app-header:has(#cm-team-selector) .club-badge { flex: 0 0 auto; }
-  .app-nativa .app-header:has(#cm-team-selector) #club-nombre-header { display: none; }
+  .app-nativa .app-header:has(#cm-team-selector) .club-badge span { display: none; }
   .app-nativa .user-info { flex-shrink: 0; }
   /* Botones flotantes de la web: por encima de la barra */
   .app-nativa #cm-chat-widget, .app-nativa #tg-pill, .app-nativa #tg-panel, .app-nativa #tg-rec, .app-nativa #erv-btn, .app-nativa #erv-bar { bottom: calc(74px + var(--app-abajo)) !important; }
   .app-nativa .eqv-guardar { bottom: calc(66px + var(--app-abajo)); }
   .app-nativa #plan-barra { position: static; padding-right: 18px; } /* fija tapaba media pantalla */
 }
+@media (max-width: 900px) { .app-nativa body:not(.tlc-drawer-open) #tlc-drawer { box-shadow: none; } } /* la sombra asomaba con el menú cerrado */
+@media (max-width: 600px) { .app-nativa :has(> .mc-card) { grid-template-columns: 1fr !important; } } /* un partido por fila: con dos no se leían los equipos */
