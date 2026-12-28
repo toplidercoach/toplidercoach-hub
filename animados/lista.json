@@ -12,6 +12,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "914": {
+   "titulo": "KLOPP RONDO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "936": {
    "titulo": "KLOPP DUELOS INDIVIDUALES",
    "estado": "prueba",
@@ -77,6 +83,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "2141": {
+   "titulo": "KLOPP RONDO FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "2148": {
    "titulo": "GUARDIOLA MOVIMIENTOS DELANTERO CENTRO",
@@ -144,6 +156,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "3627": {
+   "titulo": "TUCHEL SALIDA DE BALÓN VS PRESIÓN ALTA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3753": {
    "titulo": "IMANOL ALGUACIL RUEDA DE PASES PARED PRESIÓN",
    "estado": "prueba",
@@ -155,6 +173,18 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "3783": {
+   "titulo": "ADI HUTTER, FÍSICO TÉCNICO 2X2 CONTINUO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3857": {
+   "titulo": "POCHETTINO PARTIDILLOS POSICIONALES 3X3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "3867": {
    "titulo": "POSTECOGLOU,FINALIZACIÓN 3X2+1",
@@ -216,6 +246,18 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "4561": {
+   "titulo": "BIELSA CENTROS LATERALES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "4565": {
+   "titulo": "NIKO KOVAC FÍSICO TÉCNICO TRABAJO EN W",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "4821": {
    "titulo": "EDIN TERZIC VELOCIDAD FINALIZACIÓN",
    "estado": "prueba",
@@ -240,6 +282,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "5092": {
+   "titulo": "NAGELSMANN POSESIÓN ATAQUE 4 PORTERÍAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "5326": {
    "titulo": "ALLEGRI RUEDA DE PASES DIAMANTE",
    "estado": "prueba",
@@ -251,6 +299,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "5944": {
+   "titulo": "POCHETINO FILAS DE PASE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "6296": {
    "titulo": "FRANK LAMPARD,CONTROL ORIENTADO Y TIRO",
@@ -356,6 +410,12 @@
   },
   "8730": {
    "titulo": "XAVI HERNÁNDEZ POSESIÓN 3 EQUIPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "8796": {
+   "titulo": "STEFANO PIOLI PARTIDO TRANSICIONES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
