@@ -30,11 +30,23 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "1028": {
+   "titulo": "NAGELSMANN POSESIÓN TRICOLOR Y GOL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "1062": {
    "titulo": "XABI ALONSO POSESIÓN MULTIPORTERÍAS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "1068": {
+   "titulo": "XAVI HERNÁNDEZ,POSESIÓN JUEGO ALTERNO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "1100": {
    "titulo": "GUARDIOLA POSESIÓN ALCANZAR ZONAS",
@@ -138,6 +150,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "2458": {
+   "titulo": "TUCHEL RUEDA DE PASES TIRO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "2540": {
    "titulo": "ZIDANE FINALIZACIÓN TIRO POR EQUIPOS",
    "estado": "prueba",
@@ -149,6 +167,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "2554": {
+   "titulo": "NAGELSMANN CRUCE DE DELANTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "2568": {
    "titulo": "MARCO ROSE FINALIZACIÓN COMPONENTE FÍSICO",
@@ -162,6 +186,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "2995": {
+   "titulo": "RUI BORGES CENTROS Y REMATES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3134": {
    "titulo": "FRANCESCO FARIOLI FINALIZACIÓN RÁPIDA",
    "estado": "prueba",
@@ -173,6 +203,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "3214": {
+   "titulo": "ROGER SCHMIDT JUEGO ECHAR BALONES A LA JAULA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "3574": {
    "titulo": "NAGELSMANN, RUEDA FINALIZACIÓN",
@@ -320,6 +356,12 @@
   },
   "4402": {
    "titulo": "GUARDIOLA RUEDA DE PASES (2)",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "4495": {
+   "titulo": "EDIN TERZIC,POSESIÓN ATAQUE EXTERIOR",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -608,6 +650,12 @@
   },
   "9007": {
    "titulo": "GUARDIOLA FINALIZACIÓN POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "9098": {
+   "titulo": "CONTE TRANSICIÓN DEFENSIVA",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -1350,6 +1398,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24778": {
+   "titulo": "NAGELSMANN, RONDO 3X2+2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "24785": {
    "titulo": "NUNO, DUELOS Y JUEGO AÉREO",
    "estado": "prueba",
@@ -1361,6 +1415,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "24814": {
+   "titulo": "ALGUACIL,FÍSICO TÉCNICO DUELOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "24822": {
    "titulo": "EDIN TERZIC, ACTIVACIÓN.",
