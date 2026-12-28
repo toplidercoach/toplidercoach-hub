@@ -1056,6 +1056,18 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "12844": {
+   "titulo": "GUARDIOLA JUEGO DE POSICIÓN SUPERIORIDADES",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "12852": {
+   "titulo": "MICHEL RONDO TRANSICIÓN",
+   "estado": "prueba",
+   "version": 3,
+   "fecha": "2026-12-28"
+  },
   "13271": {
    "titulo": "DESCHAMPS, PROGRESIÓN Y TRANSICIÓN",
    "estado": "prueba",
@@ -1091,6 +1103,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "14789": {
+   "titulo": "UNAI EMERY,MECANISMOS DE ATAQUE 1-4-4-2",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
   },
   "15123": {
    "titulo": "EDIN TERZIC COMPETICIÓN VELOCIDAD",
@@ -1146,6 +1164,24 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "19931": {
+   "titulo": "SARRI DUELOS Y TRANSICIONES",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "20285": {
+   "titulo": "EMERY RONDO 3X3+2",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "20293": {
+   "titulo": "XABI ALONSO POSESIÓN 5X2",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
   "20515": {
    "titulo": "IMANOL ALGUACIL DUELOS PROGRESIVOS",
    "estado": "prueba",
@@ -1169,6 +1205,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "20778": {
+   "titulo": "XABI ALONSO POSESIÓN POSICIONAL",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
   },
   "20783": {
    "titulo": "ARTETA RUEDA DE PASES POSICIONAL Y FINALIZACIÓN",
@@ -1272,11 +1314,29 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "22084": {
+   "titulo": "EMERY RUEDA DE PASES POSICIONAL",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
   "22090": {
    "titulo": "INZAGHI, CIRCUITO FÍSICO TÉCNICO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "22169": {
+   "titulo": "POCHETINO ACTIVACIÓN CON BALÓN",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "22175": {
+   "titulo": "EMERY, RUEDA DE PASES PAREDES",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
   },
   "22333": {
    "titulo": "ALGUACIL, ACTIVACIÓN CON BALÓN",
