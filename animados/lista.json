@@ -30,6 +30,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "1017": {
+   "titulo": "POSTECOGLOU POSESIÓN 3 ZONAS SUPERIORIDADES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "1028": {
    "titulo": "NAGELSMANN POSESIÓN TRICOLOR Y GOL",
    "estado": "prueba",
@@ -282,6 +288,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "3343": {
+   "titulo": "DESCHAMPS CONDUCCIÓN +1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3499": {
    "titulo": "TUCHEL, SALIDA DOS SECTORES",
    "estado": "prueba",
@@ -384,6 +396,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "3879": {
+   "titulo": "POCHETINO 2X2 Y CONTRAATAQUE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3897": {
    "titulo": "SPALLETTI POSESIÓN MULTIPORTERIAS + JUEGO ALTERNO",
    "estado": "prueba",
@@ -392,6 +410,18 @@
   },
   "3919": {
    "titulo": "EMERY FINALIZACIÓN EN SUPERIORIDAD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3926": {
+   "titulo": "EDIN TERZIC FÍSICO TÉCNICO CIRCUITO CAMPO ENTERO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3933": {
+   "titulo": "MOURINHO FÍSICO TÉCNICO AGILIDAD VELOCIDAD + 1X1",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -450,6 +480,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "4341": {
+   "titulo": "GUARDIOLA, JUEGO INTERIOR Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "4344": {
    "titulo": "GUARDIOLA RUEDA DE PASES",
    "estado": "prueba",
@@ -506,6 +542,18 @@
   },
   "4951": {
    "titulo": "ANCELOTTI, PARTIDO PORTERÍAS INVERTIDAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "4968": {
+   "titulo": "ERIK TEN HAG FINALIZACIÓN FÍSICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "5084": {
+   "titulo": "EMERY ACCIONES COMBINATIVAS EN 1-4-4-2",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
