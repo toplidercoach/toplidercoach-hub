@@ -169,6 +169,33 @@ function cmPfDevDecodificar(buffer) {
     return texto.replace(/^﻿/, '');
 }
 
+// ---------- Archivo de una marca que aun no esta preparada ----------
+// Error que, en vez de un mensaje suelto, enseña el aviso con las formas de contacto.
+function cmPfDevSinMarca(texto) {
+    var err = new Error(texto);
+    err.sinMarca = true;
+    return err;
+}
+
+// Aviso para cualquier importador de GPS de Prep. Fisica. extra: frase propia de cada importador (opcional).
+function cmPfDevAvisoMarca(nombre, extra) {
+    var esc = function (s) { return String(s || '').replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    var correo = 'administracion@toplidercoach.com';
+    var msg = encodeURIComponent('Hola, el HUB no reconoce el archivo de mi GPS. Mi marca es: ');
+    var boton = 'display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:8px;color:#fff;font-size:14px;font-weight:700;text-decoration:none;';
+    var p = '<p style="margin:0;color:#e8e3d3;font-size:14px;line-height:1.5;overflow-wrap:anywhere">';
+    return '<div class="cmpfdev-sinmarca" role="alert" style="background:#2b2410;border:1px solid #d9a520;border-radius:10px;padding:14px;margin-top:10px;display:grid;gap:10px;text-align:left">' +
+        '<b style="color:#fde68a;font-size:16px;overflow-wrap:anywhere">No reconocemos este archivo de GPS: ' + esc(nombre) + '</b>' +
+        p + 'Todavía no está preparado para tu marca de GPS. Ponte en contacto con nosotros y envíanos un archivo como este: con él lo actualizamos para tu marca y te avisamos.</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+            '<a href="https://wa.me/34611126983?text=' + msg + '" target="_blank" rel="noopener" style="' + boton + 'background:#15803d">Escribir por WhatsApp</a>' +
+            '<a href="mailto:' + correo + '?subject=' + encodeURIComponent('Mi GPS no se reconoce') + '&amp;body=' + msg + '" style="' + boton + 'background:#334155">Escribir por correo</a>' +
+        '</div>' +
+        p + 'Correo: ' + correo + '</p>' +
+        (extra ? p + extra + '</p>' : '') +
+    '</div>';
+}
+
 // ---------- Deteccion de formato ----------
 function cmPfDevDetectar(cabecera) {
     var disp = cmPfDevParseLinea(cabecera);
@@ -190,7 +217,7 @@ function cmPfDevParsearDispositivoTabla(cab, registros) {
 
     var requeridas = ['Player No.', 'Player Name', 'Time Played', 'Distance (m)'];
     for (var r = 0; r < requeridas.length; r++) {
-        if (idx[requeridas[r]] === undefined) throw new Error('Formato no reconocido: falta la columna "' + requeridas[r] + '"');
+        if (idx[requeridas[r]] === undefined) throw cmPfDevSinMarca('Formato no reconocido: falta la columna "' + requeridas[r] + '"');
     }
 
     // Localizar columnas por patron (los umbrales podrian variar entre exportaciones)
@@ -296,7 +323,7 @@ function cmPfDevParsearDispositivoExcel(hojas, nombreArchivo) {
         try { res = cmPfDevParsearDispositivoTabla(h.rows[c], h.rows.slice(c + 1)); } catch (e) { return; }
         if (res.filas.length) leidas.push({ nombre: String(h.nombre || '').trim(), filas: res.filas, fecha: res.fecha });
     });
-    if (!leidas.length) throw new Error('No se han podido leer jugadores en el Excel del dispositivo.');
+    if (!leidas.length) throw cmPfDevSinMarca('No se han podido leer jugadores en el Excel del dispositivo.');
 
     var iTotal = 0;
     for (var i = 0; i < leidas.length; i++) {
@@ -484,7 +511,7 @@ function cmPfDevParsearSoccerlabExcel(hojas, nombreArchivo) {
             } catch (e) { /* siguiente hoja */ }
         }
     }
-    if (!eventos.length) throw new Error('No se reconoce el Excel. Se admiten el Excel del dispositivo TopLiderCoach y el Excel de sesión de SoccerLab ("Events progress").');
+    if (!eventos.length) throw cmPfDevSinMarca('No se reconoce el Excel. Se admiten el Excel del dispositivo TopLiderCoach y el Excel de sesión de SoccerLab ("Events progress").');
     return eventos;
 }
 
@@ -615,10 +642,12 @@ function cmPfDevNombreSoccerlab(nombre) {
 // ---------- Parseo general: devuelve {formato, filas, fecha, titulo} o lanza Error ----------
 function cmPfDevParsear(texto, nombreArchivo) {
     var lineas = texto.split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
+    if (!lineas.length) throw new Error('El CSV no tiene datos');
+    if (lineas.length < 2 && !cmPfDevDetectar(lineas[0])) throw cmPfDevSinMarca('Formato no reconocido');
     if (lineas.length < 2) throw new Error('El CSV no tiene datos');
 
     var formato = cmPfDevDetectar(lineas[0]);
-    if (!formato) throw new Error('Formato no reconocido. Marcas admitidas: dispositivo TopLiderCoach (CSV o Excel), SoccerLab (CSV o Excel de sesión) y UBIKO.');
+    if (!formato) throw cmPfDevSinMarca('Formato no reconocido. Marcas admitidas: dispositivo TopLiderCoach (CSV o Excel), SoccerLab (CSV o Excel de sesión) y UBIKO.');
 
     var res, fecha, titulo;
     if (formato === 'soccerlab') {
@@ -636,7 +665,7 @@ function cmPfDevParsear(texto, nombreArchivo) {
         var corte = base.search(/_-_|_\d{2}-\d{2}-\d{4}/);
         titulo = (corte > 0 ? base.substring(0, corte) : base).replace(/_/g, ' ').trim();
     }
-    if (res.filas.length === 0) throw new Error('No se han podido leer filas del CSV');
+    if (res.filas.length === 0) throw cmPfDevSinMarca('No se han podido leer filas del CSV');
     return { formato: formato, filas: res.filas, fecha: fecha, titulo: titulo };
 }
 
@@ -807,7 +836,15 @@ function cmPfDevLeerArchivo(input) {
     if (!file) return;
 
     var esExcel = /\.xlsx$/i.test(file.name);
-    var fallo = function (err) { showToast((err && err.message) ? err.message : 'Error leyendo el archivo', 'error'); };
+    var fallo = function (err) {
+        var c = document.getElementById('cmpfdev-contenido');
+        if (err && err.sinMarca && c) {
+            c.innerHTML = cmPfDevAvisoMarca(file.name, 'Las marcas que ya funcionan son: dispositivo TopLiderCoach (CSV o Excel), SoccerLab (CSV o Excel de sesión) y UBIKO.' + (/\.csv$/i.test(file.name) ? ' Mientras tanto, puedes meterlo con el botón «Importar CSV» y elegir tú qué es cada columna.' : ''));
+            input.value = '';   // para poder volver a elegir el mismo archivo
+            return;
+        }
+        showToast((err && err.message) ? err.message : 'Error leyendo el archivo', 'error');
+    };
     var reader = new FileReader();
     reader.onload = function (e) {
         try {

@@ -122,7 +122,7 @@ async function cmPfRawSeleccion(input) {
             var analisis = cmPfRawProcesar(JSON.parse(texto));
             cmPfRaw.lote.push({ nombre: files[i].name, analisis: analisis, rowId: '', conf: 'baja', error: null });
         } catch (e) {
-            cmPfRaw.lote.push({ nombre: files[i].name, analisis: null, rowId: '', conf: 'baja', error: (e.message || String(e)) });
+            cmPfRaw.lote.push({ nombre: files[i].name, analisis: null, rowId: '', conf: 'baja', error: (e.message || String(e)), sinMarca: !!e.sinMarca || e instanceof SyntaxError });
         }
     }
 
@@ -180,6 +180,11 @@ function cmPfRawRenderLote() {
         '</div>';
     });
 
+    var otras = cmPfRaw.lote.filter(function (l) { return l.sinMarca; });
+    if (otras.length && typeof cmPfDevAvisoMarca === 'function') {
+        h += cmPfDevAvisoMarca(otras[0].nombre + (otras.length > 1 ? ' y ' + (otras.length - 1) + ' más' : ''), 'En bruto solo se lee, de momento, el JSON del dispositivo TopLiderCoach.');
+    }
+
     cont.innerHTML = h;
     var btn = document.getElementById('cmpfraw-guardar');
     if (btn) btn.style.display = cmPfRaw.lote.some(function (l) { return l.analisis; }) ? '' : 'none';
@@ -232,7 +237,13 @@ function cmPfRawLeer(file) {
 
 // ---------- Procesado del JSON crudo (validado contra datos reales) ----------
 function cmPfRawProcesar(data) {
-    if (!Array.isArray(data) || data.length < 100) throw new Error('JSON sin datos GPS suficientes');
+    // JSON de otra marca: no trae los puntos 'gnss' del dispositivo
+    if (!Array.isArray(data) || (data.length && !data.some(function (d) { return d && d.gnss; }))) {
+        var otra = new Error('formato no reconocido');
+        otra.sinMarca = true;
+        throw otra;
+    }
+    if (data.length < 100) throw new Error('JSON sin datos GPS suficientes');
 
     // 1) Extraer puntos validos
     var pts = [];
