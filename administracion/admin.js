@@ -19,6 +19,8 @@ function mesDe(f) { return f ? new Date(f).toLocaleDateString('sv-SE', { timeZon
 /* ---------- Entrar ---------- */
 function sesion() { try { return JSON.parse(localStorage.getItem(GUARDA)); } catch (e) { return null; } }
 function guardar(s) { if (s) localStorage.setItem(GUARDA, JSON.stringify({ a: s.access_token, r: s.refresh_token })); else localStorage.removeItem(GUARDA); }
+// Sesión del planificador (cuenta de WordPress). El servidor decide si esa cuenta puede ver esto.
+function hub() { try { return localStorage.getItem('cm_auth') === 'supabase' ? null : localStorage.getItem('hub_supabase_jwt'); } catch (e) { return null; } }
 function auth(tipo, datos) {
   return fetch(BASE + '/auth/v1/token?grant_type=' + tipo, { method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error_code || j.msg || 'error'); e.estado = r.status; throw e; } guardar(j); return j; }); });
@@ -28,7 +30,9 @@ function funcion(datos, token) {
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || 'error'); e.estado = r.status; throw e; } return j; }); });
 }
 function pedir(datos) {
-  var s = sesion(); if (!s) { entrar(); return Promise.reject(new Error('sin sesión')); }
+  var s = sesion(), h = s ? null : hub();
+  if (h) return funcion(datos, h).catch(function (e) { if (e.estado === 403) entrar(); else if (e.estado === 401) entrar('Tu sesión del planificador ha caducado. Vuelve a entrar en el planificador, o entra aquí si tienes cuenta propia.'); throw e; });
+  if (!s) { entrar(); return Promise.reject(new Error('sin sesión')); }
   return funcion(datos, s.a).catch(function (e) {
     if (e.estado !== 401) throw e;
     return auth('refresh_token', { refresh_token: s.r }).then(function (j) { return funcion(datos, j.access_token); }).catch(function (e2) {
@@ -70,7 +74,7 @@ var AV = {
 function cargar() {
   app.replaceChildren(el('p', { class: 'espera' }, 'Cargando suscriptores…'));
   return pedir({ accion: 'panel' }).then(function (j) { D = j; D.porId = {}; (D.gente || []).forEach(function (p) { D.porId[p.m] = p; }); pintar(); })
-    .catch(function (e) { if (!sesion()) return; app.replaceChildren(el('div', { class: 'espera' }, [el('p', {}, e.message === 'permiso' ? 'Esta cuenta no es de administración.' : 'No se han podido cargar los datos.'), el('button', { class: 'btn', onclick: cargar }, 'Probar otra vez'), ' ', el('button', { class: 'btn dos', onclick: salir }, 'Salir')])); });
+    .catch(function (e) { if (!sesion() && (!hub() || e.estado === 401 || e.estado === 403)) return; app.replaceChildren(el('div', { class: 'espera' }, [el('p', {}, e.message === 'permiso' ? 'Esta cuenta no es de administración.' : 'No se han podido cargar los datos.'), el('button', { class: 'btn', onclick: cargar }, 'Probar otra vez'), ' ', el('button', { class: 'btn dos', onclick: salir }, 'Salir')])); });
 }
 function salir() { var s = sesion(); if (s) fetch(BASE + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + s.a } }).catch(function () {}); guardar(null); D = null; entrar(); }
 function tabla(cab, filas) { return el('div', { class: 'tabla' }, el('table', {}, [el('thead', {}, el('tr', {}, cab.map(function (c) { return el('th', { class: c[1] || null, scope: 'col' }, c[0]); }))), el('tbody', {}, filas)])); }
@@ -84,7 +88,7 @@ function aStripe(p) { return p && /^cus_/.test(p.cliente || '') ? el('a', { href
 var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran']];
 function pintar() {
   var c = D.config || {}, cuerpo = el('main');
-  app.replaceChildren(el('div', { class: 'barra' }, el('div', {}, [el('div', { class: 'marca' }, 'TopLiderCoach'), el('nav', { 'aria-label': 'Secciones' }, VISTAS.map(function (v) { return el('button', { type: 'button', 'aria-current': v[0] === vista ? 'page' : null, onclick: function () { vista = v[0]; tope = 100; pintar(); scrollTo(0, 0); } }, v[1]); })), el('button', { class: 'btn dos', type: 'button', onclick: salir }, 'Salir')])), cuerpo);
+  app.replaceChildren(el('div', { class: 'barra' }, el('div', {}, [el('div', { class: 'marca' }, 'TopLiderCoach'), el('nav', { 'aria-label': 'Secciones' }, VISTAS.map(function (v) { return el('button', { type: 'button', 'aria-current': v[0] === vista ? 'page' : null, onclick: function () { vista = v[0]; tope = 100; pintar(); scrollTo(0, 0); } }, v[1]); })), sesion() ? el('button', { class: 'btn dos', type: 'button', onclick: salir }, 'Salir') : null])), cuerpo);
   ({ resumen: resumen, estadisticas: estadisticas, gente: gente, pagos: pagos, revisar: revisar, cancelados: cancelados })[vista](cuerpo);
   var h = cuerpo.querySelector('h1'), fila1 = el('div', { class: 'titulo' }); h.replaceWith(fila1); fila1.append(h, el('button', { class: 'btn dos', type: 'button', id: 'pdf', disabled: vista === 'estadisticas' && !D.est ? '' : null, onclick: imprimir }, 'Guardar en PDF'));
   cuerpo.append(el('p', { class: 'gris' }, 'Datos de las ' + hora(c.ultima_web) + '. Se actualizan solos cada hora.' + (c.ultimo_error ? ' En la última copia falló: ' + c.ultimo_error : '')));
@@ -280,5 +284,5 @@ function estadisticas(T) {
 }
 
 var t = /^#activar=([A-Za-z0-9_-]{40,})$/.exec(location.hash);
-if (t) activar(t[1]); else if (sesion()) cargar(); else entrar();
+if (t) activar(t[1]); else if (sesion() || hub()) cargar(); else entrar();
 })();
