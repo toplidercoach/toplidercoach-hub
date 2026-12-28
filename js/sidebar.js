@@ -65,7 +65,7 @@
     function build() {
         if (built) return; built = true;
         sb = document.createElement('aside'); sb.id = 'tlc-sidebar'; sb.setAttribute('aria-label', 'Menú principal');
-        sb.innerHTML = '<div class="brand"><img src="' + LOGO + '" alt=""><div><b>HUB TopLiderCoach</b><small id="tlc-sb-club"></small></div></div><nav></nav>'
+        sb.innerHTML = '<div class="brand"><img src="' + LOGO + '" alt=""><div><b>TopLiderCoach</b><small id="tlc-sb-club"></small></div></div><nav></nav>'
             + '<div class="ft"><button type="button" class="fold" id="tlc-sb-fold"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Plegar menú</span></button></div>';
         document.body.appendChild(sb);
         nav = $('nav', sb);
