@@ -26,7 +26,8 @@ function auth(tipo, datos) {
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error_code || j.msg || 'error'); e.estado = r.status; throw e; } guardar(j); return j; }); });
 }
 function funcion(datos, token) {
-  return fetch(BASE + '/functions/v1/suscriptores', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + (token || CLAVE), 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+  var cual = datos.para || 'suscriptores'; // «registro» es la función del registro nuevo
+  return fetch(BASE + '/functions/v1/' + cual, { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + (token || CLAVE), 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
     .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || 'error'); e.estado = r.status; throw e; } return j; }); });
 }
 function pedir(datos) {
@@ -84,14 +85,66 @@ function cifra(t, v, s) { return el('div', { class: 'cifra' }, [el('span', { cla
 function suma(l) { return eur.format(l.reduce(function (a, p) { return a + (+p.precio || 0); }, 0)); }
 function aStripe(p) { return p && /^cus_/.test(p.cliente || '') ? el('a', { href: 'https://dashboard.stripe.com/customers/' + encodeURIComponent(p.cliente), target: '_blank', rel: 'noopener noreferrer' }, 'Ver en Stripe') : null; }
 
+/* ---------- Registro nuevo (en pruebas, sin dinero de verdad) ---------- */
+var PASOS = [
+  ['alta', 'Alta con tarjeta: se cobra y se crea la cuenta', null, function (r) { return r.estado === 'activo' && r.cuenta && r.cobrados === 1 && r.entra; }],
+  ['renueva', 'Pasa un mes: se renueva y sigue entrando', ['avanzar'], function (r) { return r.estado === 'activo' && r.cobrados === 2 && r.entra; }],
+  ['falla', 'La tarjeta falla: queda avisado y conserva unos días de acceso', ['tarjeta_mala', 'avanzar'], function (r) { return r.estado === 'pago_fallido' && r.fallidos === 1 && r.entra; }],
+  ['arregla', 'Cambia la tarjeta: se cobra lo pendiente', ['tarjeta_buena'], function (r) { return r.estado === 'activo' && r.cobrados === 3 && r.fallidos === 0 && r.entra; }],
+  ['cancela', 'Cancela: no se le corta lo que ya ha pagado', ['cancelar'], function (r) { return r.se_cancela && r.estado === 'activo' && r.entra; }],
+  ['termina', 'Llega la fecha: pierde el acceso y no se cobra más', ['avanzar'], function (r) { return r.estado === 'cancelado' && r.cobrados === 3 && !r.entra; }]
+];
+var FALTA = { falta_stripe: 'Falta guardar la clave de pruebas de Stripe.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas. No se ha usado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.' };
+function reg(d) { d.para = 'registro'; return pedir(d); }
+function registro(c) {
+  var m = el('p', { class: 'mal', role: 'alert' }), lista = el('ol', { class: 'claves' }), zona = el('div', {}, el('p', { class: 'gris' }, 'Cargando…'));
+  c.append(el('h1', {}, 'Registro nuevo'), el('p', { class: 'gris' }, 'El registro propio con los 3 planes, en pruebas. Aquí no se cobra dinero de verdad y los clientes no lo ven.'), m, zona);
+  function mal(e) { m.textContent = FALTA[e.message] || 'No se ha podido hacer. Prueba otra vez.'; }
+  function ocupado(b, f) { b.disabled = true; m.textContent = ''; return f().catch(mal).then(function () { b.disabled = false; }); }
+  function ver() {
+    return reg({ accion: 'panel' }).then(function (r) {
+      var lista_ok = r.stripe === 'lista';
+      var abrir = el('button', { class: 'btn', type: 'button', disabled: lista_ok ? null : '', onclick: function () {
+        var v = window.open('', '_blank'); if (v) v.opener = null; // se abre antes de pedir el pase para que el navegador no lo bloquee
+        ocupado(abrir, function () { return reg({ accion: 'pase' }).then(function (j) { var u = new URL('../registro/#pase=' + j.pase, location.href).href; if (v) v.location.replace(u); else location.href = u; }, function (e) { if (v) v.close(); throw e; }); });
+      } }, 'Abrir el registro de prueba');
+      var auto = el('button', { class: 'btn dos', type: 'button', disabled: lista_ok ? null : '', onclick: function () { ocupado(auto, probar).then(ver); } }, 'Hacer la prueba automática');
+      var borrar = el('button', { class: 'btn dos', type: 'button', onclick: function () { if (!borrar.dataset.si) { borrar.dataset.si = '1'; borrar.textContent = 'Sí, borrar las ' + r.altas.length + ' altas de prueba'; return; } ocupado(borrar, function () { return reg({ accion: 'borrar_pruebas' }).then(ver); }); } }, 'Borrar las pruebas');
+      zona.replaceChildren(
+        el('div', { class: 'cifras' }, [cifra('Tarjeta (Stripe de pruebas)', r.stripe === 'lista' ? 'Lista' : 'Falta la clave', r.stripe === 'no_es_de_prueba' ? 'La guardada no es la de pruebas' : null), cifra('PayPal de pruebas', r.paypal === 'lista' ? 'Listo' : 'Faltan las claves')]),
+        el('div', { class: 'filtros' }, [abrir, auto]), el('p', { class: 'gris' }, 'Tarjeta que acepta el pago: 4242 4242 4242 4242, con cualquier fecha futura y cualquier código. Tarjeta que lo rechaza: 4000 0000 0000 0002. Usa un correo que no tenga ya cuenta.'), lista,
+        el('h2', {}, 'Altas de prueba'),
+        r.altas.length ? tabla([['Nombre'], ['Correo'], ['Plan'], ['Pago'], ['Estado'], ['Acceso hasta'], ['Alta']], r.altas.map(function (a) {
+          return fila([a.nombre, a.correo, { mensual: 'Mensual', trimestral: 'Trimestral', anual: 'Anual' }[a.plan], a.via === 'tarjeta' ? 'Tarjeta' : 'PayPal', { sin_terminar: 'Sin terminar', activo: a.se_cancela ? 'Cancelado, aún entra' : 'Activo', pago_fallido: 'Cobro fallido', cancelado: 'Terminado' }[a.estado], cl('f', dia(a.acceso_hasta)), cl('f', hora(a.creado))]);
+        })) : el('p', { class: 'gris' }, 'Todavía no hay ninguna.'));
+      if (r.altas.length) zona.append(el('div', { class: 'filtros' }, borrar));
+    }).catch(function (e) { zona.replaceChildren(); mal(e); });
+  }
+  function hasta(id, vale) {
+    var fin = Date.now() + 150000;
+    return (function mirar() { return new Promise(function (s) { setTimeout(s, 3000); }).then(function () { return reg({ accion: 'simular', paso: 'ver', alta: id }); }).then(function (r) { if (r.listo && vale(r)) return r; if (Date.now() > fin) throw new Error('tarda'); return mirar(); }); })();
+  }
+  function probar() {
+    var id, li = PASOS.map(function (p) { return el('li', { class: 'gris' }, p[1]); }); lista.replaceChildren.apply(lista, li);
+    return PASOS.reduce(function (antes, p, i) {
+      return antes.then(function () {
+        li[i].textContent = p[1] + ' … probando';
+        var hecho = p[2] ? p[2].reduce(function (x, paso) { return x.then(function () { return reg({ accion: 'simular', paso: paso, alta: id }); }); }, Promise.resolve()) : reg({ accion: 'simular', paso: 'alta' }).then(function (r) { id = r.alta; });
+        return hecho.then(function () { return hasta(id, p[3]); }).then(function () { li[i].className = 'bien'; li[i].textContent = p[1] + ' ✓'; }, function (e) { li[i].className = 'mal'; li[i].textContent = p[1] + ': no ha salido bien'; throw e; });
+      });
+    }, Promise.resolve());
+  }
+  ver();
+}
+
 /* ---------- Vistas ---------- */
-var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran']];
+var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran'], ['registro', 'Registro nuevo']];
 function pintar() {
   var c = D.config || {}, cuerpo = el('main');
   app.replaceChildren(el('div', { class: 'barra' }, el('div', {}, [el('div', { class: 'marca' }, 'TopLiderCoach'), el('nav', { 'aria-label': 'Secciones' }, VISTAS.map(function (v) { return el('button', { type: 'button', 'aria-current': v[0] === vista ? 'page' : null, onclick: function () { vista = v[0]; tope = 100; pintar(); scrollTo(0, 0); } }, v[1]); })), sesion() ? el('button', { class: 'btn dos', type: 'button', onclick: salir }, 'Salir') : null])), cuerpo);
-  ({ resumen: resumen, estadisticas: estadisticas, gente: gente, pagos: pagos, revisar: revisar, cancelados: cancelados })[vista](cuerpo);
+  ({ resumen: resumen, estadisticas: estadisticas, gente: gente, pagos: pagos, revisar: revisar, cancelados: cancelados, registro: registro })[vista](cuerpo);
   var h = cuerpo.querySelector('h1'), fila1 = el('div', { class: 'titulo' }); h.replaceWith(fila1); fila1.append(h, el('button', { class: 'btn dos', type: 'button', id: 'pdf', disabled: vista === 'estadisticas' && !D.est ? '' : null, onclick: imprimir }, 'Guardar en PDF'));
-  cuerpo.append(el('p', { class: 'gris' }, 'Datos de las ' + hora(c.ultima_web) + '. Se actualizan solos cada hora.' + (c.ultimo_error ? ' En la última copia falló: ' + c.ultimo_error : '')));
+  if (vista !== 'registro') cuerpo.append(el('p', { class: 'gris' }, 'Datos de las ' + hora(c.ultima_web) + '. Se actualizan solos cada hora.' + (c.ultimo_error ? ' En la última copia falló: ' + c.ultimo_error : '')));
 }
 function resumen(T) {
   var g = D.gente || [], h = D.hoy || {}, m0 = (D.meses || [])[0] || {}, ya = Date.now(), este = mesDe(new Date()), s = new Date(); s.setDate(1); s.setMonth(s.getMonth() + 1); var otro = mesDe(s);

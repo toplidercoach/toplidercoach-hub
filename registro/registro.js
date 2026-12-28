@@ -1,0 +1,114 @@
+// Registro propio de TopLiderCoach: elegir plan, crear la cuenta y pagar en Stripe o PayPal. Sin WordPress.
+// En pruebas: solo funciona con el pase que da el administrador (#pase=…). Los datos de la tarjeta nunca pasan por aquí.
+(function () {
+'use strict';
+var BASE = 'https://cqteodxyvavyroxeshoz.supabase.co', CLAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxdGVvZHh5dmF2eXJveGVzaG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUyNzc2OTksImV4cCI6MjA4MDg1MzY5OX0.8sJC6twae2pnrf8NDVlOV2KnSOhBC1RrqWC0IiuE614';
+var app = document.getElementById('app'), eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+var PLANES = [['mensual', 'Mensual', 10.9, 'Se paga cada mes'], ['trimestral', 'Trimestral', 24, 'Cada 3 meses. Sale a 8 € al mes'], ['anual', 'Anual', 85, 'Cada año. Sale a 7,08 € al mes']];
+var NOMBRE = {}; PLANES.forEach(function (p) { NOMBRE[p[0]] = p[1]; });
+var ERROR = {
+  nombre: 'Escribe tu nombre.', correo: 'Revisa el correo, no parece correcto.', clave: 'La contraseña tiene que tener 8 caracteres o más.', condiciones: 'Tienes que aceptar las condiciones para seguir.',
+  ya_existe: 'Ese correo ya tiene cuenta. Entra con ella o usa otro correo.', ya_suscrito: 'Ese correo ya tiene una suscripción activa. No hace falta que pagues otra vez.',
+  falta_stripe: 'El pago con tarjeta todavía no está preparado.', falta_paypal: 'El pago con PayPal todavía no está preparado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas.',
+  pase: 'Tu pase de prueba ha caducado. Vuelve a abrir esta página desde el administrador.'
+};
+function el(t, p, h) {
+  var e = document.createElement(t);
+  for (var k in p || {}) { if (p[k] === null || p[k] === undefined) continue; if (k === 'class') e.className = p[k]; else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), p[k]); else e.setAttribute(k, p[k]); }
+  [].concat(h === undefined ? [] : h).forEach(function (x) { if (x !== null && x !== undefined) e.append(x); });
+  return e;
+}
+function dia(f) { return new Date(f).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric' }); }
+function dato(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
+function enviar(url, datos, token) {
+  return fetch(BASE + url, { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + (token || CLAVE), 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.error || 'error'); e.estado = r.status; throw e; } return j; }); });
+}
+function funcion(datos, token) { return enviar('/functions/v1/registro', datos, token); }
+function queja(e) { return ERROR[e.message] || 'No se ha podido hacer. Prueba otra vez en un momento.'; }
+function poner(h) { app.replaceChildren.apply(app, h); scrollTo(0, 0); }
+
+/* ---------- Alta ---------- */
+function alta(volver) {
+  var q = new URLSearchParams(location.search), elegido = NOMBRE[q.get('plan')] ? q.get('plan') : 'anual';
+  var m = el('p', { class: 'mal', role: 'alert' }), b = el('button', { class: 'btn', type: 'submit' }, 'Ir a pagar'), pp = el('input', { type: 'radio', name: 'via', value: 'paypal' }), ppT = el('span', { class: 'gris' }, 'Con tu cuenta de PayPal');
+  function campo(t, p, nota) { return el('label', {}, [t, el('input', p), nota ? el('small', {}, nota) : null]); }
+  var f = el('form', { novalidate: '', onsubmit: function (ev) {
+    ev.preventDefault(); m.textContent = '';
+    var d = Object.fromEntries(new FormData(f)); d.accion = 'crear'; d.pase = dato('pase'); d.acepta = !!d.acepta; if (volver) d.token = volver;
+    b.disabled = true; b.textContent = 'Preparando el pago…';
+    funcion(d).then(function (r) { location.href = r.ir; }).catch(function (e) {
+      b.disabled = false; b.textContent = 'Ir a pagar'; m.textContent = queja(e);
+      var c = f.elements[{ condiciones: 'acepta', ya_existe: 'correo', ya_suscrito: 'correo' }[e.message] || e.message]; if (c && c.focus) c.focus();
+    });
+  } }, [
+    el('fieldset', {}, [el('legend', {}, 'Elige tu plan'), el('div', { class: 'planes' }, PLANES.map(function (p) {
+      return el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'plan', value: p[0], checked: p[0] === elegido ? '' : null }), el('b', {}, p[1]), el('span', { class: 'precio' }, eur.format(p[2])), el('span', { class: 'gris' }, p[3])]);
+    })), el('p', { class: 'gris' }, 'Los tres dan lo mismo: acceso completo al planificador y a todos los contenidos.')]),
+    volver ? null : el('fieldset', {}, [el('legend', {}, 'Tus datos'), el('div', { class: 'campos' }, [
+      campo('Nombre y apellidos', { name: 'nombre', autocomplete: 'name', maxlength: '100' }), campo('Correo', { name: 'correo', type: 'email', autocomplete: 'email', maxlength: '200' }, 'Con él entrarás en tu cuenta.'),
+      campo('Contraseña', { name: 'clave', type: 'password', autocomplete: 'new-password' }, '8 caracteres o más.')])]),
+    el('fieldset', {}, [el('legend', {}, 'Cómo quieres pagar'), el('div', { class: 'vias' }, [
+      el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'via', value: 'tarjeta', checked: '' }), el('b', {}, 'Tarjeta'), el('span', { class: 'gris' }, 'Pago seguro con Stripe')]),
+      el('label', { class: 'opcion' }, [pp, el('b', {}, 'PayPal'), ppT])])]),
+    el('div', { class: 'pagar' }, [
+      el('label', { class: 'acepta' }, [el('input', { type: 'checkbox', name: 'acepta' }), el('span', {}, ['He leído y acepto los ', el('a', { href: 'https://toplidercoach.com/terminos-y-condiciones-tienda/', target: '_blank', rel: 'noopener' }, 'términos y condiciones'), ' y autorizo los cobros de la suscripción. Se renueva sola hasta que la canceles, y puedes hacerlo cuando quieras desde tu cuenta.'])]),
+      m, b])
+  ]);
+  poner([el('h1', {}, volver ? 'Vuelve a TopLiderCoach' : 'Crea tu cuenta'), volver ? null : el('p', { class: 'gris' }, ['¿Ya tienes cuenta? ', el('a', { href: '?cuenta' }, 'Entra aquí'), '.']), f].filter(Boolean));
+  funcion({ accion: 'opciones', pase: dato('pase') }).then(function (o) { if (!o.paypal) { pp.disabled = true; ppT.textContent = 'Todavía no está preparado'; } if (!o.tarjeta) m.textContent = ERROR.falta_stripe; }).catch(function (e) { m.textContent = queja(e); });
+}
+
+/* ---------- Al volver del pago ---------- */
+function vuelta(id, veces) {
+  if (!veces) poner([el('h1', {}, 'Confirmando tu pago…'), el('p', { class: 'gris' }, 'Tarda unos segundos. No cierres esta página.')]);
+  funcion({ accion: 'estado', alta: id, pase: dato('pase') }).then(function (r) {
+    if (r.entra) return poner([el('h1', {}, 'Ya tienes acceso'), el('p', {}, ['Tu plan ' + NOMBRE[r.plan].toLowerCase() + ' está activo. Entra con el correo ', el('b', {}, r.correo), ' y la contraseña que acabas de elegir.']), el('div', { class: 'botones' }, el('a', { class: 'btn', href: '?cuenta' }, 'Entrar en mi cuenta'))]);
+    if (veces >= 12) return poner([el('h1', {}, 'El pago aún no está confirmado'), el('p', {}, 'Si has terminado de pagar, espera un minuto y vuelve a mirar. No pagues otra vez.'), el('div', { class: 'botones' }, [el('button', { class: 'btn', onclick: function () { vuelta(id, 0); } }, 'Volver a mirar'), el('a', { class: 'btn dos', href: '?' }, 'Volver al registro')])]);
+    setTimeout(function () { vuelta(id, (veces || 0) + 1); }, 2500);
+  }).catch(function (e) { poner([el('h1', {}, 'No se ha podido comprobar el pago'), el('p', { class: 'mal' }, queja(e)), el('div', { class: 'botones' }, el('button', { class: 'btn', onclick: function () { vuelta(id, 0); } }, 'Volver a mirar'))]); });
+}
+
+/* ---------- Tu cuenta ---------- */
+function entrar(aviso) {
+  var c = el('input', { type: 'email', autocomplete: 'username' }), p = el('input', { type: 'password', autocomplete: 'current-password' }), b = el('button', { class: 'btn', type: 'submit' }, 'Entrar'), m = el('p', { class: 'mal', role: 'alert' }, aviso || '');
+  poner([el('h1', {}, 'Entra en tu cuenta'), el('form', { novalidate: '', onsubmit: function (ev) {
+    ev.preventDefault(); b.disabled = true; m.textContent = '';
+    enviar('/auth/v1/token?grant_type=password', { email: c.value.trim(), password: p.value }).then(function (j) { dato('cuenta', j.access_token); return cuenta(); })
+      .catch(function (e) { b.disabled = false; m.textContent = e.estado === 400 ? 'El correo o la contraseña no son correctos.' : 'No se ha podido entrar. Prueba otra vez en un momento.'; });
+  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])])]);
+  c.focus();
+}
+function cuenta(datos) {
+  var t = dato('cuenta'); if (!t) { entrar(); return Promise.resolve(); }
+  return (datos ? Promise.resolve(datos) : funcion({ accion: 'cuenta' }, t)).then(function (d) {
+    var m = el('p', { class: 'mal', role: 'alert' }), bot = [];
+    function hacer(accion, b, fin) { b.disabled = true; m.textContent = ''; funcion({ accion: accion }, t).then(fin).catch(function (e) { b.disabled = false; m.textContent = queja(e); }); }
+    function boton(clase, texto, hecho) { var b = el('button', { type: 'button', class: clase, onclick: function () { hecho(b); } }, texto); return b; }
+    if (d.estado === 'cancelado') bot.push(boton('btn', 'Volver a suscribirme', function () { alta(t); }));
+    else {
+      if (d.via === 'tarjeta') bot.push(boton('btn', 'Cambiar tarjeta y ver facturas', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
+      if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function (b) {
+        if (b.dataset.seguro) return hacer('cancelar', b, cuenta);
+        b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Seguirás teniendo acceso hasta el ' + dia(d.acceso_hasta) + ' y no se te cobrará más.';
+      }));
+    }
+    bot.push(boton('btn dos', 'Salir', function () { fetch(BASE + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + t } }).catch(function () {}); dato('cuenta', null); entrar(); }));
+    var est = d.estado === 'cancelado' ? 'Terminada' : d.estado === 'pago_fallido' ? 'Ha fallado el último cobro. Cambia la tarjeta para no perder el acceso' : d.se_cancela ? 'Cancelada. Tienes acceso hasta el ' + dia(d.acceso_hasta) : 'Activa. Se renueva el ' + dia(d.acceso_hasta);
+    poner([el('h1', {}, 'Tu cuenta'), el('p', { class: d.entra ? 'bien' : 'mal' }, d.entra ? 'Tienes acceso al planificador.' : 'Ahora mismo no tienes acceso al planificador.'),
+      el('dl', {}, [['Nombre', d.nombre], ['Correo', d.correo], ['Plan', NOMBRE[d.plan]], ['Pagas con', d.via === 'tarjeta' ? 'Tarjeta' : 'PayPal'], ['Suscripción', est]].flatMap(function (x) { return [el('dt', {}, x[0]), el('dd', {}, x[1])]; })),
+      m, el('div', { class: 'botones' }, bot), d.pagos.length ? el('h2', {}, 'Tus pagos') : null,
+      d.pagos.length ? el('table', {}, el('tbody', {}, d.pagos.map(function (p) { return el('tr', {}, [el('td', {}, dia(p.fecha)), el('td', {}, { cobrado: 'Cobrado', fallido: 'No se pudo cobrar', devuelto: 'Devuelto' }[p.estado]), el('td', {}, eur.format(p.importe))]); }))) : null].filter(Boolean));
+  }).catch(function (e) { if (e.estado === 401) { dato('cuenta', null); entrar('Vuelve a entrar para seguir.'); return; } if (e.message === 'sin_suscripcion') { entrar('Esa cuenta no tiene una suscripción de este registro.'); return; } poner([el('h1', {}, 'Tu cuenta'), el('p', { class: 'mal' }, queja(e))]); });
+}
+
+/* ---------- Empezar ---------- */
+var pase = /^#pase=([\w-]{30,100})$/.exec(location.hash);
+if (pase) { dato('pase', pase[1]); history.replaceState(null, '', location.pathname + location.search); }
+var q = new URLSearchParams(location.search);
+if (!dato('pase')) poner([el('h1', {}, 'Esta página está en pruebas'), el('p', {}, ['Para suscribirte, ve a ', el('a', { href: 'https://toplidercoach.com/registrarse/' }, 'la página de registro'), '.'])]);
+else {
+  document.body.prepend(el('p', { class: 'prueba' }, 'En pruebas: aquí no se cobra dinero de verdad.'));
+  if (q.get('vuelta')) vuelta(q.get('vuelta'), 0); else if (q.has('cuenta')) cuenta(); else alta();
+}
+})();
