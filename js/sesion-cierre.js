@@ -118,6 +118,7 @@ function sesCierreTareas(s) {
         if (b[0] === 'gk_work') return;
         (Array.isArray(s[b[0]]) ? s[b[0]] : []).forEach(function (t) {
             var min = sesCierreMin(t);
+            t0 += tlcPausa(t); // la pausa que la separa de la tarea anterior
             out.push({ t: t, min: min, ini: t0, color: b[2], libre: t.tipo === 'libre' });
             t0 += min;
         });
@@ -153,7 +154,7 @@ async function sesCierreCargarExtras(id) {
             var tot = [];
             (r.data || []).forEach(function (o) {
                 var m = 0;
-                sesCierreTareas(o).forEach(function (x) { m += x.min; });
+                sesCierreTareas(o).forEach(function (x) { m = Math.max(m, x.ini + x.min); });
                 if (m > 0) tot.push(m);
             });
             if (tot.length >= 3) sesCierre.habitual = { media: Math.round(tot.reduce(function (a, b) { return a + b; }, 0) / tot.length), n: tot.length };
@@ -225,7 +226,7 @@ function sesCierrePintar() {
     if (!ov || !s) return;
     var scroll = ov.scrollTop;
     var tareas = sesCierreTareas(s), total = 0;
-    tareas.forEach(function (x) { total += x.min; });
+    tareas.forEach(function (x) { total = Math.max(total, x.ini + x.min); });
     var gk = Array.isArray(s.gk_work) ? s.gk_work : [], gkMin = 0;
     gk.forEach(function (t) { gkMin += sesCierreMin(t); });
 

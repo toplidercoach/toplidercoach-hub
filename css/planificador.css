@@ -1205,6 +1205,10 @@ body.bib-detalle #bib-det-cerrar { display: block; background: none; border: non
 .tarea-tick:hover { background: #ede9fe; }
 .tarea-tick.on { background: #6d28d9; color: #fff; font-weight: 700; }
 .tarea-tick.mas { flex: 0 0 36px; color: #6d28d9; font-size: 20px; font-weight: 700; }
+.tarea-pausa { display: flex; align-items: center; gap: 8px; margin: 0 12px; font-size: 13px; color: #475569; }
+.tarea-pausa b { color: #111827; font-variant-numeric: tabular-nums; }
+.tarea-pausa button { min-width: 32px; min-height: 32px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font: 600 13px inherit; font-family: inherit; cursor: pointer; }
+.tarea-pausa button:hover { border-color: #7c3aed; background: #faf5ff; }
 .tarea-carga { margin-top: 12px; font-size: 13px; color: #0f766e; }
 @media (max-width: 720px) { .tarea-panel { margin-left: 12px; } .tarea-img, .tarea-card.libre .tarea-img { width: 110px; } }
 

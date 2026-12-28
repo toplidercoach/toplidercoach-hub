@@ -433,11 +433,11 @@ async function pdzEliminarPeriodo(id) {
 // HELPERS DE MÉTRICAS
 // =============================================
 function pdzDuracionSesion(s) {
-    var cal = (s.warm_up || []).reduce(function(sum, e) { return sum + (e.duracion || 0); }, 0);
-    var pri = (s.main_part || []).reduce(function(sum, e) { return sum + (e.duracion || 0); }, 0);
-    var enf = (s.cool_down || []).reduce(function(sum, e) { return sum + (e.duracion || 0); }, 0);
-    var preC = (s.pre_field_work || []).reduce(function(sum, e) { return sum + (e.duracion || 0); }, 0);
-    var postC = (s.post_field_work || []).reduce(function(sum, e) { return sum + (e.duracion || 0); }, 0);
+    var cal = (s.warm_up || []).reduce(function(sum, e) { return sum + tlcMinTarea(e); }, 0);
+    var pri = (s.main_part || []).reduce(function(sum, e) { return sum + tlcMinTarea(e); }, 0);
+    var enf = (s.cool_down || []).reduce(function(sum, e) { return sum + tlcMinTarea(e); }, 0);
+    var preC = (s.pre_field_work || []).reduce(function(sum, e) { return sum + tlcMinTarea(e); }, 0);
+    var postC = (s.post_field_work || []).reduce(function(sum, e) { return sum + tlcMinTarea(e); }, 0);
      return cal + pri + enf + preC + postC;
 }
 
