@@ -1,4 +1,43 @@
 // Jugadores del equipo seleccionado (Modo Club multi-equipo): ids de players o null si no hay que filtrar
+
+// Carga (RPE x minutos) por jugador y dia, igual que la pantalla Cargas: entrenamientos y
+// partidos (con los minutos jugados). Devuelve { jugador: { 'AAAA-MM-DD': carga } }.
+async function dashCargasMapa(clubId, desde, hoy) {
+    const cargas = {};
+    const suma = (jid, fecha, v) => { (cargas[jid] || (cargas[jid] = {}))[fecha] = ((cargas[jid][fecha]) || 0) + v; };
+    const { data: ses } = await supabaseClient.from('training_sessions').select('id, session_date, duration_minutes').eq('club_id', clubId).gte('session_date', desde).lte('session_date', hoy);
+    const sesMap = {}; (ses || []).forEach(s => { sesMap[s.id] = s; });
+    if (ses && ses.length) {
+        const r = await supabaseClient.from('asistencia_sesiones').select('sesion_id, jugador_id, asistio, rpe, duracion_real').in('sesion_id', ses.map(s => s.id));
+        (r.data || []).forEach(a => {
+            const s = sesMap[a.sesion_id];
+            if (!s || !a.asistio || a.rpe === null || a.rpe === undefined) return;
+            suma(a.jugador_id, s.session_date, a.rpe * (a.duracion_real || s.duration_minutes || 0));
+        });
+    }
+    const { data: partidos } = await supabaseClient.from('matches').select('id, match_date').eq('club_id', clubId).gte('match_date', desde).lte('match_date', hoy);
+    if (partidos && partidos.length) {
+        const pMap = {}; partidos.forEach(p => { pMap[p.id] = p; });
+        const idsP = partidos.map(p => p.id);
+        const rp = await supabaseClient.from('asistencia_partidos').select('partido_id, jugador_id, asistio, rpe, duracion_real').in('partido_id', idsP);
+        const rm = await supabaseClient.from('match_player_stats').select('match_id, player_id, minutes_played').in('match_id', idsP);
+        const minJug = {};
+        (rm.data || []).forEach(m => { if (m.minutes_played !== null && m.minutes_played !== undefined) minJug[m.match_id + '|' + m.player_id] = m.minutes_played; });
+        (rp.data || []).forEach(a => {
+            const p = pMap[a.partido_id];
+            if (!p || !a.asistio || a.rpe === null || a.rpe === undefined) return;
+            const mj = minJug[a.partido_id + '|' + a.jugador_id];
+            suma(a.jugador_id, p.match_date, a.rpe * (mj !== undefined ? mj : (a.duracion_real || 90)));
+        });
+    }
+    return cargas;
+}
+// Dias desde el primer registro del jugador (el ACWR no es fiable con menos de 21)
+function dashHistDias(mapaJug, hoy) {
+    const fechas = Object.keys(mapaJug || {}).sort();
+    if (!fechas.length) return 0;
+    return Math.floor((new Date(hoy + 'T12:00:00') - new Date(fechas[0] + 'T12:00:00')) / 86400000) + 1;
+}
 async function dashIdsJugadoresEquipo() {
     try {
         if (typeof cmFiltroEquipoOr !== 'function' || !cmFiltroEquipoOr()) return null;
@@ -123,7 +162,7 @@ async function cargarEstadoPlantilla() {
     if (!sp || sp.length===0) { c.innerHTML='<div class="sin-datos"><div class="icono">👥</div><p>Sin plantilla</p></div>'; return; }
     const inj = sp.filter(s=>s.players?.status==='injured'), sus = sp.filter(s=>s.players?.status==='suspended'), avail = sp.filter(s=>s.players?.status==='available'||!s.players?.status);
     if (inj.length===0 && sus.length===0) { c.innerHTML=`<div class="dash-squad-ok"><div class="dash-squad-ok-icon">✅</div><div class="dash-squad-ok-text">Plantilla completa</div><div class="dash-squad-ok-count">${avail.length} disponibles</div></div>`; return; }
-    let html = `<div class="dash-squad-summary"><span class="dash-sq-avail">${avail.length} disp.</span>${inj.length?`<span class="dash-sq-inj">${inj.length} lesion.</span>`:''}${sus.length?`<span class="dash-sq-sus">${sus.length} sanc.</span>`:''}</div>`;
+    let html = `<div class="dash-squad-summary"><span class="dash-sq-avail">${avail.length} disp.</span>${inj.length?`<span class="dash-sq-inj">${inj.length} lesión.</span>`:''}${sus.length?`<span class="dash-sq-sus">${sus.length} sanc.</span>`:''}</div>`;
     [...inj.map(s=>({...s,tipo:'injured'})),...sus.map(s=>({...s,tipo:'suspended'}))].forEach(s => {
         const j=s.players||{};
         const foto=j.photo_url?`<img src="${j.photo_url}" alt="">`:`<span>${(j.name||'?').charAt(0)}</span>`;
@@ -326,21 +365,8 @@ async function cargarInsightsDashboard() {
     try {
         const hoy = dashISO(new Date());
         const desde = dashAddDias(hoy, -35);
-        const { data: ses } = await supabaseClient.from('training_sessions').select('id, session_date, duration_minutes').eq('club_id', clubId).gte('session_date', desde).lte('session_date', hoy);
-        const sesMap = {}; (ses || []).forEach(s => { sesMap[s.id] = s; });
-        let att = [];
-        if (ses && ses.length) {
-            const r = await supabaseClient.from('asistencia_sesiones').select('sesion_id, jugador_id, asistio, rpe, duracion_real').in('sesion_id', ses.map(s => s.id));
-            att = r.data || [];
-        }
-        const cargas = {};
-        att.forEach(a => {
-            const s = sesMap[a.sesion_id];
-            if (!s || !a.asistio || a.rpe === null || a.rpe === undefined) return;
-            const mins = a.duracion_real || s.duration_minutes || 0;
-            if (!cargas[a.jugador_id]) cargas[a.jugador_id] = {};
-            cargas[a.jugador_id][s.session_date] = (cargas[a.jugador_id][s.session_date] || 0) + a.rpe * mins;
-        });
+        const cargas = await dashCargasMapa(clubId, desde, hoy);
+        let acum = 0;
         let opt = 0, aten = 0, riesgo = 0, agudaTotal = 0, nJug = 0;
         Object.keys(cargas).forEach(jid => {
             let aguda = 0, total28 = 0;
@@ -352,6 +378,7 @@ async function cargarInsightsDashboard() {
             if (total28 <= 0) return;
             nJug++;
             agudaTotal += aguda;
+            if (dashHistDias(cargas[jid], hoy) < 21) { acum++; return; }
             const acwr = aguda / (total28 / 4);
             if (acwr > 1.5) riesgo++;
             else if (acwr < 0.8 || acwr > 1.3) aten++;
@@ -362,7 +389,8 @@ async function cargarInsightsDashboard() {
         else {
             elC.innerHTML = '<span class="dash-ch" style="background:#dcfce7;color:#15803d">🟢 ' + opt + ' óptimo</span>' +
                 '<span class="dash-ch" style="background:#fef3c7;color:#b45309">🟡 ' + aten + ' atención</span>' +
-                '<span class="dash-ch" style="background:#fee2e2;color:#b91c1c">🔴 ' + riesgo + ' riesgo</span>';
+                '<span class="dash-ch" style="background:#fee2e2;color:#b91c1c">🔴 ' + riesgo + ' riesgo</span>' +
+                (acum > 0 ? '<span class="dash-ch" style="background:#f3f4f6;color:#6b7280" title="Hacen falta 3 semanas de registros para que el dato sea fiable">⏳ ' + acum + ' acumulando historial</span>' : '');
         }
         const el7 = document.getElementById('dash-ins-carga7');
         if (el7) el7.textContent = nJug > 0 ? Math.round(agudaTotal / nJug) + ' UA' : '-';
@@ -586,17 +614,13 @@ async function dashInformeDatos() {
     D.cargas = null;
     try {
         var desde = dashAddDias(D.hoy, -35);
-        var rc = await supabaseClient.from('training_sessions').select('id, session_date, duration_minutes').eq('club_id', clubId).gte('session_date', desde).lte('session_date', D.hoy);
-        var sesC = rc.data || [], sm = {}; sesC.forEach(function (s) { sm[s.id] = s; });
-        var attC = [];
-        if (sesC.length) { var rac = await supabaseClient.from('asistencia_sesiones').select('sesion_id, jugador_id, asistio, rpe, duracion_real').in('sesion_id', sesC.map(function (s) { return s.id; })); attC = rac.data || []; }
-        var cg = {};
-        attC.forEach(function (a) { var s = sm[a.sesion_id]; if (!s || !a.asistio || a.rpe === null || a.rpe === undefined) return; var mins = a.duracion_real || s.duration_minutes || 0; (cg[a.jugador_id] || (cg[a.jugador_id] = {}))[s.session_date] = ((cg[a.jugador_id] || {})[s.session_date] || 0) + a.rpe * mins; });
+        var cg = await dashCargasMapa(clubId, desde, D.hoy);
         var opt = 0, aten = 0, riesgo = 0, agudaT = 0, n = 0;
         Object.keys(cg).forEach(function (jid) {
             var aguda = 0, t28 = 0;
             for (var i2 = 0; i2 < 28; i2++) { var v = cg[jid][dashAddDias(D.hoy, -i2)] || 0; t28 += v; if (i2 < 7) aguda += v; }
             if (t28 <= 0) return; n++; agudaT += aguda;
+            if (dashHistDias(cg[jid], D.hoy) < 21) return;
             var acwr = aguda / (t28 / 4);
             if (acwr > 1.5) riesgo++; else if (acwr < 0.8 || acwr > 1.3) aten++; else opt++;
         });

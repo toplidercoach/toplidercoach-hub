@@ -5,18 +5,18 @@
 
 var AR_LINEAS = [
     { label: 'Porteros',          color: '#22c55e', poss: ['Portero'] },
-    { label: 'Linea defensiva',   color: '#3b82f6', poss: ['Lateral Dcho.','Lateral Izdo.','Central','Central Dcho.','Central Izdo.','LT Dcho.','LT Izdo.'] },
-    { label: 'Linea medio campo', color: '#f59e0b', poss: ['Mediocentro','MCD','MCO','Mediapunta','Interior'] },
-    { label: 'Linea delanteros',  color: '#ef4444', poss: ['Ext Dcho.','Ext Izdo.','Delantero','2º Punta'] }
+    { label: 'Línea defensiva',   color: '#3b82f6', poss: ['Lateral Dcho.','Lateral Izdo.','Central','Central Dcho.','Central Izdo.','LT Dcho.','LT Izdo.'] },
+    { label: 'Línea medio campo', color: '#f59e0b', poss: ['Mediocentro','MCD','MCO','Mediapunta','Interior'] },
+    { label: 'Línea delanteros',  color: '#ef4444', poss: ['Ext Dcho.','Ext Izdo.','Delantero','2º Punta'] }
 ];
 
 var AR_FASES_DEFAULT = [
     { id: 'fo_saque',      title: 'Fase ofensiva: saque de portero' },
     { id: 'fo_posicional', title: 'Fase ofensiva: ataque posicional' },
-    { id: 'tad',           title: 'Transicion ataque - defensa' },
+    { id: 'tad',           title: 'Transición ataque - defensa' },
     { id: 'fd_saque',      title: 'Fase defensiva: saque de portero rival' },
     { id: 'fd_posicional', title: 'Fase defensiva: defensa posicional' },
-    { id: 'tda',           title: 'Transicion defensa - ataque' }
+    { id: 'tda',           title: 'Transición defensa - ataque' }
 ];
 
 var AR_ABP_ACCIONES = ['Corner','Falta lateral','Falta frontal','Saque de banda','Penalti','Otro'];
@@ -123,7 +123,7 @@ async function arCargar() {
         }
         arRender();
     } catch (e) {
-        console.error('Error cargando analisis rivales:', e);
+        console.error('Error cargando análisis rivales:', e);
         root.innerHTML = '<div class="ar-vacio">Error al cargar: ' + e.message + '</div>';
     }
 }
@@ -162,10 +162,12 @@ async function arCargarDossier() {
         .select('*')
         .eq('equipo_rival_id', arEquipoSel)
         .order('dorsal');
-    arJugadores = rj.data || [];
+    // Dorsal ordenado como numero (se guarda como texto)
+    arJugadores = (rj.data || []).slice().sort(function(a, b) { var na = parseInt(a.dorsal, 10), nb = parseInt(b.dorsal, 10); if (isNaN(na)) na = 9999; if (isNaN(nb)) nb = 9999; return na - nb; });
 }
 
 async function arSeleccionarEquipo(id) {
+    await arGuardarPendiente();
     arEquipoSel = id;
     arPartidoEditIdx = -1;
     arAbpEditIdx = -1;
@@ -190,10 +192,46 @@ async function arGuardarDossier(campos) {
     return true;
 }
 
+// Pasa al dossier en memoria lo que haya escrito en pantalla (Scouting y Fases), para que
+// no se pierda al repintar. Devuelve los campos que han cambiado, listos para guardar.
+function arRecogerEscrito() {
+    var cambios = {};
+    if (!arDossier) return cambios;
+    var val = function(id) { var el = document.getElementById(id); return el ? el.value.trim() : null; };
+    if (document.getElementById('ar-sc-estilo')) {
+        var sc = arDossier.scouting || {};
+        var nuevo = { sistema2: val('ar-sc-sistema2'), estilo: val('ar-sc-estilo'), fuertes: val('ar-sc-fuertes'), debiles: val('ar-sc-debiles'), clave: val('ar-sc-clave') };
+        var cambiado = false;
+        Object.keys(nuevo).forEach(function(k) {
+            if (nuevo[k] !== null && nuevo[k] !== (sc[k] || '')) { sc[k] = nuevo[k]; cambiado = true; }
+        });
+        arDossier.scouting = sc;
+        if (cambiado) cambios.scouting = sc;
+    }
+    if (document.getElementById('ar-fase-notas-0') && arDossier.fases) {
+        var cambiadoF = false;
+        arDossier.fases.forEach(function(f, i) {
+            var n = val('ar-fase-notas-' + i), v = val('ar-fase-video-' + i);
+            if (n !== null && n !== (f.notes || '')) { f.notes = n; cambiadoF = true; }
+            if (v !== null && v !== (f.video_url || '')) { f.video_url = v; cambiadoF = true; }
+        });
+        if (cambiadoF) cambios.fases = arDossier.fases;
+    }
+    return cambios;
+}
+
+// Guarda lo escrito sin pulsar el boton (al cambiar de pestana o de equipo)
+async function arGuardarPendiente() {
+    var cambios = arRecogerEscrito();
+    if (Object.keys(cambios).length === 0) return;
+    if (await arGuardarDossier(cambios)) showToast('Cambios guardados');
+}
+
 // ---------- Render principal ----------
 function arRender() {
     var root = document.getElementById('analisisrival-root');
     if (!root) return;
+    arRecogerEscrito();
 
     var opciones = '';
     arEquipos.forEach(function(e) {
@@ -240,7 +278,8 @@ function arRender() {
     root.innerHTML = cab + actualizado + tabsHtml + cuerpo;
 }
 
-function arIrSeccion(s) {
+async function arIrSeccion(s) {
+    await arGuardarPendiente();
     arSeccion = s;
     arPartidoEditIdx = -1;
     arAbpEditIdx = -1;
@@ -349,6 +388,14 @@ function arRenderCampoAlineacion() {
 
 async function arCambiarFormacion(v) {
     var s = arDossier.scouting || {};
+    var colocados = Object.keys(s.alineacion || {}).some(function(k) { return (s.alineacion[k] || []).length > 0; });
+    if (colocados && !(await showConfirm('Al cambiar la formación se vacía la alineación que has colocado. ¿Seguir?'))) {
+        var sel = document.getElementById('ar-sc-sistema');
+        if (sel) sel.value = s.sistema || '';
+        return;
+    }
+    arRecogerEscrito();
+    s = arDossier.scouting || {};
     s.sistema = v;
     s.alineacion = {};
     if (await arGuardarDossier({ scouting: s })) arRender();
@@ -504,7 +551,8 @@ async function arRefrescarJugadores() {
         .select('*')
         .eq('equipo_rival_id', arEquipoSel)
         .order('dorsal');
-    arJugadores = rj.data || [];
+    // Dorsal ordenado como numero (se guarda como texto)
+    arJugadores = (rj.data || []).slice().sort(function(a, b) { var na = parseInt(a.dorsal, 10), nb = parseInt(b.dorsal, 10); if (isNaN(na)) na = 9999; if (isNaN(nb)) nb = 9999; return na - nb; });
     arRender();
 }
 
@@ -681,7 +729,7 @@ function arAbrirFormAbp(idx) {
         + '<div class="ar-grid-2">'
         + '<div class="ar-campo"><label>Tipo</label><select id="ar-abp-tipo"><option value="ofensiva"' + (a.tipo !== 'defensiva' ? ' selected' : '') + '>Ofensiva (del rival)</option><option value="defensiva"' + (a.tipo === 'defensiva' ? ' selected' : '') + '>Defensiva (del rival)</option></select></div>'
         + '<div class="ar-campo"><label>Acción</label><select id="ar-abp-accion">' + opciones + '</select></div>'
-        + '<div class="ar-campo"><label>Título corto (opcional)</label><input type="text" id="ar-abp-titulo" value="' + arEsc(a.titulo || '') + '" placeholder="Ej: Corner cerrado al primer palo"></div>'
+        + '<div class="ar-campo"><label>Título corto (opcional)</label><input type="text" id="ar-abp-titulo" value="' + arEsc(a.titulo || '') + '" placeholder="Ej: Córner cerrado al primer palo"></div>'
         + '<div class="ar-campo"><label>Enlace de vídeo (opcional)</label><input type="text" id="ar-abp-video" value="' + arEsc(a.video_url || '') + '"></div>'
         + '</div>'
         + '<div class="ar-campo"><label>Descripción</label><textarea id="ar-abp-desc" placeholder="Cómo la ejecutan, quién lanza, movimientos, riesgos...">' + arEsc(a.descripcion || '') + '</textarea></div>'
@@ -789,7 +837,7 @@ function arDossierPDF() {
     doc.setTextColor(255, 255, 255); doc.setFontSize(16); doc.setFont('helvetica', 'bold');
     doc.text('INFORME DE RIVAL: ' + nombreRival.toUpperCase(), W / 2, 15, { align: 'center' });
     doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.setTextColor(200, 200, 210);
-    doc.text(nombreClub + ' - Departamento de analisis - ' + new Date().toLocaleDateString('es-ES'), W / 2, 24, { align: 'center' });
+    doc.text(nombreClub + ' - Departamento de análisis - ' + new Date().toLocaleDateString('es-ES'), W / 2, 24, { align: 'center' });
     y = 42;
 
     // Scouting
@@ -813,7 +861,7 @@ function arDossierPDF() {
             var cX = (W - cAncho) / 2;
             var cY = y + 4;
             doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(cDark[0], cDark[1], cDark[2]);
-            doc.text('Alineacion rival - ' + s.sistema, W / 2, cY - 1, { align: 'center' });
+            doc.text('Alineación rival - ' + s.sistema, W / 2, cY - 1, { align: 'center' });
             doc.setFillColor(45, 90, 39);
             doc.roundedRect(cX, cY, cAncho, cAlto, 2, 2, 'F');
             doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.3);
@@ -864,7 +912,7 @@ function arDossierPDF() {
         if (sinPos.length > 0) {
             checkSpace(9);
             doc.setFontSize(8); doc.setFont('helvetica', 'bold'); doc.setTextColor(cGray[0], cGray[1], cGray[2]);
-            doc.text('SIN POSICION', MG, y); y += 4.5;
+            doc.text('SIN POSICIÓN', MG, y); y += 4.5;
             sinPos.forEach(function(j) { arJugadorPdf(doc, j); });
             y += 2;
         }
@@ -902,7 +950,7 @@ function arDossierPDF() {
 
     // ABPs
     if ((arDossier.abps || []).length > 0) {
-        sectionHeader('ACCIONES A BALON PARADO (' + arDossier.abps.length + ')', cRed);
+        sectionHeader('ACCIONES A BALÓN PARADO (' + arDossier.abps.length + ')', cRed);
         arDossier.abps.forEach(function(a) {
             var cab = (a.tipo === 'defensiva' ? '[DEFENSIVA] ' : '[OFENSIVA] ') + (a.accion || 'ABP') + (a.titulo ? ' - ' + a.titulo : '');
             parrafo(cab, a.descripcion || '-');

@@ -314,6 +314,9 @@ async function cargarAsistenciaRango() {
         const sesionIds = sesiones.map(s => s.id);
         const asistencias = await asisCargarAsistencias(sesionIds);
         
+        // Una sesion celebrada en la que no se paso lista no cuenta como falta: queda fuera del porcentaje
+        const sesionesConLista = new Set((asistencias || []).map(a => a.sesion_id)).size;
+
         // Calcular stats por jugador
         let htmlRows = '';
         let totalPorcentaje = 0;
@@ -321,7 +324,7 @@ async function cargarAsistenciaRango() {
         for (const jugador of jugadores) {
             const asistJugador = asistencias ? asistencias.filter(a => a.jugador_id === jugador.id) : [];
             const asistencias_si = asistJugador.filter(a => a.asistio === true).length;
-            const porcentaje = totalSesiones > 0 ? Math.round((asistencias_si / totalSesiones) * 100) : 0;
+            const porcentaje = sesionesConLista > 0 ? Math.round((asistencias_si / sesionesConLista) * 100) : 0;
             totalPorcentaje += porcentaje;
             
             const conPeso = asistJugador.filter(a => a.peso);
@@ -347,7 +350,7 @@ async function cargarAsistenciaRango() {
                             </div>
                         </div>
                     </td>
-                    <td>${totalSesiones}</td>
+                    <td title="Sesiones con lista pasada${totalSesiones > sesionesConLista ? '. Hay ' + (totalSesiones - sesionesConLista) + ' sin lista, que no cuentan' : ''}">${sesionesConLista}${totalSesiones > sesionesConLista ? ' <small style="color:#9ca3af">de ' + totalSesiones + '</small>' : ''}</td>
                     <td>${asistencias_si}</td>
                     <td class="${clasePorc}">${porcentaje}%</td>
                     <td>${promPeso} kg</td>
@@ -435,7 +438,7 @@ async function abrirModalAsistenciaSesion(sesionId, esPartido) {
             const otroOn = gSel.marcados.indexOf('Otro') >= 0;
 
             html += `
-                <div class="wreg-card" data-player-id="${j.player_id}" data-sin-datos="${(asist.sueno != null || asist.rpe != null) ? '0' : '1'}" data-reg-por="${asist.registrado_por || ''}" data-reg-en="${asist.registrado_en || ''}" data-rpe-en="${asist.rpe_registrado_en || ''}">
+                <div class="wreg-card" data-player-id="${j.player_id}" data-sin-datos="${(asist.sueno != null || asist.rpe != null) ? '0' : '1'}" data-sin-w="${(asist.sueno != null || asist.fatiga != null || asist.estres != null || asist.estado_muscular != null) ? '0' : '1'}" data-reg-por="${asist.registrado_por || ''}" data-reg-en="${asist.registrado_en || ''}" data-rpe-en="${asist.rpe_registrado_en || ''}">
                     <div class="wreg-top">
                         <div class="wreg-nombre">${j.shirt_number || '?'}. ${j.name}</div>
                         <button type="button" class="toggle-asistio ${asistio ? 'si' : 'no'}" onclick="toggleAsistencia(this)">
@@ -514,7 +517,15 @@ async function abrirModalAsistenciaSesion(sesionId, esPartido) {
         document.querySelectorAll('.wreg-card').forEach(c => wCalcularIndices(c));
         document.getElementById('wreg-fichas').addEventListener('input', function(e) {
             const c = e.target.closest('.wreg-card');
-            if (c) c.dataset.sinDatos = '0';
+            if (!c) return;
+            // Solo las escalas de wellness cuentan como "con datos". Elegir un motivo,
+            // escribir el peso o mover solo el RPE no debe inventar un 5/5/5.
+            if (e.target.matches('.w-sueno, .w-fatiga, .w-estres, .w-muscular, .w-horas')) {
+                c.dataset.sinDatos = '0';
+                c.dataset.sinW = '0';
+                c.dataset.tocadoW = '1';
+            }
+            if (e.target.matches('.w-rpe')) { c.dataset.sinDatos = '0'; c.dataset.tocadoRpe = '1'; }
         });
         window._wListaOrden = { campo: 'muscular', dir: 'desc' };
         wListaRender();
@@ -574,19 +585,20 @@ async function guardarAsistenciaSesion() {
     const registros = [];
     rows.forEach(row => {
         const asistio = row.querySelector('.toggle-asistio').classList.contains('si');
-        const muscVal = parseInt(row.querySelector('.w-muscular').value);
+        const sinW = row.dataset.sinW === '1';
+        const muscVal = sinW ? NaN : parseInt(row.querySelector('.w-muscular').value);
         registros.push({
             [window.asisEsPartido ? 'partido_id' : 'sesion_id']: sesionAsistenciaActual,
             jugador_id: row.dataset.playerId,
             asistio: asistio,
             motivo_ausencia: asistio ? null : (row.querySelector('.motivo-select').value || null),
             peso: parseFloat(row.querySelector('.peso-input').value) || null,
-            sueno: parseInt(row.querySelector('.w-sueno').value) || null,
-            fatiga: parseInt(row.querySelector('.w-fatiga').value) || null,
-            estres: parseInt(row.querySelector('.w-estres').value) || null,
+            sueno: sinW ? null : (parseInt(row.querySelector('.w-sueno').value) || null),
+            fatiga: sinW ? null : (parseInt(row.querySelector('.w-fatiga').value) || null),
+            estres: sinW ? null : (parseInt(row.querySelector('.w-estres').value) || null),
             estado_muscular: isNaN(muscVal) ? null : muscVal,
             grupo_muscular: (muscVal >= 4) ? (row.querySelector('.w-grupo').value || null) : null,
-            horas_sueno: parseFloat(row.querySelector('.w-horas').value) || null,
+            horas_sueno: sinW ? null : (parseFloat(row.querySelector('.w-horas').value) || null),
             rpe: (function() {
                 const inp = row.querySelector('.w-rpe');
                 if (!inp || inp.dataset.set !== '1') return null;
@@ -604,9 +616,42 @@ async function guardarAsistenciaSesion() {
     });
     try {
         const asisTabla = window.asisEsPartido ? 'asistencia_partidos' : 'asistencia_sesiones';
-        await supabaseClient.from(asisTabla).delete().eq(window.asisEsPartido ? 'partido_id' : 'sesion_id', sesionAsistenciaActual);
+        const asisCol = window.asisEsPartido ? 'partido_id' : 'sesion_id';
+        // Leer lo que hay ahora mismo: sirve de copia por si falla el guardado y para
+        // no pisar lo que un jugador haya enviado con esta ventana abierta.
+        const { data: previos, error: errPrev } = await supabaseClient.from(asisTabla).select('*').eq(asisCol, sesionAsistenciaActual);
+        if (errPrev) throw errPrev;
+        const prevPorJug = {};
+        (previos || []).forEach(p => { prevPorJug[p.jugador_id] = p; });
+        const mismaHora = (a, b) => (!a && !b) || (a && b && new Date(a).getTime() === new Date(b).getTime());
+        rows.forEach((row, i) => {
+            const p = prevPorJug[row.dataset.playerId];
+            if (!p) return;
+            const r = registros[i];
+            // Wellness enviado por el jugador despues de abrir la ventana y que el staff no ha tocado
+            if (p.registrado_por === 'jugador' && row.dataset.tocadoW !== '1' && !mismaHora(p.registrado_en, row.dataset.regEn)) {
+                r.sueno = p.sueno; r.fatiga = p.fatiga; r.estres = p.estres;
+                r.estado_muscular = p.estado_muscular; r.grupo_muscular = p.grupo_muscular;
+                r.horas_sueno = p.horas_sueno;
+                if (r.peso == null) r.peso = p.peso;
+                r.registrado_por = 'jugador'; r.registrado_en = p.registrado_en;
+            }
+            // RPE enviado por el jugador despues de abrir la ventana y que el staff no ha tocado
+            if (p.rpe_registrado_en && row.dataset.tocadoRpe !== '1' && !mismaHora(p.rpe_registrado_en, row.dataset.rpeEn)) {
+                r.rpe = p.rpe; r.rpe_registrado_en = p.rpe_registrado_en;
+            }
+        });
+        const { error: errDel } = await supabaseClient.from(asisTabla).delete().eq(asisCol, sesionAsistenciaActual);
+        if (errDel) throw errDel;
         const { error } = await supabaseClient.from(asisTabla).insert(registros);
-        if (error) throw error;
+        if (error) {
+            // Si no se pudo guardar lo nuevo, se devuelve lo que habia para no perder la lista
+            if (previos && previos.length) {
+                const { error: errRest } = await supabaseClient.from(asisTabla).insert(previos);
+                if (errRest) console.error('No se pudo restaurar la asistencia anterior:', errRest);
+            }
+            throw error;
+        }
         showToast('Asistencia y wellness guardados correctamente');
         cerrarModalAsistenciaSesion();
     } catch (error) {
@@ -625,6 +670,7 @@ function wVistaCambiar(v) {
 function wListaLeerCards() {
     const filas = [];
     document.querySelectorAll('.wreg-card').forEach(card => {
+        const sinW = card.dataset.sinW === '1';
         const sinDatos = card.dataset.sinDatos === '1';
         const rpeInp = card.querySelector('.w-rpe');
         const f = {
@@ -633,13 +679,13 @@ function wListaLeerCards() {
             asistio: card.querySelector('.toggle-asistio').classList.contains('si'),
             motivo: card.querySelector('.motivo-select').value || '',
             sinDatos: sinDatos,
-            sueno: sinDatos ? null : Number(card.querySelector('.w-sueno').value),
-            fatiga: sinDatos ? null : Number(card.querySelector('.w-fatiga').value),
-            estres: sinDatos ? null : Number(card.querySelector('.w-estres').value),
-            muscular: sinDatos ? null : Number(card.querySelector('.w-muscular').value),
-            horas: sinDatos ? null : (parseFloat(card.querySelector('.w-horas').value) || null),
+            sueno: sinW ? null : Number(card.querySelector('.w-sueno').value),
+            fatiga: sinW ? null : Number(card.querySelector('.w-fatiga').value),
+            estres: sinW ? null : Number(card.querySelector('.w-estres').value),
+            muscular: sinW ? null : Number(card.querySelector('.w-muscular').value),
+            horas: sinW ? null : (parseFloat(card.querySelector('.w-horas').value) || null),
             peso: (function(){ const pi = card.querySelector('.peso-input'); return pi ? (parseFloat(pi.value) || null) : null; })(),
-            rpe: (sinDatos || rpeInp.dataset.set !== '1') ? null : Number(rpeInp.value),
+            rpe: (rpeInp.dataset.set !== '1') ? null : Number(rpeInp.value),
             grupo: card.querySelector('.w-grupo').value || '',
             envio: (card.dataset.regPor === 'jugador' && card.dataset.regEn) ? new Date(card.dataset.regEn).getTime() : null,
             rpeEnvio: card.dataset.rpeEn ? new Date(card.dataset.rpeEn).getTime() : null
@@ -817,7 +863,8 @@ function wListaPDF() {
     });
     doc.setFontSize(7); doc.setTextColor(156, 163, 175);
     doc.text('TopLiderCoach HUB  |  toplidercoach.com', 14, doc.internal.pageSize.getHeight() - 8);
-    doc.save('Asistencia_' + nombreSesion.replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, '_') + '.pdf');
+    // Las letras con tilde y la eñe se conservan sin la tilde (antes desaparecian)
+    doc.save('Asistencia_' + nombreSesion.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') + '.pdf');
 }
 
 function wActualizar(input, campo) {
@@ -1005,7 +1052,8 @@ async function generarPDFJugador(jugadorId) {
         const totalSesiones = sesiones ? sesiones.length : 0;
         const asistio = asistencias ? asistencias.filter(a => a.asistio === true).length : 0;
         const faltas = asistencias ? asistencias.filter(a => a.asistio === false).length : 0;
-        const porcentaje = totalSesiones > 0 ? Math.round((asistio / totalSesiones) * 100) : 0;
+        // Solo cuentan las sesiones en las que se le paso lista (presente o ausente)
+        const porcentaje = (asistio + faltas) > 0 ? Math.round((asistio / (asistio + faltas)) * 100) : 0;
         
         const conPeso = asistencias ? asistencias.filter(a => a.peso) : [];
         const conWellness = asistencias ? asistencias.map(a => wIndiceBienestar(a)).filter(v => v !== null) : [];
@@ -1110,7 +1158,7 @@ async function generarPDFJugador(jugadorId) {
         
         doc.setFillColor(241,245,249); doc.rect(12,y,186,8,'F');
         doc.setTextColor(71,85,105); doc.setFontSize(8); doc.setFont('helvetica','bold');
-        doc.text('FECHA',18,y+5.5); doc.text('SESION',50,y+5.5); doc.text('ESTADO',115,y+5.5);
+        doc.text('FECHA',18,y+5.5); doc.text('SESIÓN',50,y+5.5); doc.text('ESTADO',115,y+5.5);
         doc.text('PESO',145,y+5.5); doc.text('WELL',163,y+5.5); doc.text('MUSC',180,y+5.5);
         y += 10;
         
@@ -1200,12 +1248,14 @@ async function generarPDFPlantillaGeneral() {
         const sesionIds = sesiones.map(s => s.id);
         const asistencias = await asisCargarAsistencias(sesionIds);
         
+        // Las sesiones sin lista no cuentan como falta
+        const sesionesConListaPdf = new Set((asistencias || []).map(a => a.sesion_id)).size;
         // Calcular stats por jugador
         const statsJugadores = jugadores.map(j => {
             const asistJ = asistencias ? asistencias.filter(a => a.jugador_id === j.id) : [];
             const si = asistJ.filter(a => a.asistio === true).length;
             const no = asistJ.filter(a => a.asistio === false).length;
-            const pct = totalSesiones > 0 ? Math.round((si / totalSesiones) * 100) : 0;
+            const pct = sesionesConListaPdf > 0 ? Math.round((si / sesionesConListaPdf) * 100) : 0;
             const cW = asistJ.map(a => wIndiceBienestar(a)).filter(v => v !== null); const cM = asistJ.filter(a => a.estado_muscular !== null && a.estado_muscular !== undefined); const cP = asistJ.filter(a => a.peso);
             return {
                 ...j, asistencias: si, ausencias: no, porcentaje: pct,

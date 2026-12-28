@@ -170,7 +170,8 @@ if (hasta) {
     query = query.lte('match_date', hasta);
 }
                 if (filtroPartidos === 'proximos') {
-                    query = query.gte('match_date', hoy).is('result', null);
+                    // Pendientes: tambien los ya pasados que siguen sin resultado, para que no desaparezcan
+                    query = query.is('result', null);
                 } else if (filtroPartidos === 'jugados') {
                     query = query.not('result', 'is', null);
                 }
@@ -216,7 +217,7 @@ if (hasta) {
                         marcadorHTML = `<div class="mc-score"><span class="mc-score-num">${gLocal}</span><span class="mc-score-sep">-</span><span class="mc-score-num">${gVisitante}</span></div>`;
                     } else {
                         badgeText = hora || 'POR JUGAR';
-                        marcadorHTML = `<div class="mc-score mc-score-pending"><span class="mc-score-time">${hora || 'TBD'}</span></div>`;
+                        marcadorHTML = `<div class="mc-score mc-score-pending"><span class="mc-score-time">${hora || 'Sin hora'}</span></div>`;
                     }
                     
                     const competicion = p.competition || '';
@@ -260,6 +261,7 @@ if (hasta) {
                                     <button class="mc-btn mc-btn-editar" onclick="editarPartido('${p.id}')">✏️ Editar</button>
                                     <button class="mc-btn mc-btn-stats" onclick="abrirModalAsistenciaSesion('${p.id}', true)">💚 Wellness</button>
                                     <button class="mc-btn mc-btn-stats" onclick="abrirModalResultado('${p.id}')">📊 Stats</button>
+                                    ${p.opponent && typeof rvAbrirPorNombre === 'function' ? `<button class="mc-btn mc-btn-ver" data-rival="${String(p.opponent).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" onclick="rvAbrirPorNombre(this.dataset.rival)" title="Abrir la ficha de este rival en Rivales">🛡️ Rival</button>` : ''}
                                     <button class="mc-btn mc-btn-eliminar" onclick="eliminarPartido('${p.id}')">🗑️</button>
                                 </div>
                             </div>
@@ -1110,8 +1112,13 @@ function renderizarConvocatoria() {
         return;
     }
     
-    document.getElementById('resultado-favor').value = p.team_goals || 0;
-    document.getElementById('resultado-contra').value = p.opponent_goals || 0;
+    // Si el partido aun no tiene resultado, las casillas salen vacias: asi guardar las
+    // estadisticas sin tocar el marcador no lo convierte en un empate 0-0.
+    window._resultadoTenia = !!p.result;
+    document.getElementById('resultado-favor').value = p.result ? (p.team_goals || 0) : '';
+    document.getElementById('resultado-contra').value = p.result ? (p.opponent_goals || 0) : '';
+    document.getElementById('resultado-favor').placeholder = '-';
+    document.getElementById('resultado-contra').placeholder = '-';
     
     // Usar los convocados guardados en el partido (ahora son objetos JSON)
     const convocados = p.convocados || [];
@@ -1145,7 +1152,7 @@ function renderizarConvocatoria() {
                     </div>
                     <input type="number" class="stat-min" value="${s.minutes_played || 0}" min="0" max="120" placeholder="Min">
                     <input type="number" class="stat-goles" value="${s.goals || 0}" min="0" placeholder="Gol">
-                    <input type="number" class="stat-asist" value="${s.assists || 0}" min="0" placeholder="Asi">
+                    <input type="number" class="stat-asist" value="${s.assists || 0}" min="0" placeholder="Así">
                     <input type="number" class="stat-amarillas" value="${s.yellow_cards || 0}" min="0" max="2" placeholder="TA">
                     <input type="number" class="stat-rojas" value="${s.red_cards || 0}" min="0" max="1" placeholder="TR">
                 </div>
@@ -1163,23 +1170,32 @@ function renderizarConvocatoria() {
         
      async function guardarResultado() {
     const partidoId = document.getElementById('resultado-partido-id').value;
-    const gF = parseInt(document.getElementById('resultado-favor').value) || 0;
-    const gC = parseInt(document.getElementById('resultado-contra').value) || 0;
+    const txtF = document.getElementById('resultado-favor').value.trim();
+    const txtC = document.getElementById('resultado-contra').value.trim();
+    const sinMarcador = (txtF === '' && txtC === '');
+    if (!sinMarcador && (txtF === '' || txtC === '')) {
+        showToast('Escribe los goles de los dos equipos, o deja las dos casillas vacías');
+        return;
+    }
+    const gF = parseInt(txtF) || 0;
+    const gC = parseInt(txtC) || 0;
     
     let resultado = 'draw';
     if (gF > gC) resultado = 'win';
     else if (gF < gC) resultado = 'loss';
     
-    // Actualizar resultado del partido
-    const { error: errorPartido } = await supabaseClient.from('matches').update({
-        team_goals: gF,
-        opponent_goals: gC,
-        result: resultado
-    }).eq('id', partidoId);
-    
-    if (errorPartido) {
-        showToast('Error al guardar resultado: ' + errorPartido.message);
-        return;
+    // Actualizar resultado del partido (si no se ha escrito marcador, el partido sigue pendiente)
+    if (!sinMarcador) {
+        const { error: errorPartido } = await supabaseClient.from('matches').update({
+            team_goals: gF,
+            opponent_goals: gC,
+            result: resultado
+        }).eq('id', partidoId);
+        
+        if (errorPartido) {
+            showToast('Error al guardar resultado: ' + errorPartido.message);
+            return;
+        }
     }
     
     // Guardar estadísticas de cada jugador
@@ -1188,11 +1204,13 @@ function renderizarConvocatoria() {
     
     for (const row of rows) {
         const playerId = row.dataset.playerId;
-        const minutos = parseInt(row.querySelector('.stat-min').value) || 0;
-        const goles = parseInt(row.querySelector('.stat-goles').value) || 0;
-        const asistencias = parseInt(row.querySelector('.stat-asist').value) || 0;
-        const amarillas = parseInt(row.querySelector('.stat-amarillas').value) || 0;
-        const rojas = parseInt(row.querySelector('.stat-rojas').value) || 0;
+        // Valores acotados: un partido no tiene 500 minutos ni un jugador 7 rojas
+        const acotar = (v, max) => Math.max(0, Math.min(max, parseInt(v) || 0));
+        const minutos = acotar(row.querySelector('.stat-min').value, 130);
+        const goles = acotar(row.querySelector('.stat-goles').value, 30);
+        const asistencias = acotar(row.querySelector('.stat-asist').value, 30);
+        const amarillas = acotar(row.querySelector('.stat-amarillas').value, 2);
+        const rojas = acotar(row.querySelector('.stat-rojas').value, 1);
         
         // Verificar si ya existe un registro para este jugador en este partido
         const { data: existente } = await supabaseClient
@@ -1328,7 +1346,7 @@ function renderizarConvocatoria() {
             const ordenados = statsOrdenar(window.statsJugCache);
             
             if (ordenados.length === 0) {
-                tablaBody.innerHTML = '<tr><td colspan="' + STATS_COLS.length + '" style="text-align:center;color:#9ca3af;">No hay estadisticas</td></tr>';
+                tablaBody.innerHTML = '<tr><td colspan="' + STATS_COLS.length + '" style="text-align:center;color:#9ca3af;">No hay estadísticas</td></tr>';
             } else {
                tablaBody.innerHTML = ordenados.map(statsFilaHtml).join('');
             }
@@ -1522,12 +1540,17 @@ async function abrirFichaJugador(playerId) {
     `;
     
     // Cargar estadísticas del jugador en la temporada
-    const { data: stats } = await supabaseClient
+    const { data: statsTodas } = await supabaseClient
         .from('match_player_stats')
-        .select('*, matches!inner(id, opponent, match_date, home_away, team_goals, opponent_goals, result, season_id)')
+        .select('*, matches!inner(id, opponent, match_date, home_away, team_goals, opponent_goals, result, season_id, competition)')
         .eq('player_id', playerId)
         .eq('matches.season_id', tempId)
         .order('matches(match_date)', { ascending: false });
+    // Respetar el filtro de competicion elegido en la pantalla de Estadisticas
+    // (solo si ese selector esta a la vista: la ficha tambien se abre desde otras pantallas)
+    const _selCompFicha = document.getElementById('stats-competicion');
+    const _compFicha = (_selCompFicha && _selCompFicha.offsetParent !== null) ? _selCompFicha.value : '';
+    const stats = (statsTodas || []).filter(s => !_compFicha || (s.matches && s.matches.competition === _compFicha));
     
     // Calcular resumen
     let totalPJ = 0, totalMin = 0, totalGoles = 0, totalAsist = 0, totalTA = 0, totalTR = 0;
@@ -1733,13 +1756,13 @@ function renderRadares() {
     var cats = _radarCategorias.categories || [];
 
     if (!groups.length) {
-        container.innerHTML = '<div style="text-align:center;padding:20px;color:#9ca3af">Sin categorias configuradas. <a href="#" onclick="abrirGestionCategorias();return false" style="color:#7c3aed">Configurar</a></div>';
+        container.innerHTML = '<div style="text-align:center;padding:20px;color:#9ca3af">Sin categorías configuradas. <a href="#" onclick="abrirGestionCategorias();return false" style="color:#7c3aed">Configurar</a></div>';
         return;
     }
 
     var h = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">';
     h += '<h4 style="font-size:14px;color:#374151;margin:0">Valoraciones del Jugador</h4>';
-    h += '<button onclick="abrirGestionCategorias()" style="padding:4px 12px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;cursor:pointer;font-size:12px;color:#6b7280">Gestionar categorias</button>';
+    h += '<button onclick="abrirGestionCategorias()" style="padding:4px 12px;background:#f3f4f6;border:1px solid #d1d5db;border-radius:6px;cursor:pointer;font-size:12px;color:#6b7280">Gestionar categorías</button>';
     h += '</div>';
 
     h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px;margin-top:12px">';
@@ -1897,11 +1920,11 @@ function renderGestionCategorias(ov) {
     var cats = _radarCategorias.categories || [];
 
     var h = '<div class="modal-content" style="max-width:600px;max-height:85vh;overflow-y:auto" onclick="event.stopPropagation()">';
-    h += '<div class="modal-header"><h3>Gestionar categorias de valoracion</h3><button class="modal-close" onclick="document.getElementById(\'modal-gestion-cats\').remove()">&times;</button></div>';
+    h += '<div class="modal-header"><h3>Gestionar categorías de valoración</h3><button class="modal-close" onclick="document.getElementById(\'modal-gestion-cats\').remove()">&times;</button></div>';
     h += '<div class="modal-body">';
 
     // Info limites
-    h += '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#0369a1">Max 5 grupos, max 10 categorias por grupo. Escala 0-100.</div>';
+    h += '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#0369a1">Max 5 grupos, max 10 categorías por grupo. Escala 0-100.</div>';
 
     // Grupos
     groups.forEach(function(g, gi) {
@@ -1925,11 +1948,11 @@ function renderGestionCategorias(ov) {
         // Anadir categoria
         if (gCats.length < 10) {
             h += '<div style="display:flex;gap:6px;margin-top:8px">';
-            h += '<input type="text" id="cat-nueva-' + g.id + '" placeholder="Nueva categoria..." style="flex:1;padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:12px">';
-            h += '<button onclick="catAgregarCategoria(\'' + g.id + '\')" style="padding:5px 12px;background:#7c3aed;border:none;color:#fff;border-radius:6px;cursor:pointer;font-size:12px">+ Anadir</button>';
+            h += '<input type="text" id="cat-nueva-' + g.id + '" placeholder="Nueva categoría..." style="flex:1;padding:5px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:12px">';
+            h += '<button onclick="catAgregarCategoria(\'' + g.id + '\')" style="padding:5px 12px;background:#7c3aed;border:none;color:#fff;border-radius:6px;cursor:pointer;font-size:12px">+ Añadir</button>';
             h += '</div>';
         } else {
-            h += '<div style="font-size:11px;color:#9ca3af;margin-top:4px">Limite alcanzado (10)</div>';
+            h += '<div style="font-size:11px;color:#9ca3af;margin-top:4px">Límite alcanzado (10)</div>';
         }
 
         h += '</div>';
@@ -1942,7 +1965,7 @@ function renderGestionCategorias(ov) {
         h += '<button onclick="catAgregarGrupo()" style="padding:8px 16px;background:#374151;border:none;color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">+ Grupo</button>';
         h += '</div>';
     } else {
-        h += '<div style="font-size:12px;color:#9ca3af;margin-bottom:16px">Limite de grupos alcanzado (5)</div>';
+        h += '<div style="font-size:12px;color:#9ca3af;margin-bottom:16px">Límite de grupos alcanzado (5)</div>';
     }
 
     h += '<div style="display:flex;justify-content:flex-end"><button onclick="catGuardar()" style="padding:8px 20px;background:linear-gradient(135deg,#7c3aed,#6d28d9);border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600">Guardar cambios</button></div>';
@@ -2009,7 +2032,7 @@ async function catGuardar() {
     try {
         var { error } = await supabaseClient.from('clubs').update({ rating_categories: _radarCategorias }).eq('id', clubId);
         if (error) throw error;
-        showToast('Categorias guardadas');
+        showToast('Categorías guardadas');
         var ov = document.getElementById('modal-gestion-cats');
         if (ov) ov.remove();
         renderRadares();

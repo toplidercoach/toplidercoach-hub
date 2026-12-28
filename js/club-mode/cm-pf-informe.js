@@ -637,4 +637,4 @@ async function cmPfInformeSesion() {
     }
 }
 
-console.log('[PrepFisica] cm-pf-informe.js v6 cargado (informe diario de sesion en PDF)');
+console.log('[PrepFisica] cm-pf-informe.js v6 cargado (informe diario de sesión en PDF)');

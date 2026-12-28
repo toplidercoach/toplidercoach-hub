@@ -17,7 +17,32 @@ registrarModulo('planificador', function() {
 registrarSubTab('planificador', 'mis-sesiones', cargarMisSesiones);
 registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
 
+        var cargarEjerciciosTurno = 0;
+        // WordPress no filtra por dificultad (devuelve siempre 0 ejercicios). Se pide la biblioteca con los demas filtros,
+        // de 50 en 50, y se eligen aqui. Solo se pide lo necesario para la pagina, y lo ya pedido se guarda.
+        var planBibDif = {};
+        async function planBibPorDificultad(url, dificultad, pagina, avisar) {
+            const base = url.replace(/([?&])page=\d+&per_page=\d+/, '$1per_page=50');
+            const c = planBibDif[base] || (planBibDif[base] = { lista: [], leidas: 0, total: 1 });
+            const elegir = function () {
+                return c.lista.filter(function (e) { return String(e.dificultad || '').split(',').some(function (x) { return x.trim() === String(dificultad); }); });
+            };
+            let ok = elegir();
+            while (ok.length <= pagina * 10 && c.leidas < c.total) {
+                if (!avisar(ok.length)) return { ejercicios: [] };
+                const desde = c.leidas, cuantas = desde === 0 ? 1 : Math.min(4, c.total - desde), pedidas = [];
+                for (let i = 1; i <= cuantas; i++) pedidas.push(fetch(base + '&page=' + (desde + i)).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
+                const res = await Promise.all(pedidas);
+                if (c.leidas === desde) {      // otra busqueda igual puede haberlas guardado ya
+                    res.forEach(function (d) { c.lista = c.lista.concat(d.ejercicios || []); if (d.pagination) c.total = d.pagination.total_pages; });
+                    c.leidas += cuantas;
+                }
+                ok = elegir();
+            }
+            return { ejercicios: ok.slice((pagina - 1) * 10, pagina * 10), ultima: ok.length <= pagina * 10 };
+        }
         async function cargarEjercicios(pagina = 1) {
+            const turno = ++cargarEjerciciosTurno;   // si se busca otra cosa antes de que llegue la respuesta, manda la ultima
             paginaEjercicios = pagina;
             const lista = document.getElementById('lista-ejercicios');
             lista.innerHTML = '<div class="loading">Cargando...</div>';
@@ -33,15 +58,20 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 const dificultad = document.getElementById('filtro-dificultad')?.value;
                 const numJugadores = document.getElementById('filtro-jugadores')?.value;
                 
-                if (buscar) url += `&search=${encodeURIComponent(buscar)}`;
+                if (buscar && buscar.trim()) url += `&buscar=${encodeURIComponent(buscar.trim())}`;
                 if (numJugadores) url += `&num_jugadores=${encodeURIComponent(numJugadores)}`;
                 if (entrenador) url += `&entrenador=${encodeURIComponent(entrenador)}`;
                 if (equipo) url += `&equipo=${encodeURIComponent(equipo)}`;
                 if (tema) url += `&tema=${encodeURIComponent(tema)}`;
-                if (dificultad) url += `&dificultad=${dificultad}`;
                 
-                const response = await fetch(url);
-                const data = await response.json();
+                const data = dificultad
+                    ? await planBibPorDificultad(url, dificultad, pagina, function (n) {
+                        if (turno !== cargarEjerciciosTurno) return false;
+                        lista.innerHTML = '<div class="loading">Buscando en toda la biblioteca... ' + (n ? n + ' encontrados' : '') + '</div>';
+                        return true;
+                    })
+                    : await (await fetch(url)).json();
+                if (turno !== cargarEjerciciosTurno) return;
                 
                 if (!data.ejercicios || data.ejercicios.length === 0) {
                     lista.innerHTML = '<p style="text-align:center;color:#9ca3af;">No hay ejercicios</p>';
@@ -70,7 +100,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                         <button class="btn-agregar" 
                                 data-ejercicio='${JSON.stringify(ejercicioData).replace(/'/g, "&#39;")}'
                                 onclick="event.stopPropagation(); agregarEjercicioDesdeBoton(this)">
-                            + Anadir
+                            + Añadir
                         </button>
                     </div>
                 `}).join('');
@@ -79,8 +109,8 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 const pag = document.getElementById('paginacion-ejercicios');
                 pag.innerHTML = `
                     <button class="btn-secondary" onclick="cargarEjercicios(${pagina - 1})" ${pagina <= 1 ? 'disabled' : ''}>Anterior</button>
-                    <span style="margin: 0 15px;">Pagina ${pagina}</span>
-                    <button class="btn-secondary" onclick="cargarEjercicios(${pagina + 1})" ${data.ejercicios.length < 10 ? 'disabled' : ''}>Siguiente</button>
+                    <span style="margin: 0 15px;">Página ${pagina}</span>
+                    <button class="btn-secondary" onclick="cargarEjercicios(${pagina + 1})" ${data.ultima || data.ejercicios.length < 10 ? 'disabled' : ''}>Siguiente</button>
                 `;
                 
             } catch (error) {
@@ -618,7 +648,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                                 ${ej.equipo ? `<strong>Equipo:</strong> ${ej.equipo.replace(/_/g, ' ')}<br>` : ''}
                                 ${ej.tema ? `<strong>Tema:</strong> ${ej.tema}<br>` : ''}
                                 ${ej.dificultad ? `<strong>Dificultad:</strong> ${ej.dificultad}<br>` : ''}
-                                <strong>Duracion:</strong> ${ej.duracion || 10} min
+                                <strong>Duración:</strong> ${ej.duracion || 10} min
                             </div>
                             ${ej.objetivo ? `
                                 <div class="detalle-seccion">
@@ -628,12 +658,12 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                             ` : ''}
                             ${ej.organizacion ? `
                                 <div class="detalle-seccion">
-                                    <h4>Organizacion y Desarrollo</h4>
+                                    <h4>Organización y Desarrollo</h4>
                                     <p>${ej.organizacion}</p>
                                 </div>
                             ` : ''}
                             ${ej.url ? `<a href="${ej.url}" target="_blank" class="btn-ver-completo" title="Necesitas estar logeado en la página principal, no solo en el planificador">🎬 Ver video ejercicio</a>` : ''}
-                            <button class="btn-primary purple" style="width:100%;margin-top:10px;" onclick="abrirModalSeccion()">Anadir a Sesion</button>
+                            <button class="btn-primary purple" style="width:100%;margin-top:10px;" onclick="abrirModalSeccion()">Añadir a Sesión</button>
                         `;
                     } else {
                         detalle.innerHTML = '<p style="color:red;">Error al cargar el ejercicio</p>';
@@ -824,7 +854,10 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             const fb = document.getElementById('filtros-biblioteca');
             if (fb) {
                 fb.addEventListener('change', function (e) { if (e.target && e.target.tagName === 'SELECT') cargarEjercicios(1); });
-                fb.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'filtro-buscar') cargarEjercicios(1); });
+                fb.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'filtro-buscar') { clearTimeout(planBusEspera); cargarEjercicios(1); } });
+                // Al escribir en el buscador se filtra solo, medio segundo despues de la ultima letra
+                var planBusEspera = null;
+                fb.addEventListener('input', function (e) { if (e.target && e.target.id === 'filtro-buscar') { clearTimeout(planBusEspera); planBusEspera = setTimeout(function () { if (bibliotecaFuente === 'tlc') cargarEjercicios(1); }, 500); } });
             }
         }
         var planBibCard = null, planBibDetPanel = null, planBibDetCasa = null;
@@ -1068,7 +1101,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             const titulo = document.getElementById('bloque-libre-titulo').value.trim();
             const minutos = parseInt(document.getElementById('bloque-libre-minutos').value) || 0;
             const notas = document.getElementById('bloque-libre-notas').value.trim();
-            if (!titulo) { showToast('Pon un titulo al bloque (ej: Charla tactica)'); return; }
+            if (!titulo) { showToast('Pon un título al bloque (ej: Charla táctica)'); return; }
             if (!minutos || minutos < 1) { showToast('Indica los minutos del bloque'); return; }
             sesion[bloqueLibreSeccion].push({ tipo: 'libre', id: null, titulo: titulo, duracion: minutos, notas: notas, imagen: '', objetivo: '' });
             cerrarModalBloqueLibre();
@@ -1078,10 +1111,10 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
         function editarTituloSesion(seccion, idx) {
             const ej = sesion[seccion][idx];
             if (!ej) return;
-            const nuevo = prompt('Titulo para esta sesion (el ejercicio del banco no cambia):', ej.titulo || '');
+            const nuevo = prompt('Título para esta sesión (el ejercicio del banco no cambia):', ej.titulo || '');
             if (nuevo === null) return;
             const limpio = nuevo.trim();
-            if (!limpio) { showToast('El titulo no puede quedar vacio', 'warning'); return; }
+            if (!limpio) { showToast('El título no puede quedar vacío', 'warning'); return; }
             ej.titulo = limpio;
             renderizarSesion();
         }
@@ -1184,7 +1217,7 @@ sesion = { nombre: '', fecha: fechaHoy, previo: [], calentamiento: [], principal
             const notas = document.getElementById('sesion-notas').value.trim();
             
             if (!nombre) {
-                showToast('El nombre de la sesion es obligatorio');
+                showToast('El nombre de la sesión es obligatorio');
                 return;
             }
             
@@ -1275,7 +1308,7 @@ if (typeof scGuardarConceptos === 'function') { await scGuardarConceptos(sesionI
         // Guarda la sesion y abre la vista pedida sin pasar por Mis Sesiones
         async function accionRapidaSesion(accion) {
             if (accion === 'porteros' && (!sesion.porteros || sesion.porteros.length === 0)) {
-                showToast('Esta sesion no tiene trabajo de porteros');
+                showToast('Esta sesión no tiene trabajo de porteros');
                 return;
             }
             const guardada = await guardarSesion(true);
@@ -1311,7 +1344,7 @@ if (typeof scGuardarConceptos === 'function') { await scGuardarConceptos(sesionI
                 if (error) throw error;
                 
                 if (!data || data.length === 0) {
-                    lista.innerHTML = '<div class="empty-state"><h3>No hay sesiones guardadas</h3><p>Crea tu primera sesion de entrenamiento</p></div>';
+                    lista.innerHTML = '<div class="empty-state"><h3>No hay sesiones guardadas</h3><p>Crea tu primera sesión de entrenamiento</p></div>';
                     return;
                 }
                 
@@ -1419,7 +1452,7 @@ if (typeof scGuardarConceptos === 'function') { await scGuardarConceptos(sesionI
                                         ${numJugadores ? `<span class="sc-stat">👥 ${numJugadores} jugadores</span>` : ''}
                                     </div>
                                     <div class="sc-actions">
-                                        <button class="sc-btn" style="background:#1e1b4b;" onclick="abrirModoVestuario('${s.id}')" title="Modo vestuario (presentacion)">📽️</button>
+                                        <button class="sc-btn" style="background:#1e1b4b;" onclick="abrirModoVestuario('${s.id}')" title="Modo vestuario (presentación)">📽️</button>
                                         <button class="sc-btn" style="background:#7c2d12;" onclick="abrirMontajesSesion('${s.id}')" title="Montajes de campo">🏟️</button>
                                         <button class="sc-btn sc-btn-cargar" onclick="cargarSesionEnEditor('${s.id}')" title="Cargar">✏️</button>
                                         <button class="sc-btn sc-btn-asistencia" onclick="abrirModalAsistenciaSesion('${s.id}')" title="Asistencia">📋</button>
@@ -1496,13 +1529,13 @@ if (typeof scGuardarConceptos === 'function') { await scGuardarConceptos(sesionI
                 document.querySelector('.planificador-subtabs .sub-tab').click();
                 
             } catch (error) {
-                console.error('Error al cargar sesion:', error);
-                showToast('Error al cargar sesion');
+                console.error('Error al cargar sesión:', error);
+                showToast('Error al cargar sesión');
             }
         }
         
         async function eliminarSesion(id) {
-            if (!await showConfirm('¿Eliminar esta sesion?')) return;
+            if (!await showConfirm('¿Eliminar esta sesión?')) return;
             
             await supabaseClient.from('training_sessions').delete().eq('id', id);
             cargarMisSesiones();
@@ -1546,7 +1579,7 @@ async function planNoAptosSesion(s) {
             return !sel['s' + sp.id] && !sel['p' + sp.player_id];
         }).map(function (sp) { return { name: sp.players.name, shirt_number: sp.shirt_number, position: sp.players.position || null }; })
           .sort(function (a, b) { return (parseInt(a.shirt_number) || 999) - (parseInt(b.shirt_number) || 999); });
-    } catch (e) { console.warn('No aptos de la sesion:', e); return []; }
+    } catch (e) { console.warn('No aptos de la sesión:', e); return []; }
 }
 async function exportarSesionPDF(id, conTitulos = true, hojaPorEjercicio = false, soloPorteros = false) {
             const { jsPDF } = window.jspdf;
@@ -1619,7 +1652,7 @@ async function exportarSesionPDF(id, conTitulos = true, hojaPorEjercicio = false
             if (s.match_day) headerInfo.push(`MD: ${s.match_day}`);
             if (s.num_players) headerInfo.push(`Jugadores: ${s.num_players}`);
             if (s.team_category) headerInfo.push(`Equipo: ${s.team_category}`);
-            headerInfo.push('Duracion: ' + (soloPorteros ? (s.gk_work || []).reduce((sum, e) => sum + (e.duracion || 0), 0) : duracionTotal) + ' min');
+            headerInfo.push('Duración: ' + (soloPorteros ? (s.gk_work || []).reduce((sum, e) => sum + (e.duracion || 0), 0) : duracionTotal) + ' min');
             
             doc.text(headerInfo.join('   |   '), tituloX, 24);
             
@@ -1685,7 +1718,7 @@ if (s.players && s.players.length > 0) {
         const sinPosPDF = s.players.filter(j => !usadosPDF[j.id]);
         if (sinPosPDF.length > 0) {
             const texto = sinPosPDF.map(j => `${j.shirt_number || '?'}.${j.name}`).join('  |  ');
-            filasPDF.push({ titulo: 'SIN POSICION (' + sinPosPDF.length + ')', lineas: doc.splitTextToSize(texto, 126) });
+            filasPDF.push({ titulo: 'SIN POSICIÓN (' + sinPosPDF.length + ')', lineas: doc.splitTextToSize(texto, 126) });
         }
         // Linea de total: "2 porteros + 19 de campo = 21"
         const nPorteros = s.players.filter(j => j._posCode === 'POR').length;
@@ -1920,7 +1953,7 @@ if (s.players && s.players.length > 0) {
                         } else {
                             doc.setFontSize(7);
                             doc.setTextColor(180, 180, 180);
-                            doc.text('Sin descripcion', descX + 15, contenidoY + 18);
+                            doc.text('Sin descripción', descX + 15, contenidoY + 18);
                         }
                         
                         // === COLUMNA 3: NOTAS ENTRENADOR (derecha) ===
@@ -2287,6 +2320,9 @@ function calPdfMenu(btn) {
     menu.style.top = (window.scrollY + rect.bottom + 4) + 'px';
     menu.style.left = (window.scrollX + rect.left) + 'px';
     document.body.appendChild(menu);
+    // Si no cabe por la derecha se arrima al borde de la ventana (antes quedaba cortado)
+    const sobra = rect.left + menu.offsetWidth + 8 - document.documentElement.clientWidth;
+    if (sobra > 0) menu.style.left = Math.max(8, window.scrollX + rect.left - sobra) + 'px';
     setTimeout(function() {
         document.addEventListener('click', function cerrar(e) {
             if (!menu.contains(e.target) && e.target !== btn) {
@@ -2473,11 +2509,11 @@ function calPdfCuadricula(doc, mes, anio, datos, nombreClub) {
     y += altoFila + 8;
     doc.setFontSize(8);
     doc.setTextColor(83, 74, 183);
-    doc.text('Sesion', margenX, y);
+    doc.text('Sesión', margenX, y);
     doc.setTextColor(163, 45, 45);
     doc.text('Partido', margenX + 25, y);
     doc.setTextColor(107, 114, 128);
-    doc.text('Dia marcado (descanso, voluntario, viaje...)', margenX + 50, y);
+    doc.text('Día marcado (descanso, voluntario, viaje...)', margenX + 50, y);
 }
 
 function calPdfLista(doc, inicio, fin, datos, nombreClub, titulo) {
@@ -3047,7 +3083,7 @@ function calPdfCuadricula2(doc, mes, anio, datos, nombreClub) {
         if (eventos.length > 3) {
             doc.setTextColor(120, 120, 120);
             doc.setFontSize(5.6);
-            doc.text('+' + (eventos.length - 3) + ' mas', x + 2.6, ey + 2.5);
+            doc.text('+' + (eventos.length - 3) + ' más', x + 2.6, ey + 2.5);
         }
 
         col++;
@@ -3061,7 +3097,7 @@ function calPdfCuadricula2(doc, mes, anio, datos, nombreClub) {
     // Leyenda con muestras de color
     y += 8;
     const leyenda = [
-        { label: 'Sesion',      bg: [38, 33, 92],    fg: [255, 255, 255] },
+        { label: 'Sesión',      bg: [38, 33, 92],    fg: [255, 255, 255] },
         { label: 'Victoria',    bg: [22, 163, 74],   fg: [255, 255, 255] },
         { label: 'Empate',      bg: [217, 119, 6],   fg: [255, 255, 255] },
         { label: 'Derrota',     bg: [220, 38, 38],   fg: [255, 255, 255] },
@@ -3086,7 +3122,7 @@ function calPdfCuadricula2(doc, mes, anio, datos, nombreClub) {
     y += 11;
     doc.setFontSize(8);
     doc.setTextColor(100, 100, 110);
-    doc.text(datos.sesiones.length + ' sesiones  ·  ' + datos.partidos.length + ' partidos  ·  ' + (datos.marcadores || []).length + ' dias marcados', margenX, y);
+    doc.text(datos.sesiones.length + ' sesiones  ·  ' + datos.partidos.length + ' partidos  ·  ' + (datos.marcadores || []).length + ' días marcados', margenX, y);
 }
 // ================================================================
 // PUENTE UTILLERO (Club Mode) + Copiar lista de material
@@ -3114,7 +3150,7 @@ function _fechaSesionBonita() {
 
 function copiarMaterialSesion() {
     const items = _parsearMaterialSesion();
-    if (!items.length) { showToast('El campo de material esta vacio'); return; }
+    if (!items.length) { showToast('El campo de material esta vacío'); return; }
     const nombre = document.getElementById('sesion-nombre').value.trim();
     const fecha = _fechaSesionBonita();
     let texto = 'MATERIAL - ' + (nombre || 'Sesion') + (fecha ? ' (' + fecha + ')' : '') + ':\n';
@@ -3135,11 +3171,11 @@ function _copiarFallback(texto) {
 
 async function enviarMaterialUtillero() {
     if (typeof cmState === 'undefined' || !cmState.activo) {
-        showToast('Esta opcion solo esta disponible en Modo Club');
+        showToast('Esta opción solo esta disponible en Modo Club');
         return;
     }
     const items = _parsearMaterialSesion();
-    if (!items.length) { showToast('El campo de material esta vacio'); return; }
+    if (!items.length) { showToast('El campo de material esta vacío'); return; }
     const nombre = document.getElementById('sesion-nombre').value.trim();
     const fecha = document.getElementById('sesion-fecha').value || null;
     const quien = (typeof usuario !== 'undefined' && usuario && (usuario.nombre || usuario.display_name || usuario.name)) || 'Entrenador';
@@ -3155,7 +3191,7 @@ async function enviarMaterialUtillero() {
         source: 'sesion',
         session_id: sesionEditandoId || null,
         session_date: fecha,
-        notes: nombre ? 'Sesion: ' + nombre : null
+        notes: nombre ? 'Sesión: ' + nombre : null
     });
     if (res.error) { showToast('Error enviando al utillero: ' + res.error.message); return; }
 
@@ -3164,13 +3200,13 @@ async function enviarMaterialUtillero() {
         await supabaseClient.from('cm_notifications').insert({
             club_id: clubId,
             type: 'material_request',
-            title: 'Material para sesion' + (fecha ? ' del ' + _fechaSesionBonita() : '') + ' - ' + quien,
+            title: 'Material para sesión' + (fecha ? ' del ' + _fechaSesionBonita() : '') + ' - ' + quien,
             message: resumen,
             icon: 'material',
             target_permission: 'modulo_utillero',
             created_by: (typeof usuario !== 'undefined' && usuario) ? usuario.id : null
         });
-    } catch (e) { console.error('Error notificacion utillero:', e); }
+    } catch (e) { console.error('Error notificación utillero:', e); }
 
     showToast('Material enviado al utillero');
 }
@@ -3187,7 +3223,7 @@ async function enviarMaterialUtillero() {
 })();
 // ===== PEDIDO AL UTILLERO CON LISTA CERRADA (sustituye a la version de texto libre) =====
 async function enviarMaterialUtillero() {
-    if (typeof cmState === 'undefined' || !cmState.activo) { showToast('Esta opcion solo esta disponible en Modo Club'); return; }
+    if (typeof cmState === 'undefined' || !cmState.activo) { showToast('Esta opción solo esta disponible en Modo Club'); return; }
     let items = [];
     try {
         const r = await supabaseClient.from('cm_util_items').select('id, name, category, qty_available').eq('club_id', clubId).eq('archived', false).order('category').order('name');
@@ -3211,10 +3247,10 @@ async function enviarMaterialUtillero() {
     if (!items.length) lista = '<div style="font-size:12px;color:#9ca3af;padding:8px 0">El utillero aun no tiene articulos en su inventario. Usa el campo de abajo.</div>';
     ov.innerHTML = '<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;max-height:86vh;display:flex;flex-direction:column">'
         + '<div style="padding:16px 18px 8px"><div style="font-weight:700;color:#1f2937">📦 Pedir material al utillero</div>'
-        + '<div style="font-size:12px;color:#6b7280">Marca cantidades del inventario o anade material libre abajo</div></div>'
+        + '<div style="font-size:12px;color:#6b7280">Marca cantidades del inventario o añade material libre abajo</div></div>'
         + '<div style="padding:0 18px;overflow-y:auto;flex:1">' + lista
         + '<div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;margin:12px 0 4px">Otro material</div>'
-        + '<textarea id="util-ped-otros" placeholder="Ej: 2 escaleras de coordinacion, 1 bomba de aire" style="width:100%;min-height:54px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;box-sizing:border-box"></textarea></div>'
+        + '<textarea id="util-ped-otros" placeholder="Ej: 2 escaleras de coordinación, 1 bomba de aire" style="width:100%;min-height:54px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;box-sizing:border-box"></textarea></div>'
         + '<div style="display:flex;gap:8px;justify-content:flex-end;padding:14px 18px">'
         + '<button onclick="document.getElementById(\'util-pedido-ov\').remove()" style="padding:9px 16px;background:#f3f4f6;border:1px solid #d1d5db;color:#374151;border-radius:8px;cursor:pointer;font-size:13px">Cancelar</button>'
         + '<button onclick="utilEnviarPedido()" style="padding:9px 16px;background:#f59e0b;border:none;color:#fff;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700">Enviar pedido</button>'
@@ -3237,7 +3273,7 @@ async function utilEnviarPedido() {
             else items.push({ quantity: 1, name: l });
         });
     }
-    if (!items.length) { showToast('No has marcado ningun material'); return; }
+    if (!items.length) { showToast('No has marcado ningún material'); return; }
     const nombre = document.getElementById('sesion-nombre').value.trim();
     const fecha = document.getElementById('sesion-fecha').value || null;
     const quien = (typeof clubData !== 'undefined' && clubData && clubData.name) ? clubData.name : 'Club';
@@ -3252,7 +3288,7 @@ async function utilEnviarPedido() {
         source: 'sesion',
         session_id: (typeof sesionEditandoId !== 'undefined' ? sesionEditandoId : null) || null,
         session_date: fecha,
-        notes: nombre ? 'Sesion: ' + nombre : null
+        notes: nombre ? 'Sesión: ' + nombre : null
     });
     if (res.error) { showToast('Error enviando al utillero: ' + res.error.message); return; }
     const ta = document.getElementById('sesion-material');
@@ -3262,13 +3298,13 @@ async function utilEnviarPedido() {
         await supabaseClient.from('cm_notifications').insert({
             club_id: clubId,
             type: 'material_request',
-            title: 'Material para sesion' + (fecha ? ' del ' + _fechaSesionBonita() : '') + ' - ' + quien,
+            title: 'Material para sesión' + (fecha ? ' del ' + _fechaSesionBonita() : '') + ' - ' + quien,
             message: resumen,
             icon: 'material',
             target_permission: 'modulo_utillero',
             created_by: (typeof usuario !== 'undefined' && usuario) ? usuario.id : null
         });
-    } catch (e) { console.error('Error notificacion utillero:', e); }
+    } catch (e) { console.error('Error notificación utillero:', e); }
     const ov = document.getElementById('util-pedido-ov'); if (ov) ov.remove();
     showToast('Pedido enviado al utillero');
 }// ========== PDF SEMANAL PARA JUGADORES ==========
@@ -3282,7 +3318,7 @@ function calPdfSemanaJugadores() {
     ov.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:99999';
     ov.innerHTML = '<div style="background:#1e293b;border-radius:12px;padding:24px;width:330px;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
         '<p style="margin:0 0 6px;font-size:15px;font-weight:600">Semana para jugadores</p>' +
-        '<p style="margin:0 0 14px;font-size:13px;color:#94a3b8">Elige un dia y se genera su semana completa (lunes a domingo).</p>' +
+        '<p style="margin:0 0 14px;font-size:13px;color:#94a3b8">Elige un día y se genera su semana completa (lunes a domingo).</p>' +
         '<input type="date" id="cal-semana-fecha" value="' + iso + '" style="width:100%;padding:9px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:14px">' +
         '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">' +
         '<button onclick="document.getElementById(\'cal-semana-modal\').remove()" style="padding:8px 18px;border-radius:8px;border:1px solid #475569;background:transparent;color:#fff;cursor:pointer">Cancelar</button>' +
@@ -3454,7 +3490,7 @@ var mvIdx = 0;
 async function abrirModoVestuario(id) {
     try {
         const { data: s } = await supabaseClient.from('training_sessions').select('*').eq('id', id).single();
-        if (!s) { showToast('No se pudo cargar la sesion'); return; }
+        if (!s) { showToast('No se pudo cargar la sesión'); return; }
 
         const secciones = [
             { nombre: 'Trabajo previo a campo', datos: s.pre_field_work || [], color: '#8b5cf6' },
@@ -3494,7 +3530,8 @@ async function abrirModoVestuario(id) {
             micro: s.microciclo || '',
             md: s.match_day || '',
             objetivo: s.objective || '',
-            totalEj: totalEj
+            // Los porteros trabajan en paralelo: la portada cuenta lo mismo que la tarjeta de Mis Sesiones
+            totalEj: (totalEj - (s.gk_work || []).length) || totalEj
         }];
         let n = 0;
         secciones.forEach(function(sec) {
@@ -3508,6 +3545,7 @@ async function abrirModoVestuario(id) {
                     total: totalEj,
                     titulo: ej.titulo || ('Ejercicio ' + n),
                     imagen: ej.imagen || null,
+                    animado: (/^\d+$/.test(String(ej.id)) && window.ejAnimados && ejAnimados.vale(ej.id)) ? ej.id : null,
                     duracion: ej.duracion || null,
                     tiempo: ej.duracion ? planTareaTiempo(ej) : null,
                     texto: (ej.tipo === 'libre') ? (ej.notas || '') : (ej.objetivo || ej.notas || '')
@@ -3515,7 +3553,7 @@ async function abrirModoVestuario(id) {
             });
         });
 
-        if (mvSlides.length === 1) { showToast('La sesion no tiene ejercicios'); return; }
+        if (mvSlides.length === 1) { showToast('La sesión no tiene ejercicios'); return; }
         mvIdx = 0;
         mvRender();
         const ov = document.getElementById('mv-overlay');
@@ -3549,7 +3587,7 @@ function mvRender() {
                 '</div>' +
                 (sl.objetivo ?
                     '<div style="max-width:70vw;background:#111827;border:1px solid #1f2937;border-left:6px solid #7c3aed;border-radius:12px;padding:3vh 3vw">' +
-                        '<div style="font-size:1.8vh;letter-spacing:2px;color:#a78bfa;text-transform:uppercase;margin-bottom:1vh">Objetivo de la sesion</div>' +
+                        '<div style="font-size:1.8vh;letter-spacing:2px;color:#a78bfa;text-transform:uppercase;margin-bottom:1vh">Objetivo de la sesión</div>' +
                         '<div style="font-size:3.4vh;line-height:1.35">' + sl.objetivo + '</div>' +
                     '</div>' : '') +
             '</div>';
@@ -3559,10 +3597,10 @@ function mvRender() {
                 '<span style="background:' + sl.color + ';padding:5px 16px;border-radius:16px;font-size:1.9vh;font-weight:800;text-transform:uppercase;letter-spacing:1px">' + sl.fase + '</span>' +
                 '<span style="color:#64748b;font-size:2vh;font-weight:700">' + sl.num + ' / ' + sl.total + '</span>' +
             '</div>' +
-            '<div style="flex:1;display:flex;gap:3vw;padding:2vh 3vw;min-height:0;align-items:stretch">' +
-                '<div style="flex:1.4;display:flex;align-items:center;justify-content:center;background:#111827;border-radius:14px;overflow:hidden">' +
+            '<div id="mv-cuerpo" style="flex:1;display:flex;gap:3vw;padding:2vh 3vw;min-height:0;align-items:stretch">' +
+                '<div id="mv-dibujo" style="flex:1.4;min-width:0;display:flex;align-items:center;justify-content:center;background:#111827;border-radius:14px;overflow:hidden">' +
                     (sl.imagen
-                        ? '<img src="' + sl.imagen + '" onclick="mvZoomImagen()" title="Ampliar" style="max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in">'
+                        ? '<img src="' + sl.imagen + '" onclick="mvZoomImagen()" title="Ampliar" style="width:100%;height:100%;object-fit:contain;cursor:zoom-in">'
                         : '<span style="color:#334155;font-size:2.4vh">Sin imagen</span>') +
                 '</div>' +
                 '<div style="flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0">' +
@@ -3578,6 +3616,19 @@ function mvRender() {
             '<button onclick="mvCerrar()" style="background:#7f1d1d;border:none;color:#fff;font-size:2vh;padding:1vh 2.5vw;border-radius:10px;cursor:pointer">Salir</button>' +
             '<button onclick="mvMover(1)" style="background:#1f2937;border:none;color:#fff;font-size:2.6vh;padding:1vh 3vw;border-radius:10px;cursor:pointer">&#8594;</button>' +
         '</div>';
+    if (sl.animado) mvAnimacion(sl.animado);
+}
+
+// Cambia la imagen fija por el reproductor (pizarra, 3D y pantalla completa). Si algo falla, se queda la imagen
+function mvAnimacion(id) {
+    const hueco = document.getElementById('mv-dibujo');
+    if (!hueco) return;
+    const img = hueco.querySelector('img');
+    const caja = document.createElement('div');
+    caja.className = 'eja eja-fit';
+    caja.hidden = true;
+    hueco.appendChild(caja);
+    ejAnimados.poner(caja, id).then(function(ok) { if (ok && img) img.remove(); });
 }
 
 function mvMover(d) {
@@ -3609,6 +3660,9 @@ function mvZoomCerrar() {
 
 function mvTeclado(e) {
     if (!document.getElementById('mv-overlay')) return;
+    // la barra, el desplegable y los botones de la animacion usan estas teclas
+    const foco = e.target && e.target.closest ? e.target.closest('.eja input, .eja select, .eja button') : null;
+    if (foco && (e.key === ' ' || (e.key.indexOf('Arrow') === 0 && foco.tagName !== 'BUTTON'))) return;
     if (e.key === 'Escape' && document.getElementById('mv-zoom')) { e.preventDefault(); mvZoomCerrar(); return; }
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); mvMover(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); mvMover(-1); }
@@ -3646,7 +3700,7 @@ async function abrirMontajesSesion(sesionId) {
                     '<button onclick="document.getElementById(\'ms-modal\').remove()" style="padding:7px 12px;border-radius:8px;border:1px solid #475569;background:transparent;color:#fff;cursor:pointer;font-size:12px">Cerrar</button>' +
                 '</div>' +
             '</div>' +
-            '<p style="margin:0 0 12px;font-size:12px;color:#94a3b8">Se dibujan en la Pizarra y se guardan con el boton "Guardar montaje de sesion".</p>' +
+            '<p style="margin:0 0 12px;font-size:12px;color:#94a3b8">Se dibujan en la Pizarra y se guardan con el botón "Guardar montaje de sesión".</p>' +
             '<div id="ms-lista"><p style="color:#64748b;text-align:center;padding:20px">Cargando...</p></div>' +
         '</div>';
     ov.addEventListener('click', function(e) { if (e.target === ov) ov.remove(); });
@@ -3662,7 +3716,7 @@ async function msCargar() {
         if (error) throw error;
         msLista = data || [];
         if (!msLista.length) {
-            cont.innerHTML = '<p style="color:#64748b;text-align:center;padding:24px">Esta sesion no tiene montajes todavia.<br>Ve a la Pizarra, dibuja el montaje y pulsa "🏟️ Guardar montaje de sesion".</p>';
+            cont.innerHTML = '<p style="color:#64748b;text-align:center;padding:24px">Esta sesión no tiene montajes todavía.<br>Ve a la Pizarra, dibuja el montaje y pulsa "🏟️ Guardar montaje de sesión".</p>';
             return;
         }
         let h = '';

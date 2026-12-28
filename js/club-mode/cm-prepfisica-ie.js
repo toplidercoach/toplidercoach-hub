@@ -100,7 +100,7 @@ async function cmPfIeCargar() {
 
         cmPfIeRender(c, serie, sinRpe);
     } catch (e) {
-        console.warn('[PrepFisica] Evolucion I/E:', e);
+        console.warn('[PrepFisica] Evolución I/E:', e);
         c.innerHTML = '';
     }
 }
@@ -205,4 +205,4 @@ function cmPfIeRender(c, serie, sinRpe) {
     });
 }
 
-console.log('[PrepFisica] cm-prepfisica-ie.js cargado (evolucion carga interna/externa)');
+console.log('[PrepFisica] cm-prepfisica-ie.js cargado (evolución carga interna/externa)');

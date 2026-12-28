@@ -49,8 +49,8 @@
             </div>
             <div id="login-error" class="login-error"></div>
             <input type="text" id="username" name="hub-toplider-username" autocomplete="username" placeholder="Usuario o email">
-            <input type="password" id="password" name="hub-toplider-password" autocomplete="current-password" placeholder="Contrasena">
-            <button onclick="login()">Iniciar Sesion</button>
+            <input type="password" id="password" name="hub-toplider-password" autocomplete="current-password" placeholder="Contraseña">
+            <button onclick="login()">Iniciar Sesión</button>
         </div>
     </div>
     
@@ -259,7 +259,7 @@
         <!-- ==================== MODULO: PLANIFICADOR ==================== -->
         <div id="modulo-planificador" class="vista-modulo">
             <div class="sub-tabs planificador-subtabs">
-                <button class="sub-tab active" onclick="cambiarSubTab('planificador', 'crear', this)">Crear Sesion</button>
+                <button class="sub-tab active" onclick="cambiarSubTab('planificador', 'crear', this)">Crear Sesión</button>
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'mis-sesiones', this)">Mis Sesiones</button>
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'calendario', this)">Calendario</button>
                 <button class="sub-tab" onclick="cambiarSubTab('planificador', 'asistencia', this)"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/></svg>Asistencia</button>
@@ -272,14 +272,14 @@
             <!-- Sub: Crear Sesión -->
             <div id="planificador-crear" class="vista-contenido active">
                 <div class="section-header">
-                    <h2>Crear Nueva Sesion</h2>
+                    <h2>Crear Nueva Sesión</h2>
                     <div style="display: flex; gap: 10px;">
                         <button onclick="accionRapidaSesion('vestuario')" title="Guardar y abrir Modo vestuario" style="width:40px;height:40px;border:none;border-radius:8px;cursor:pointer;font-size:18px;background:#1e1b4b;">📽️</button>
                         <button onclick="accionRapidaSesion('asistencia')" title="Guardar y abrir Asistencia" style="width:40px;height:40px;border:none;border-radius:8px;cursor:pointer;font-size:18px;background:#e0e7ff;">📋</button>
                         <button onclick="accionRapidaSesion('pdf')" title="Guardar, descargar PDF o compartir" style="width:40px;height:40px;border:none;border-radius:8px;cursor:pointer;font-size:18px;background:#ede9fe;">📄</button>
                         <button onclick="accionRapidaSesion('porteros')" title="Guardar y generar PDF de porteros" style="width:40px;height:40px;border:none;border-radius:8px;cursor:pointer;font-size:18px;background:#0e7490;">🧤</button>
-                        <button class="btn-secondary" onclick="limpiarSesion()">Nueva Sesion</button>
-                        <button class="btn-primary purple" onclick="guardarSesion()">Guardar Sesion</button>
+                        <button class="btn-secondary" onclick="limpiarSesion()">Nueva Sesión</button>
+                        <button class="btn-primary purple" onclick="guardarSesion()">Guardar Sesión</button>
                     </div>
                 </div>
                 
@@ -289,15 +289,15 @@
                     <div class="card-body">
                         <!-- Toggle Info General -->
                         <button class="info-sesion-toggle" onclick="toggleInfoSesion()">
-                            <span>Informacion de la Sesion</span>
+                            <span>Información de la Sesión</span>
                             <span class="toggle-icon">▼</span>
                         </button>
                         
                         <!-- Campos Info General -->
                         <div class="sesion-info-grid" id="sesion-info-grid">
                             <div class="campo-grupo full-width">
-                                <label>Nombre de la Sesion *</label>
-                                <input type="text" id="sesion-nombre" placeholder="Ej: Posesion y finalizacion">
+                                <label>Nombre de la Sesión *</label>
+                                <input type="text" id="sesion-nombre" placeholder="Ej: Posesión y finalización">
                             </div>
                             
                             <div class="campo-grupo" style="display:none">
@@ -335,13 +335,13 @@
                             </div>
                             
                             <div class="campo-grupo">
-                                <label>Equipo / Categoria</label>
+                                <label>Equipo / Categoría</label>
                                 <input type="text" id="sesion-categoria" placeholder="Ej: Juvenil A">
                             </div>
                             
                             <div class="campo-grupo full-width">
-                                <label>Objetivo de la Sesion</label>
-                                <textarea id="sesion-objetivo" placeholder="Ej: Mejorar la presion alta y transiciones"></textarea>
+                                <label>Objetivo de la Sesión</label>
+                                <textarea id="sesion-objetivo" placeholder="Ej: Mejorar la presión alta y transiciones"></textarea>
                             </div>
                             
                             <div class="campo-grupo full-width">
@@ -385,7 +385,7 @@
                         </div>
                         <!-- Duracion Total -->
                         <div class="duracion-total-display">
-                            <span class="label">Duracion Total:</span>
+                            <span class="label">Duración Total:</span>
                             <span class="tiempo" id="duracion-total">0 min</span>
                         </div>
                     </div>
@@ -472,14 +472,14 @@
                     <!-- Panel Sesión -->
                     <div class="panel">
                         <div class="panel-header">
-                            <h3>Mi Sesion</h3>
+                            <h3>Mi Sesión</h3>
                         </div>
                         <div class="panel-content">
                             <!-- Trabajo previo a campo -->
                             <div class="seccion-ejercicios">
                                 <div class="seccion-header" style="background:linear-gradient(135deg,#8b5cf6,#7c3aed);">
                                     <span>Trabajo previo a campo</span>
-                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('previo')" title="Anadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-previo">0 min</span></span>
+                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('previo')" title="Añadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-previo">0 min</span></span>
                                 </div>
                                 <div id="lista-previo"></div>
                             </div>
@@ -488,7 +488,7 @@
                             <div class="seccion-ejercicios">
                                 <div class="seccion-header calentamiento">
                                     <span>Calentamiento</span>
-                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('calentamiento')" title="Anadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-calentamiento">0 min</span></span>
+                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('calentamiento')" title="Añadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-calentamiento">0 min</span></span>
                                 </div>
                                 <div id="lista-calentamiento"></div>
                             </div>
@@ -497,7 +497,7 @@
                             <div class="seccion-ejercicios">
                                 <div class="seccion-header principal">
                                     <span>Parte Principal</span>
-                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('principal')" title="Anadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-principal">0 min</span></span>
+                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('principal')" title="Añadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-principal">0 min</span></span>
                                 </div>
                                 <div id="lista-principal"></div>
                             </div>
@@ -506,7 +506,7 @@
                             <div class="seccion-ejercicios">
                                 <div class="seccion-header enfriamiento">
                                     <span>Parte Final</span>
-                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('enfriamiento')" title="Anadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-enfriamiento">0 min</span></span>
+                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('enfriamiento')" title="Añadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-enfriamiento">0 min</span></span>
                                 </div>
                                 <div id="lista-enfriamiento"></div>
                             </div>
@@ -515,7 +515,7 @@
                             <div class="seccion-ejercicios">
                                 <div class="seccion-header" style="background:linear-gradient(135deg,#64748b,#475569);">
                                     <span>Trabajo post-campo</span>
-                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('postcampo')" title="Anadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-postcampo">0 min</span></span>
+                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('postcampo')" title="Añadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-postcampo">0 min</span></span>
                                 </div>
                                 <div id="lista-postcampo"></div>
                             </div>
@@ -524,7 +524,7 @@
                             <div class="seccion-ejercicios">
                                 <div class="seccion-header" style="background:linear-gradient(135deg,#0e7490,#155e75);">
                                     <span>🧤 Porteros</span>
-                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('porteros')" title="Anadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-porteros">0 min</span></span>
+                                    <span style="display:flex;align-items:center;gap:8px;"><button onclick="abrirModalBloqueLibre('porteros')" title="Añadir bloque libre" style="background:rgba(255,255,255,0.25);border:none;border-radius:6px;color:inherit;padding:2px 8px;cursor:pointer;font-size:12px;">+ Bloque</button><span id="tiempo-porteros">0 min</span></span>
                                 </div>
                                 <div id="lista-porteros"></div>
                             </div>
@@ -660,7 +660,7 @@
                             <button onclick="mesAnteriorCalendario()">◀</button>
                             <span class="mes-actual" id="mes-actual-calendario">Febrero 2026</span>
                             <button onclick="mesSiguienteCalendario()">▶</button>
-                            <button onclick="calPdfMenu(this)" style="margin-left:12px;background:#7c3aed;color:#fff;border:none;border-radius:6px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:13px">📄 PDF</button>
+                            <button onclick="calPdfMenu(this)" style="margin-left:12px;width:auto;height:auto;white-space:nowrap;background:#7c3aed;color:#fff;border:none;border-radius:6px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:13px">📄 PDF</button>
                         </div>
                     </div>
                     <div class="calendario-leyenda-unificada">
@@ -726,7 +726,7 @@
             <!-- Sub: Estadísticas -->
             <div id="matchstats-estadisticas" class="vista-contenido">
                 <div class="section-header">
-                    <h2>Estadisticas de Temporada</h2>
+                    <h2>Estadísticas de Temporada</h2>
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <select id="stats-temporada" onchange="cargarEstadisticas()"></select>
                         <button class="btn-primary" onclick="exportarEstadisticasPDF()">Exportar PDF</button>
@@ -739,7 +739,7 @@
                 
                 <div class="card">
                     <div class="card-header">
-                        <h3>Estadisticas por Jugador</h3>
+                        <h3>Estadísticas por Jugador</h3>
                     </div>
                     <div class="card-body" style="overflow-x: auto;">
                         <table class="stats-tabla">
@@ -1141,9 +1141,9 @@
                                 
                                 <div class="form-row">
                                     <div class="form-group">
-                                        <label>Pais</label>
+                                        <label>País</label>
                                         <select id="club-pais">
-                                            <option value="Espana">Espana</option>
+                                            <option value="Espana">España</option>
                                             <option value="Mexico">Mexico</option>
                                             <option value="Argentina">Argentina</option>
                                             <option value="Colombia">Colombia</option>
@@ -1155,10 +1155,10 @@
                                     <div class="form-group">
                                         <label>Formato de Equipo</label>
                                         <select id="club-formato">
-                                            <option value="11">Futbol 11</option>
-                                            <option value="8">Futbol 8</option>
-                                            <option value="7">Futbol 7</option>
-                                            <option value="5">Futbol Sala</option>
+                                            <option value="11">Fútbol 11</option>
+                                            <option value="8">Fútbol 8</option>
+                                            <option value="7">Fútbol 7</option>
+                                            <option value="5">Fútbol Sala</option>
                                         </select>
                                     </div>
                                 </div>
@@ -1178,8 +1178,8 @@
                     </div>
                     <div class="card-body">
                         <div style="background: #f0fdf4; border-left: 4px solid #10b981; padding: 15px; border-radius: 0 10px 10px 0; margin-bottom: 20px;">
-                            <strong>Como funcionan las temporadas</strong>
-                            <p style="margin: 5px 0 0; font-size: 14px; color: #065f46;">Cada temporada tiene su propia plantilla (max 40 jugadores). Las sesiones, partidos y estadisticas se asocian a la temporada activa.</p>
+                            <strong>Cómo funcionan las temporadas</strong>
+                            <p style="margin: 5px 0 0; font-size: 14px; color: #065f46;">Cada temporada tiene su propia plantilla (máx. 40 jugadores). Las sesiones, partidos y estadísticas se asocian a la temporada activa.</p>
                         </div>
                         
                         <div id="lista-temporadas" class="temporadas-grid">
@@ -1261,7 +1261,7 @@
                             <select id="partido-equipo"></select>
                         </div>
                         <div class="form-group">
-                            <label>Competicion</label>
+                            <label>Competición</label>
                             <select id="partido-competicion">
                                 <option value="">Selecciona competición</option>
                                 <option value="Liga">Liga</option>
@@ -1444,7 +1444,7 @@
     <div id="modal-resultado" class="modal-overlay" style="display: none;" onclick="cerrarModalResultado(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
-                <h3>Resultado y Estadisticas</h3>
+                <h3>Resultado y Estadísticas</h3>
                 <button class="modal-close" onclick="cerrarModalResultado()">&times;</button>
             </div>
             <div class="modal-body">
@@ -1462,7 +1462,7 @@
                 </div>
                 
                 <div style="margin-top: 20px;">
-                    <h4 style="margin-bottom: 15px;">Estadisticas por Jugador</h4>
+                    <h4 style="margin-bottom: 15px;">Estadísticas por Jugador</h4>
                     <div class="stats-labels">
                         <span>Jugador</span>
                         <span>Min</span>
@@ -1515,7 +1515,7 @@
                         <input type="number" id="jugador-dorsal" min="1" max="99">
                     </div>
                     <div class="form-group">
-                        <label>Posicion *</label>
+                        <label>Posición *</label>
                         <select id="jugador-posicion">
                             <option value="">Seleccionar...</option>
                             <optgroup label="Portería">
@@ -1630,7 +1630,7 @@
                 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>Telefono</label>
+                        <label>Teléfono</label>
                         <input type="tel" id="jugador-telefono" placeholder="+34 600...">
                     </div>
                     <div class="form-group">
@@ -1744,7 +1744,7 @@
     <div id="modal-seccion" class="modal-overlay" style="display: none;" onclick="cerrarModalSeccion(event)">
         <div class="modal-content" style="max-width: 400px;" onclick="event.stopPropagation()">
             <div class="modal-header">
-                <h3>Selecciona la Seccion</h3>
+                <h3>Selecciona la Sección</h3>
                 <button class="modal-close" onclick="cerrarModalSeccion()">&times;</button>
             </div>
             <div class="modal-body" style="text-align: center;">
@@ -1772,13 +1772,13 @@
                 <button class="modal-close" onclick="cerrarModalBloqueLibre()">&times;</button>
             </div>
             <div class="modal-body">
-                <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;">Titulo</label>
-                <input type="text" id="bloque-libre-titulo" placeholder="Ej: Charla tactica ABP" style="width:100%;padding:10px;border:2px solid #e5e7eb;border-radius:8px;margin-bottom:14px;">
-                <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;">Duracion (minutos)</label>
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;">Título</label>
+                <input type="text" id="bloque-libre-titulo" placeholder="Ej: Charla táctica ABP" style="width:100%;padding:10px;border:2px solid #e5e7eb;border-radius:8px;margin-bottom:14px;">
+                <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;">Duración (minutos)</label>
                 <input type="number" id="bloque-libre-minutos" value="15" min="1" max="120" style="width:110px;padding:10px;border:2px solid #7c3aed;border-radius:8px;font-weight:600;text-align:center;margin-bottom:14px;">
                 <label style="display:block;font-weight:600;color:#374151;margin-bottom:6px;">Notas / desarrollo</label>
                 <textarea id="bloque-libre-notas" rows="5" placeholder="Ej: Repasar marcajes en corners, ver clips del rival, insistir en el segundo palo..." style="width:100%;padding:10px;border:2px solid #e5e7eb;border-radius:8px;resize:vertical;"></textarea>
-                <button class="btn-primary purple" style="width:100%;margin-top:16px;" onclick="guardarBloqueLibre()">Anadir a la sesion</button>
+                <button class="btn-primary purple" style="width:100%;margin-top:16px;" onclick="guardarBloqueLibre()">Añadir a la sesión</button>
             </div>
         </div>
     </div>
@@ -1812,7 +1812,7 @@
                     ?
                 </div>
                 <div>
-                    <h3 id="ficha-nombre" style="margin: 0;">Nombre del Jugador</h3>
+                    <h3 id="ficha-nombre" style="margin: 0; color: #ffffff;">Nombre del Jugador</h3>
                     <p id="ficha-posicion" style="margin: 5px 0 0; opacity: 0.8; font-size: 14px;">Posición</p>
                 </div>
             </div>
@@ -1851,8 +1851,7 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-        <div id="ficha-radares" style="margin-top:25px"></div>
+            <div id="ficha-radares" style="margin-top:25px"></div>
         </div>
         <div class="modal-footer">
             <button class="btn-secondary" onclick="cerrarModalFichaJugador()">Cerrar</button>
@@ -1911,7 +1910,7 @@
 
 <!-- Modal Asistencia Sesión -->
 <div id="modal-asistencia-sesion" class="modal-overlay" style="display:none;">
-    <div class="modal-content modal-large">
+    <div class="modal-content modal-large" style="max-width: 980px;">
         <div class="modal-header">
             <h3>📋 Registro de Asistencia y Bienestar</h3>
 <button type="button" onclick="mostrarGuiaEscalas()" style="background:#f59e0b;color:white;border:none;padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer;margin-right:10px;">❓ Guía de Escalas</button>
@@ -2035,11 +2034,27 @@ document.getElementById('modal-tacticlip').addEventListener('click', function(e)
     <script src="js/rivales.js"></script>
     <script src="js/analista-rivales.js"></script>
     <script src="js/ejercicios.js"></script>
+    <!-- Diseñar y animar tareas con créditos: oculto salvo ?animaria=1 -->
+    <script src="js/ej-animar-ia.js"></script>
+    <script src="js/ej-crear-ia.js"></script>
+    <script src="js/ej-control-ia.js"></script>
+    <script src="js/ej-sesion-ia.js"></script>
+    <!-- Rellenar datos del rival con actas y pantallazos: oculto salvo ?animaria=1 -->
+    <script src="js/rd-lector.js"></script>
+    <script src="js/rd-informe.js"></script>
+    <script src="js/pa-lector.js"></script>
+    <script src="js/pa-informe.js"></script>
+    <script src="js/partido-datos.js"></script>
+    <script src="js/rellenar-datos.js"></script>
+    <script src="js/pizarra-vestuario.js"></script>
     <script src="js/ej-banda.js"></script>
     <script src="js/ej-orbita.js"></script>
     <script src="js/ej-video-sala.js"></script>
     <script src="js/ej-ficha-uso.js"></script>
     <script src="js/eq-vestuario.js"></script>    <script src="js/ej-tlc.js"></script>
+    <script src="js/ej-animados.js"></script>
+    <script src="js/ej-revision.js"></script>
+    <script src="js/ej-biblioteca.js"></script>
     <script src="js/plan-gps-objetivo.js"></script><script src="js/gps-semana.js"></script><script src="js/gps-comparador.js"></script>
     <script src="js/sesion-cierre.js"></script>
 

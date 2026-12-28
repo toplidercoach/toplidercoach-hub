@@ -192,12 +192,12 @@ function pdzMostrarFormulario(tipo, editarId) {
     '<div style="background:#0f172a;border:1px solid #1e3a5f;border-radius:12px;padding:20px;margin-top:16px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h3 style="margin:0;color:#e2e8f0;font-size:16px">' + titulo + '</h3><button onclick="pdzCerrarFormulario()" style="background:none;border:none;color:#9ca3af;font-size:20px;cursor:pointer">✕</button></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
-            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Nombre *</label><input type="text" id="pdz-nombre" value="' + (periodo ? periodo.name : '') + '" placeholder="Ej: Pretemporada" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
+            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Nombre *</label><input type="text" id="pdz-nombre" value="' + (periodo ? pdzEsc(periodo.name) : '') + '" placeholder="Ej: Pretemporada" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
             '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Fecha inicio *</label><input type="date" id="pdz-inicio" value="' + (periodo ? periodo.date_start : '') + '" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
             '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Fecha fin *</label><input type="date" id="pdz-fin" value="' + (periodo ? periodo.date_end : '') + '" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px"></div>' +
             (tipo !== 'macro' ? '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Pertenece a</label><select id="pdz-padre" style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px">' + padresHtml + '</select></div>' : '<div></div>') +
             '<div><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Color</label><input type="hidden" id="pdz-color" value="' + colorActual + '"><div style="display:flex;gap:6px;flex-wrap:wrap">' + coloresHtml + '</div></div>' +
-            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Objetivo</label><textarea id="pdz-objetivo" rows="2" placeholder="Objetivo del periodo..." style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;resize:vertical">' + (periodo ? (periodo.objective || '') : '') + '</textarea></div>' +
+            '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Objetivo</label><textarea id="pdz-objetivo" rows="2" placeholder="Objetivo del periodo..." style="width:100%;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;resize:vertical">' + (periodo ? pdzEsc(periodo.objective || '') : '') + '</textarea></div>' +
             '<div style="grid-column:1/-1"><label style="font-size:12px;color:#9ca3af;display:block;margin-bottom:4px">Foco del periodo</label><div style="display:flex;flex-wrap:wrap;gap:6px">' + tagsHtml + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">' +
@@ -291,7 +291,7 @@ async function pdzMostrarDetalle(id) {
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px">' +
             '<div style="background:#1e293b;border-radius:8px;padding:10px"><div style="font-size:10px;color:#9ca3af;text-transform:uppercase">Inicio</div><div style="font-size:14px;color:#e2e8f0;font-weight:600">' + fechaFmt(inicio) + '</div></div>' +
             '<div style="background:#1e293b;border-radius:8px;padding:10px"><div style="font-size:10px;color:#9ca3af;text-transform:uppercase">Fin</div><div style="font-size:14px;color:#e2e8f0;font-weight:600">' + fechaFmt(fin) + '</div></div>' +
-            '<div style="background:#1e293b;border-radius:8px;padding:10px"><div style="font-size:10px;color:#9ca3af;text-transform:uppercase">Duracion</div><div style="font-size:14px;color:#e2e8f0;font-weight:600">' + dias + ' dias</div></div>' +
+            '<div style="background:#1e293b;border-radius:8px;padding:10px"><div style="font-size:10px;color:#9ca3af;text-transform:uppercase">Duración</div><div style="font-size:14px;color:#e2e8f0;font-weight:600">' + dias + ' días</div></div>' +
             (padreNombre ? '<div style="background:#1e293b;border-radius:8px;padding:10px"><div style="font-size:10px;color:#9ca3af;text-transform:uppercase">Dentro de</div><div style="font-size:14px;color:#e2e8f0;font-weight:600">' + padreNombre + '</div></div>' : '') +
         '</div>' +
         (periodo.objective ? '<div style="margin-bottom:12px"><div style="font-size:11px;color:#9ca3af;margin-bottom:4px">Objetivo</div><div style="font-size:13px;color:#cbd5e1;background:#1e293b;padding:10px;border-radius:6px">' + periodo.objective + '</div></div>' : '') +
@@ -355,7 +355,7 @@ async function pdzCargarSesionesPeriodo(periodo) {
         var acwrInfo = pdzCalcularACWR(sesiones);
         var semanasData = pdzCargaSemanal(sesiones);
 
-        var html = '<div style="font-size:11px;color:#9ca3af;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">Metricas del periodo</div>';
+        var html = '<div style="font-size:11px;color:#9ca3af;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">Métricas del periodo</div>';
 
         html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:16px">';
         html += pdzMetricCard(totalSesiones, 'Sesiones', '#3b82f6');
@@ -374,15 +374,20 @@ async function pdzCargarSesionesPeriodo(periodo) {
 
         if (semanasData.length > 1) {
             html += '<div style="margin-bottom:16px"><div style="font-size:11px;color:#9ca3af;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px">Carga semanal</div>';
-            var maxCarga = Math.max.apply(null, semanasData.map(function(s) { return s.carga; }));
-            if (maxCarga === 0) maxCarga = 1;
+            // Las semanas con RPE se miden en UA (RPE x minutos) y las que no, en minutos:
+            // son escalas distintas, asi que cada tipo se dibuja contra su propio maximo.
+            var maxRpe = Math.max.apply(null, [0].concat(semanasData.filter(function(s) { return s.cargaRpe; }).map(function(s) { return s.carga; }))) || 1;
+            var maxMin = Math.max.apply(null, [0].concat(semanasData.filter(function(s) { return !s.cargaRpe; }).map(function(s) { return s.carga; }))) || 1;
+            var hayRpe = semanasData.some(function(s) { return s.cargaRpe; }), hayMin = semanasData.some(function(s) { return !s.cargaRpe && s.carga > 0; });
             html += '<div style="display:flex;align-items:flex-end;gap:4px;height:80px;padding:0 4px">';
             semanasData.forEach(function(sem) {
-                var pct = Math.round((sem.carga / maxCarga) * 100);
+                var pct = Math.round((sem.carga / (sem.cargaRpe ? maxRpe : maxMin)) * 100);
                 var barColor = sem.cargaRpe ? '#f59e0b' : '#3b82f6';
-                html += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:9px;color:#94a3b8">' + sem.carga + '</div><div style="width:100%;height:' + Math.max(4, pct * 0.7) + 'px;background:' + barColor + ';border-radius:3px 3px 0 0"></div><div style="font-size:9px;color:#64748b;white-space:nowrap">' + sem.label + '</div></div>';
+                html += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px"><div style="font-size:9px;color:#94a3b8">' + sem.carga + (sem.cargaRpe ? '' : (sem.carga > 0 ? ' min' : '')) + '</div><div style="width:100%;height:' + Math.max(4, pct * 0.7) + 'px;background:' + barColor + ';border-radius:3px 3px 0 0"></div><div style="font-size:9px;color:#64748b;white-space:nowrap">' + sem.label + '</div></div>';
             });
-            html += '</div></div>';
+            html += '</div>';
+            if (hayRpe && hayMin) html += '<div style="font-size:10px;color:#94a3b8;margin-top:6px">Ámbar: carga con RPE (RPE × minutos). Azul: semanas sin RPE, solo minutos. No se comparan entre sí.</div>';
+            html += '</div>';
         }
 
         html += '<div style="font-size:11px;color:#9ca3af;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px">Sesiones (' + totalSesiones + ')</div>';
@@ -465,6 +470,10 @@ function pdzCalcularACWR(sesiones) {
 
     var ordenadas = sesionesConRpe.slice().sort(function(a, b) { return new Date(a.session_date) - new Date(b.session_date); });
     var ultimaFecha = new Date(ordenadas[ordenadas.length - 1].session_date + 'T12:00:00');
+    // Con menos de 3 semanas entre la primera y la ultima sesion el ratio no significa nada
+    // (una sola semana daba siempre 4,00): mejor no mostrarlo.
+    var primeraFecha = new Date(ordenadas[0].session_date + 'T12:00:00');
+    if ((ultimaFecha - primeraFecha) / 86400000 < 20) return { valor: '—', color: '#475569', emoji: '', label: 'Sin datos suficientes', descripcion: 'El ACWR necesita al menos 3 semanas de sesiones con RPE' };
     var hace7 = new Date(ultimaFecha); hace7.setDate(hace7.getDate() - 7);
     var hace28 = new Date(ultimaFecha); hace28.setDate(hace28.getDate() - 28);
     var cargaAguda = 0, cargaCronica = 0;
@@ -478,13 +487,13 @@ function pdzCalcularACWR(sesiones) {
 
     var semanas = Math.max(1, Math.min(4, Math.ceil((ultimaFecha - hace28) / (7 * 86400000))));
     var mediaCronica = cargaCronica / semanas;
-    if (mediaCronica === 0) return { valor: '—', color: '#475569', emoji: '', label: 'Sin carga cronica', descripcion: 'No hay datos en las ultimas 4 semanas' };
+    if (mediaCronica === 0) return { valor: '—', color: '#475569', emoji: '', label: 'Sin carga crónica', descripcion: 'No hay datos en las últimas 4 semanas' };
 
     var acwr = cargaAguda / mediaCronica;
     var v = acwr.toFixed(2);
-    if (acwr >= 0.8 && acwr <= 1.3) return { valor: v, color: '#22c55e', emoji: '✅', label: 'Zona optima (0.8 - 1.3)', descripcion: 'Carga equilibrada — bajo riesgo de lesion' };
-    if (acwr > 1.3 && acwr <= 1.5) return { valor: v, color: '#f59e0b', emoji: '⚠️', label: 'Zona precaucion (1.3 - 1.5)', descripcion: 'Carga elevada — monitorizar fatiga' };
-    if (acwr > 1.5) return { valor: v, color: '#ef4444', emoji: '🔴', label: 'Zona de riesgo (> 1.5)', descripcion: 'Carga excesiva — riesgo de lesion' };
+    if (acwr >= 0.8 && acwr <= 1.3) return { valor: v, color: '#22c55e', emoji: '✅', label: 'Zona óptima (0.8 - 1.3)', descripcion: 'Carga equilibrada — bajo riesgo de lesión' };
+    if (acwr > 1.3 && acwr <= 1.5) return { valor: v, color: '#f59e0b', emoji: '⚠️', label: 'Zona precaución (1.3 - 1.5)', descripcion: 'Carga elevada — monitorizar fatiga' };
+    if (acwr > 1.5) return { valor: v, color: '#ef4444', emoji: '🔴', label: 'Zona de riesgo (> 1.5)', descripcion: 'Carga excesiva — riesgo de lesión' };
     return { valor: v, color: '#06b6d4', emoji: '🔵', label: 'Carga baja (< 0.8)', descripcion: 'Posible desentrenamiento' };
 }
 
@@ -536,11 +545,18 @@ async function pdzAutoRellenar() {
             if (seasonId) query = query.eq('season_id', seasonId);
             var { data: partidos } = await query;
             if (partidos && partidos.length > 0) {
-                var mejorDist = 999;
-                partidos.forEach(function(p) { var d = Math.round((new Date(p.match_date + 'T12:00:00') - fechaObj) / 86400000); if (Math.abs(d) < Math.abs(mejorDist)) mejorDist = d; });
-                if (mejorDist === 0) campoMD.value = 'MD';
-                else if (mejorDist > 0) campoMD.value = 'MD-' + mejorDist;
-                else campoMD.value = 'MD+' + Math.abs(mejorDist);
+                // Misma regla que «Carga por jugador y dia» (pdz-carga.js): partido, los dos dias
+                // siguientes (MD+1, MD+2) y, desde ahi, se cuenta hacia el partido que viene (MD-n).
+                var dPrev = null, dNext = null;
+                partidos.forEach(function(p) {
+                    var d = Math.round((new Date(p.match_date + 'T12:00:00') - fechaObj) / 86400000);
+                    if (d <= 0 && (dPrev === null || -d < dPrev)) dPrev = -d;
+                    if (d >= 0 && (dNext === null || d < dNext)) dNext = d;
+                });
+                if (dPrev === 0) campoMD.value = 'MD';
+                else if (dPrev === 1 || dPrev === 2) campoMD.value = 'MD+' + dPrev;
+                else if (dNext !== null && dNext <= 6) campoMD.value = 'MD-' + dNext;
+                else if (dPrev !== null && dPrev <= 3) campoMD.value = 'MD+' + dPrev;
             }
         } catch(e) { console.warn('Auto-MD:', e); }
     }
@@ -599,7 +615,7 @@ async function pdzEjecutarComparacion(idA) {
     if (!periodoA || !periodoB) return;
 
     var container = document.getElementById('pdz-comparar-resultado');
-    container.innerHTML = '<div style="color:#64748b;font-size:12px;text-align:center;padding:20px">Calculando metricas...</div>';
+    container.innerHTML = '<div style="color:#64748b;font-size:12px;text-align:center;padding:20px">Calculando métricas...</div>';
 
     var metricasA = await pdzObtenerMetricas(periodoA);
     var metricasB = await pdzObtenerMetricas(periodoB);
@@ -612,13 +628,13 @@ async function pdzEjecutarComparacion(idA) {
         { label: 'Asistencia', a: metricasA.asistencia, b: metricasB.asistencia },
         { label: 'ACWR', a: metricasA.acwr, b: metricasB.acwr },
         { label: 'Carga total (sRPE)', a: metricasA.cargaTotal, b: metricasB.cargaTotal },
-        { label: 'Dias', a: metricasA.dias, b: metricasB.dias }
+        { label: 'Días', a: metricasA.dias, b: metricasB.dias }
     ];
 
     var html = '';
     // Cabecera
     html += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-bottom:2px">';
-    html += '<div style="padding:10px;background:#1e293b;border-radius:8px 0 0 0;font-size:11px;color:#9ca3af;text-transform:uppercase;text-align:center">Metrica</div>';
+    html += '<div style="padding:10px;background:#1e293b;border-radius:8px 0 0 0;font-size:11px;color:#9ca3af;text-transform:uppercase;text-align:center">Métrica</div>';
     html += '<div style="padding:10px;background:' + (periodoA.color || '#3b82f6') + '22;border-top:3px solid ' + (periodoA.color || '#3b82f6') + ';font-size:12px;color:#e2e8f0;text-align:center;font-weight:600">' + periodoA.name + '</div>';
     html += '<div style="padding:10px;background:' + (periodoB.color || '#f97316') + '22;border-top:3px solid ' + (periodoB.color || '#f97316') + ';border-radius:0 8px 0 0;font-size:12px;color:#e2e8f0;text-align:center;font-weight:600">' + periodoB.name + '</div>';
     html += '</div>';
@@ -704,7 +720,7 @@ async function pdzObtenerMetricas(periodo) {
             var asistio = asistData.filter(function(a) { return a.asistio === true; }).length;
             resultado.asistencia = Math.round((asistio / asistData.length) * 100) + '%';
         }
-    } catch(e) { console.warn('Error metricas:', e); }
+    } catch(e) { console.warn('Error métricas:', e); }
 
     return resultado;
 }
@@ -759,7 +775,7 @@ async function pdzExportarPDF(id) {
 
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(tipoLabel[periodo.type] + '  |  ' + fechaFmt(inicio) + ' - ' + fechaFmt(fin) + '  |  ' + dias + ' dias', tituloX, 22);
+    doc.text(tipoLabel[periodo.type] + '  |  ' + fechaFmt(inicio) + ' - ' + fechaFmt(fin) + '  |  ' + dias + ' días', tituloX, 22);
 
     if (clubNombre) {
         doc.setFontSize(8);
@@ -805,7 +821,7 @@ async function pdzExportarPDF(id) {
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42);
-    doc.text('METRICAS DEL PERIODO', 14, y + 4);
+    doc.text('MÉTRICAS DEL PERIODO', 14, y + 4);
     y += 8;
 
     var metricItems = [
@@ -842,11 +858,13 @@ async function pdzExportarPDF(id) {
     try {
         var { data: sesiones } = await supabaseClient
             .from('training_sessions')
-            .select('name, session_date, session_time, warm_up, main_part, cool_down, pre_field_work, post_field_work, rpe')
+            .select('id, name, session_date, session_time, warm_up, main_part, cool_down, pre_field_work, post_field_work, rpe')
             .eq('club_id', clubId)
             .gte('session_date', periodo.date_start)
             .lte('session_date', periodo.date_end)
             .order('session_date');
+        // El RPE que cuenta es el que envian los jugadores, igual que en pantalla
+        await pdzAplicarRpeJugadores(sesiones);
 
         if (sesiones && sesiones.length > 0) {
             doc.setFontSize(10);
@@ -903,7 +921,7 @@ async function pdzExportarPDF(id) {
         doc.setPage(i);
         doc.setFontSize(7);
         doc.setTextColor(150, 150, 150);
-        doc.text('TopLiderCoach.com — Informe de Periodizacion', 105, 292, { align: 'center' });
+        doc.text('TopLiderCoach.com — Informe de Periodización', 105, 292, { align: 'center' });
     }
 
     doc.save('periodo_' + periodo.name.replace(/\s+/g, '_') + '.pdf');
@@ -927,46 +945,46 @@ function pdzMostrarAyuda() {
     overlay.innerHTML = '' +
     '<div style="background:#0f172a;border:1px solid #1e3a5f;border-radius:16px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.7)">' +
         '<div style="padding:20px 24px 0;display:flex;justify-content:space-between;align-items:center">' +
-            '<h2 style="margin:0;color:#e2e8f0;font-size:18px">📅 Guia rapida de Periodizacion</h2>' +
+            '<h2 style="margin:0;color:#e2e8f0;font-size:18px">📅 Guía rápida de Periodización</h2>' +
             '<button onclick="document.getElementById(\'pdz-ayuda-overlay\').remove()" style="background:none;border:none;color:#9ca3af;font-size:22px;cursor:pointer">✕</button>' +
         '</div>' +
         '<div style="padding:20px 24px">' +
 
             '<div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:14px">' +
-                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">¿Que es la periodizacion?</div>' +
+                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">¿Qué es la periodización?</div>' +
                 '<div style="font-size:13px;color:#94a3b8;line-height:1.6">Organiza tu temporada en bloques de entrenamiento con objetivos claros. Las sesiones se vinculan automaticamente por fecha.</div>' +
             '</div>' +
 
             '<div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:14px">' +
-                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">3 niveles de organizacion</div>' +
+                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">3 niveles de organización</div>' +
                 '<div style="display:flex;flex-direction:column;gap:6px">' +
-                    '<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ef4444;flex-shrink:0"></span><span style="color:#e2e8f0;font-size:13px"><strong>Macrociclo</strong></span><span style="color:#64748b;font-size:12px">— Fases grandes (2-6 meses): Pretemporada, Competicion, Transicion</span></div>' +
-                    '<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#f97316;flex-shrink:0"></span><span style="color:#e2e8f0;font-size:13px"><strong>Mesociclo</strong></span><span style="color:#64748b;font-size:12px">— Bloques con foco (2-6 semanas): Acumulacion, Fuerza, Tapering...</span></div>' +
+                    '<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#ef4444;flex-shrink:0"></span><span style="color:#e2e8f0;font-size:13px"><strong>Macrociclo</strong></span><span style="color:#64748b;font-size:12px">— Fases grandes (2-6 meses): Pretemporada, Competición, Transición</span></div>' +
+                    '<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#f97316;flex-shrink:0"></span><span style="color:#e2e8f0;font-size:13px"><strong>Mesociclo</strong></span><span style="color:#64748b;font-size:12px">— Bloques con foco (2-6 semanas): Acumulación, Fuerza, Tapering...</span></div>' +
                     '<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#22c55e;flex-shrink:0"></span><span style="color:#e2e8f0;font-size:13px"><strong>Microciclo</strong></span><span style="color:#64748b;font-size:12px">— La semana entre partidos (morfociclo)</span></div>' +
                 '</div>' +
             '</div>' +
 
             '<div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:14px">' +
-                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Como empezar</div>' +
+                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Cómo empezar</div>' +
                 '<div style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#94a3b8">' +
                     '<div><span style="color:#f59e0b;font-weight:600">1.</span> Crea un <strong style="color:#ef4444">Macrociclo</strong> (ej: Pretemporada, jul-ago)</div>' +
-                    '<div><span style="color:#f59e0b;font-weight:600">2.</span> Crea <strong style="color:#f97316">Mesociclos</strong> dentro (ej: Acumulacion, Transformacion)</div>' +
+                    '<div><span style="color:#f59e0b;font-weight:600">2.</span> Crea <strong style="color:#f97316">Mesociclos</strong> dentro (ej: Acumulación, Transformación)</div>' +
                     '<div><span style="color:#f59e0b;font-weight:600">3.</span> Crea <strong style="color:#22c55e">Microciclos</strong> dentro de cada meso</div>' +
                     '<div><span style="color:#f59e0b;font-weight:600">4.</span> Tus sesiones se asignan solas por fecha</div>' +
                 '</div>' +
             '</div>' +
 
             '<div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:14px">' +
-                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Metricas automaticas</div>' +
-                '<div style="font-size:13px;color:#94a3b8;line-height:1.6">Al hacer clic en una barra del timeline veras: sesiones, minutos totales, RPE medio, asistencia y el <strong style="color:#e2e8f0">ACWR</strong> (ratio de carga aguda/cronica).</div>' +
+                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">Métricas automáticas</div>' +
+                '<div style="font-size:13px;color:#94a3b8;line-height:1.6">Al hacer clic en una barra del timeline veras: sesiones, minutos totales, RPE medio y asistencia. El <strong style="color:#e2e8f0">ACWR</strong> (ratio de carga aguda/cronica) es un dato de cada jugador: esta en la pestaña Cargas.</div>' +
             '</div>' +
 
             '<div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:14px">' +
-                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">ACWR — Semaforo de carga</div>' +
+                '<div style="font-size:14px;font-weight:700;color:#e2e8f0;margin-bottom:8px">ACWR — Semáforo de carga (pestaña Cargas, por jugador)</div>' +
                 '<div style="display:flex;flex-direction:column;gap:4px;font-size:12px">' +
                     '<div style="display:flex;align-items:center;gap:8px"><span style="color:#3b82f6;font-weight:700;min-width:55px">< 0.8</span><span style="color:#94a3b8">Carga baja — posible desentrenamiento</span></div>' +
-                    '<div style="display:flex;align-items:center;gap:8px"><span style="color:#22c55e;font-weight:700;min-width:55px">0.8 - 1.3</span><span style="color:#94a3b8">Zona optima — bajo riesgo de lesion ✅</span></div>' +
-                    '<div style="display:flex;align-items:center;gap:8px"><span style="color:#f59e0b;font-weight:700;min-width:55px">1.3 - 1.5</span><span style="color:#94a3b8">Precaucion — monitorizar fatiga ⚠️</span></div>' +
+                    '<div style="display:flex;align-items:center;gap:8px"><span style="color:#22c55e;font-weight:700;min-width:55px">0.8 - 1.3</span><span style="color:#94a3b8">Zona óptima — bajo riesgo de lesión ✅</span></div>' +
+                    '<div style="display:flex;align-items:center;gap:8px"><span style="color:#f59e0b;font-weight:700;min-width:55px">1.3 - 1.5</span><span style="color:#94a3b8">Precaución — monitorizar fatiga ⚠️</span></div>' +
                     '<div style="display:flex;align-items:center;gap:8px"><span style="color:#ef4444;font-weight:700;min-width:55px">> 1.5</span><span style="color:#94a3b8">Zona de riesgo — carga excesiva 🔴</span></div>' +
                 '</div>' +
                 '<div style="font-size:11px;color:#64748b;margin-top:8px;padding-top:8px;border-top:1px solid #334155">Necesitas al menos 4 sesiones con RPE para que se active.</div>' +
@@ -977,12 +995,12 @@ function pdzMostrarAyuda() {
                 '<div style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#94a3b8">' +
                     '<div><strong style="color:#93c5fd">Comparar</strong> — Compara dos periodos del mismo tipo lado a lado</div>' +
                     '<div><strong style="color:#c4b5fd">PDF</strong> — Genera un informe descargable del periodo</div>' +
-                    '<div><strong style="color:#e2e8f0">Auto-rellenar</strong> — Al crear sesion, el Microciclo y MD se ponen solos</div>' +
+                    '<div><strong style="color:#e2e8f0">Auto-rellenar</strong> — Al crear sesión, el Microciclo y MD se ponen solos</div>' +
                 '</div>' +
             '</div>' +
 
             '<div style="background:#0f2744;border:1px solid #1e3a5f;border-radius:10px;padding:12px;text-align:center">' +
-                '<div style="font-size:12px;color:#64748b">Registra siempre el <strong style="color:#fbbf24">RPE (1-10)</strong> en cada sesion para sacar el maximo partido a las metricas.</div>' +
+                '<div style="font-size:12px;color:#64748b">Registra siempre el <strong style="color:#fbbf24">RPE (1-10)</strong> en cada sesión para sacar el máximo partido a las métricas.</div>' +
             '</div>' +
 
         '</div>' +
@@ -1096,13 +1114,20 @@ function pdzNuevoEnSemana(tipo, inicio, fin) {
 
     var elNombre = document.getElementById('pdz-nombre');
     if (elNombre && !elNombre.value) {
-        var maxNum = 0;
+        // Numero segun su sitio en el calendario: el del periodo anterior + 1.
+        // Si ese numero ya lo tiene otro, se usa el mas alto + 1 para no repetir.
+        var maxNum = 0, usados = {}, previo = null;
         pdz.periodos.forEach(function(p) {
             if (p.type !== tipo) return;
             var n = parseInt(pdzNumeroDeNombre(p.name), 10);
-            if (!isNaN(n) && n > maxNum) maxNum = n;
+            if (isNaN(n)) return;
+            usados[n] = true;
+            if (n > maxNum) maxNum = n;
+            if (p.date_start < inicio && (!previo || p.date_start > previo.f)) previo = { f: p.date_start, n: n };
         });
-        elNombre.value = { macro: 'Macro ', meso: 'Mesociclo ', micro: 'Microciclo ' }[tipo] + (maxNum + 1);
+        var numNuevo = previo ? previo.n + 1 : 1;
+        if (usados[numNuevo]) numNuevo = maxNum + 1;
+        elNombre.value = { macro: 'Macro ', meso: 'Mesociclo ', micro: 'Microciclo ' }[tipo] + numNuevo;
     }
 
     var elPadre = document.getElementById('pdz-padre');

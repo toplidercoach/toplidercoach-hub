@@ -100,7 +100,7 @@ async function planGpsCalcularObjetivo(fecha) {
     else if (dNext !== null && dNext <= 6) lab = 'MD-' + dNext;
     else if (dPrev !== null && dPrev <= 3) lab = 'MD+' + dPrev;
     out.lab = lab;
-    if (lab === 'MD') { out.motivo = 'es dia de partido'; return out; }
+    if (lab === 'MD') { out.motivo = 'es día de partido'; return out; }
     // Primera sesion tras el partido (a 4 dias como mucho y sin otra sesion antes): ese dia hay dos grupos
     try {
         if (dPrev !== null && dPrev >= 1 && dPrev <= 4) {
@@ -169,7 +169,7 @@ async function planGpsCalcularObjetivo(fecha) {
         if (ref > 0 && bandaC && bandaC[k]) rangosC[k] = [bandaC[k][0] / 100 * ref, bandaC[k][1] / 100 * ref];
         if (ref > 0 && banda[k]) { rangos[k] = [banda[k][0] / 100 * ref, banda[k][1] / 100 * ref]; alguno = true; }
     });
-    if (!alguno) { out.motivo = 'todavia no hay perfil de partido del equipo'; return out; }
+    if (!alguno) { out.motivo = 'todavía no hay perfil de partido del equipo'; return out; }
     out.rangos = rangos;
     out.rangosC = (out.primera && Object.keys(rangosC).length) ? rangosC : null;
     out.refs = refs;
@@ -254,7 +254,7 @@ function planGpsPedirObjetivo() {
         planGps.auto = res; planGps.autoClave = clave; planGps.autoCargando = null;
         planGpsRender();
     }).catch(function (e) {
-        console.warn('[PlanGps] objetivo del dia:', e);
+        console.warn('[PlanGps] objetivo del día:', e);
         if (planGps.autoCargando !== clave) return;
         planGps.auto = { lab: '', rangos: null, motivo: 'no se pudo leer la periodizacion' }; planGps.autoClave = clave; planGps.autoCargando = null;
         planGpsRender();
@@ -348,7 +348,7 @@ function planGpsHtml(ses, mapa, obj, abierto, detalle, auto) {
                 else if (sem.plan > sem.hi) { colS = '#dc2626'; notaS = 'sobran ' + planGpsDec2(sem.plan - sem.hi); }
                 else { colS = '#15803d'; notaS = 'dentro'; }
             }
-            semHtml = '<div style="font-size:11px;color:#475569;margin-top:2px" title="Suma de lo planificado en las sesiones de la semana, en partidos, frente a la suma de los objetivos de los dias">Semana: <b style="color:' + colS + '">' + planGpsDec2(sem.plan) + '</b>' +
+            semHtml = '<div style="font-size:11px;color:#475569;margin-top:2px" title="Suma de lo planificado en las sesiones de la semana, en partidos, frente a la suma de los objetivos de los días">Semana: <b style="color:' + colS + '">' + planGpsDec2(sem.plan) + '</b>' +
                 (sem.lo !== null ? ' de ' + planGpsDec2(sem.lo) + ' - ' + planGpsDec2(sem.hi) + ' <span style="color:' + colS + '">(' + notaS + ')</span>' : '') + '</div>';
         }
         var manual = parseFloat(obj[m.k]);
@@ -368,7 +368,7 @@ function planGpsHtml(ses, mapa, obj, abierto, detalle, auto) {
             if (e < lo) { color = '#f59e0b'; txt = 'faltan ' + planGpsFmt(lo - e, m.dec) + uni + ' para el m&iacute;nimo'; }
             else if (e > hi) { color = '#ef4444'; txt = 'sobran ' + planGpsFmt(e - hi, m.dec) + uni; }
             else { color = '#22c55e'; txt = 'dentro del objetivo'; }
-            marca = '<div style="position:absolute;top:0;bottom:0;left:' + (hi > 0 ? Math.round(lo / hi * 100) : 0) + '%;width:2px;background:#0f766e" title="minimo"></div>';
+            marca = '<div style="position:absolute;top:0;bottom:0;left:' + (hi > 0 ? Math.round(lo / hi * 100) : 0) + '%;width:2px;background:#0f766e" title="mínimo"></div>';
         }
         var hayObj = hayManual || !!rango;
         cuerpo += '<div style="margin-bottom:9px">' +
@@ -468,7 +468,7 @@ function planGpsHtmlBuscador(c, mapa, obj, auto) {
         '<a href="#" onclick="planGpsToggleBusca();return false" style="font-size:12px;color:#0f766e;font-weight:600">' + (planGps.buscaAbierto ? '&#9660;' : '&#9654;') + ' Buscar ejercicios por carga</a>';
     if (!planGps.buscaAbierto) return h + '</div>';
     if (!planGps.banco) return h + '<div style="font-size:11px;color:#64748b;margin-top:6px">Cargando ejercicios con datos GPS...</div></div>';
-    if (!planGps.banco.length) return h + '<div style="font-size:11px;color:#64748b;margin-top:6px">Todavia no hay ejercicios del banco con datos GPS.</div></div>';
+    if (!planGps.banco.length) return h + '<div style="font-size:11px;color:#64748b;margin-top:6px">Todavía no hay ejercicios del banco con datos GPS.</div></div>';
 
     var sug = planGpsSugerencia(c, obj, auto);
     var quiero = planGps.quiero || sug.quiero;
@@ -522,11 +522,11 @@ function planGpsHtmlBuscador(c, mapa, obj, auto) {
         });
         h += '<td style="border-bottom:1px solid #ccfbf1"></td></tr>';
     });
-    if (!visibles.length) h += '<tr><td colspan="6" style="padding:8px;color:#64748b;text-align:center">Ningun ejercicio medido cumple esa combinacion.</td></tr>';
+    if (!visibles.length) h += '<tr><td colspan="6" style="padding:8px;color:#64748b;text-align:center">Ningún ejercicio medido cumple esa combinación.</td></tr>';
     h += '</tbody></table>';
     if (evitar && (ocultos > 0 || planGps.verAltos)) {
         var nomEv = PLANGPS_BUSCA.filter(function (b) { return b.k === evitar; })[0].lbl;
-        h += '<div style="font-size:10px;color:#64748b;margin-top:5px">' + (planGps.verAltos ? 'Mostrando tambien los que aportan mucho ' + nomEv + ' (en rojo). ' : ocultos + ' ocultos por aportar mucho ' + nomEv + '. ') +
+        h += '<div style="font-size:10px;color:#64748b;margin-top:5px">' + (planGps.verAltos ? 'Mostrando también los que aportan mucho ' + nomEv + ' (en rojo). ' : ocultos + ' ocultos por aportar mucho ' + nomEv + '. ') +
             '<a href="#" onclick="planGpsToggleAltos();return false" style="color:#0f766e">' + (planGps.verAltos ? 'Ocultarlos' : 'Mostrarlos') + '</a></div>';
     }
     return h + '</div>';
@@ -559,7 +559,7 @@ async function planGpsAnadir(id) {
         material: e.materials || ''
     });
     renderizarSesion();
-    if (typeof showToast === 'function') showToast('Ejercicio anadido. Recuerda guardar la sesion.', 'success');
+    if (typeof showToast === 'function') showToast('Ejercicio añadido. Recuerda guardar la sesión.', 'success');
 }
 
 // ---------- Pintar en el editor ----------
@@ -672,7 +672,7 @@ function planGpsResumen() {
             else { color = '#22c55e'; nota = 'en el objetivo'; }
         }
         return { lbl: d[1], valor: planGpsFmt(est, 0) + ' m', nota: nota, color: color,
-                 ayuda: 'Media por jugador, con el ritmo GPS medido de estas tareas.' + (r ? ' Objetivo del dia: ' + planGpsFmt(r[0], 0) + ' - ' + planGpsFmt(r[1], 0) + ' m.' : '') + sinDatos + ' Pulsa para ver el detalle.' };
+                 ayuda: 'Media por jugador, con el ritmo GPS medido de estas tareas.' + (r ? ' Objetivo del día: ' + planGpsFmt(r[0], 0) + ' - ' + planGpsFmt(r[1], 0) + ' m.' : '') + sinDatos + ' Pulsa para ver el detalle.' };
     });
 }
 function planGpsSetObj(k, valor) {

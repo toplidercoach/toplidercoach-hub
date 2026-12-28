@@ -93,7 +93,7 @@
     }
 
     // ---------- 2) ventana para volver a escribir la contrasena ----------
-    function pedirContrasena() {
+    function pedirContrasena(alAbrir) {
         return new Promise(function (resolver) {
             var u = usuarioGuardado() || {};
             var cuenta = u.email || u.username || '';
@@ -102,8 +102,10 @@
             ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.82);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
             ov.innerHTML =
                 '<form style="width:100%;max-width:420px;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:26px;color:#e2e8f0;box-shadow:0 20px 60px rgba(0,0,0,.5)">' +
-                '<h2 style="margin:0 0 8px;font-size:19px;color:#fff">Tu sesión ha caducado</h2>' +
-                '<p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#cbd5e1">Escribe tu contraseña para seguir. <b style="color:#fff">No pierdes nada de lo que tienes en pantalla</b>: al entrar se guarda lo que estabas haciendo.</p>' +
+                '<h2 style="margin:0 0 8px;font-size:19px;color:#fff">' + (alAbrir ? 'Confirma tu contraseña' : 'Tu sesión ha caducado') + '</h2>' +
+                (alAbrir
+                    ? '<p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#cbd5e1">Hemos mejorado la seguridad del HUB. Escribe tu contraseña para entrar. <b style="color:#fff">Tus datos siguen igual.</b></p>'
+                    : '<p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#cbd5e1">Escribe tu contraseña para seguir. <b style="color:#fff">No pierdes nada de lo que tienes en pantalla</b>: al entrar se guarda lo que estabas haciendo.</p>') +
                 '<label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:4px">Usuario o email</label>' +
                 '<input id="tlc-reauth-u" type="text" autocomplete="username" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:12px;font-size:15px;background:#1e293b;border:1px solid #475569;border-radius:9px;color:#fff">' +
                 '<label style="display:block;font-size:12px;color:#94a3b8;margin-bottom:4px">Contraseña</label>' +
@@ -163,6 +165,23 @@
         enCurso.then(function () { enCurso = null; }, function () { enCurso = null; });
         return enCurso;
     }
+
+    // ---------- sesion guardada SIN carnet ----------
+    // Hay sesiones de WordPress abiertas que no tienen carnet (entraron antes de que existiera).
+    // Funcionan como si nadie hubiera entrado, y verian el HUB vacio al activar la proteccion por club.
+    // core.js llama a tlcPedirCarnet() al abrir el HUB, antes de crear el cliente definitivo.
+    // Devuelve true si ya hay carnet nuevo. Con "Ahora no" devuelve false y el HUB abre igual que antes.
+    // La demo entra sin carnet a proposito: no se le pregunta.
+    window.tlcFaltaCarnet = function () {
+        var u = usuarioGuardado();
+        if (!u || u.demo === true || leer('hub_token') === 'demo') return false;
+        if (!leer('hub_token') || leer('cm_auth') === 'supabase') return false;
+        return !esCarnetWP(leer(CLAVE_JWT));
+    };
+    window.tlcPedirCarnet = async function () {
+        if (!window.tlcFaltaCarnet()) return false;
+        return !!(await pedirContrasena(true));
+    };
 
     // ---------- interceptor de las peticiones a Supabase ----------
     function conCarnetActual(input, init) {

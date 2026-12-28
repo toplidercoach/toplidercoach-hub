@@ -108,15 +108,15 @@ function ejUsosRender() {
 }
 
 function ejUsosHtmlLista(lista) {
-    if (!ejUsos.filas || !ejUsos.filas.length) return '<p style="color:#94a3b8;font-size:13px;padding:14px 0">Todavia no hay sesiones con ejercicios.</p>';
-    if (!lista.length) return '<p style="color:#94a3b8;font-size:13px;padding:14px 0">Ningun ejercicio coincide con la busqueda.</p>';
+    if (!ejUsos.filas || !ejUsos.filas.length) return '<p style="color:#94a3b8;font-size:13px;padding:14px 0">Todavía no hay sesiones con ejercicios.</p>';
+    if (!lista.length) return '<p style="color:#94a3b8;font-size:13px;padding:14px 0">Ningún ejercicio coincide con la busqueda.</p>';
     var MAX = 150;
     var h = '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>' +
         '<th style="text-align:left;padding:6px 8px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155">Ejercicio</th>' +
         ['Sesiones', 'Min totales', 'Ultima vez'].map(function (t) { return '<th style="text-align:right;padding:6px 8px;color:#94a3b8;font-size:10px;text-transform:uppercase;border-bottom:1px solid #334155;white-space:nowrap">' + t + '</th>'; }).join('') + '</tr></thead><tbody>';
     lista.slice(0, MAX).forEach(function (g) {
         var abierto = !!ejUsos.abiertos[g.clave];
-        var otros = Object.keys(g.nombres).length > 1 ? ' <span style="color:#64748b;font-size:10px" title="' + ejUsosEsc(Object.keys(g.nombres).map(function (k) { return g.nombres[k]; }).join(' | ')) + '">(+' + (Object.keys(g.nombres).length - 1) + ' titulos)</span>' : '';
+        var otros = Object.keys(g.nombres).length > 1 ? ' <span style="color:#64748b;font-size:10px" title="' + ejUsosEsc(Object.keys(g.nombres).map(function (k) { return g.nombres[k]; }).join(' | ')) + '">(+' + (Object.keys(g.nombres).length - 1) + ' títulos)</span>' : '';
         h += '<tr onclick="ejUsosToggle(\'' + ejUsosEsc(g.clave).replace(/'/g, '\\\'') + '\')" style="cursor:pointer;border-bottom:1px solid #1e293b' + (abierto ? ';background:#1e1b4b' : '') + '">' +
             '<td style="padding:7px 8px"><span style="color:#a78bfa;display:inline-block;width:14px">' + (abierto ? '&#9660;' : '&#9654;') + '</span><b>' + ejUsosEsc(g.titulo) + '</b>' + otros + (g.libre ? ' <span style="color:#a78bfa;font-size:10px">bloque libre</span>' : '') + '</td>' +
             '<td style="padding:7px 8px;text-align:right;font-weight:700;color:#c4b5fd">' + g.veces + '</td>' +
@@ -428,7 +428,7 @@ async function ejUsosJuntoAnadir(cual, i, btn) {
         if (ejUsosEsTlc(f.id)) await agregarEjercicioDesdeBoton(falso); else await agregarMiEjercicioDesdeBoton(falso);
         if (btn) btn.textContent = 'Añadido';
     } catch (e) {
-        console.warn('[EjUsos] anadir sugerido:', e);
+        console.warn('[EjUsos] añadir sugerido:', e);
         if (btn) { btn.disabled = false; btn.textContent = '+ Añadir'; }
     }
     // con la biblioteca abierta el alta es directa: la ficha sigue siendo la del ejercicio que se estaba viendo

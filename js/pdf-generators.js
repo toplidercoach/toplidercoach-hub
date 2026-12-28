@@ -107,7 +107,7 @@ async function exportarFichaJugadorPDF() {
     // ===== DETALLE PARTIDOS =====
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.text('PARTICIPACION POR PARTIDO', 15, y);
+    doc.text('PARTICIPACIÓN POR PARTIDO', 15, y);
     y += 8;
     
     if (stats && stats.length > 0) {
@@ -695,7 +695,7 @@ async function dibujarJugadorCardCompacta(doc, jugador, x, y, ancho, alto, color
                 y += 10;
                 doc.setFontSize(14);
                 doc.setFont('helvetica', 'bold');
-                doc.text('ESTADISTICAS POR JUGADOR', 105, y, { align: 'center' });
+                doc.text('ESTADÍSTICAS POR JUGADOR', 105, y, { align: 'center' });
                 y += 10;
                 
                 const tableData = stats.map(s => [
@@ -759,7 +759,7 @@ async function dibujarJugadorCardCompacta(doc, jugador, x, y, ancho, alto, color
             doc.setTextColor(255);
             doc.setFontSize(22);
             doc.setFont('helvetica', 'bold');
-            doc.text('ESTADISTICAS DE TEMPORADA', 105, 20, { align: 'center' });
+            doc.text('ESTADÍSTICAS DE TEMPORADA', 105, 20, { align: 'center' });
             doc.setFontSize(14);
             doc.text(`${clubData?.name || 'Mi Club'} - ${temp?.name || 'Temporada'}${compSel ? ' - ' + compSel : ''}`, 105, 35, { align: 'center' });
             

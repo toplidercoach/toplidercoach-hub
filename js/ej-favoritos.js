@@ -87,7 +87,7 @@
             + '<div class="info"><div class="titulo">' + esc(x.titulo) + '</div><div class="tags">'
             + (x.tema ? '<span class="tag">' + esc(x.tema) + '</span>' : '') + (x.dificultad ? '<span class="tag dificultad">Dif: ' + esc(x.dificultad) + '</span>' : '') + (x.num_jugadores ? '<span class="tag">👥 ' + esc(x.num_jugadores) + '</span>' : '')
             + '</div></div>'
-            + '<button class="btn-agregar" data-ejercicio=\'' + JSON.stringify(data).replace(/'/g, '&#39;') + '\' onclick="event.stopPropagation(); agregarEjercicioDesdeBoton(this)">+ Anadir</button>'
+            + '<button class="btn-agregar" data-ejercicio=\'' + JSON.stringify(data).replace(/'/g, '&#39;') + '\' onclick="event.stopPropagation(); agregarEjercicioDesdeBoton(this)">+ Añadir</button>'
             + '</div>';
     }
     async function renderFavoritos() {

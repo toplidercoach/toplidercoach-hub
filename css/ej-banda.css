@@ -70,7 +70,7 @@
 .ejb-marca-fila { display: flex; align-items: baseline; gap: 8px; }
 .ejb-marca-fila b { font-size: 26px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ejb-marca-fila span { font-size: 13px; color: #cbd5e1; }
-.ejb-marca-fila em { margin-left: auto; font-style: normal; font-size: 20px; line-height: 1; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; color: #c4b5fd; }
+.ejb-marca-fila em { white-space: nowrap; margin-left: auto; font-style: normal; font-size: 20px; line-height: 1; font-weight: 800; letter-spacing: .5px; font-variant-numeric: tabular-nums; color: #c4b5fd; }
 .ejb-marca-barra { display: flex; gap: 3px; height: 6px; }
 .ejb-marca-barra i { min-width: 0; border-radius: 3px; background: #a78bfa; transition: flex-grow .25s ease; }
 .ejb-marca-barra i.por { background: #fbbf24; }

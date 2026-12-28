@@ -153,7 +153,7 @@ async function cmPfSes2CargarBaseRpe() {
         });
         cmPfSes2.baseCargado = true;
         cmPfSes2Render();
-    } catch (e) { cmPfSes2.baseCargado = true; console.warn('[PrepFisica] Linea base UA/km:', e); }
+    } catch (e) { cmPfSes2.baseCargado = true; console.warn('[PrepFisica] Línea base UA/km:', e); }
 }
 
 // ---------- Estado interna/externa de un jugador ----------
@@ -172,7 +172,7 @@ function cmPfSes2EstadoIE(f, stats) {
     if (!s || !(s.sd > 0)) return { tipo: null };
     var zg = (f.srpekm - s.media) / s.sd;
     return { tipo: zg >= 0.75 ? 'fatiga' : (zg <= -0.75 ? 'sobrado' : 'ok'), ind: false, pct: null,
-        txt: 'Provisional: comparado con el grupo de hoy (aun sin linea base propia, minimo 3 entrenos con RPE y GPS en 28 dias)' };
+        txt: 'Provisional: comparado con el grupo de hoy (aun sin línea base propia, mínimo 3 entrenos con RPE y GPS en 28 días)' };
 }
 function cmPfSes2CeldaIE(f, stats) {
     var e = cmPfSes2EstadoIE(f, stats);
@@ -191,11 +191,11 @@ async function cmPfSes2SincronizarMinutos(sessionId, silencioso) {
         var sr = await supabaseClient.from('cm_pf_gps_sessions').select('id, session_date, session_type').eq('id', sessionId).single();
         var ses = sr.data;
         if (!ses) return;
-        if (ses.session_type === 'match') { if (!silencioso) showToast('En partidos los minutos van por las estadisticas del partido'); return; }
+        if (ses.session_type === 'match') { if (!silencioso) showToast('En partidos los minutos van por las estadísticas del partido'); return; }
 
         var tr = await supabaseClient.from('training_sessions').select('id').eq('club_id', clubId).eq('session_date', ses.session_date);
         var tids = (tr.data || []).map(function (t) { return t.id; });
-        if (!tids.length) { if (!silencioso) showToast('No hay sesion del planificador el ' + cmPfFormatFecha(ses.session_date), 'warning'); return; }
+        if (!tids.length) { if (!silencioso) showToast('No hay sesión del planificador el ' + cmPfFormatFecha(ses.session_date), 'warning'); return; }
 
         var gr = await supabaseClient.from('cm_pf_gps_player_data').select('player_id, duration_min')
             .eq('session_id', sessionId).eq('segment_name', 'TOTAL').eq('archived', false).not('duration_min', 'is', null);
@@ -270,7 +270,7 @@ var CMPFSES2_HISTKEYS = ['td', 'mmin', 'hsr', 'hsrmin', 'spr', 'nspr', 'vmax', '
                     cmPfSes2CargarHistorico();
                     cmPfSes2CargarRpe();
                 };
-                console.log('[PrepFisica] Informe de sesion mejorado activo (v3 con historico)');
+                console.log('[PrepFisica] Informe de sesión mejorado activo (v3 con histórico)');
             }
         }
     }, 300);
@@ -564,11 +564,11 @@ function cmPfSes2Chips(filas, stats) {
         var nueva = cmPfSes2.refsCargadas && tVmax.pvmax !== null && tVmax.pvmax >= 100;
         var extra = nueva ? ' (record personal)' : '';
         add('info', 'Vmax del dia: ' + tVmax.nombre + ' ' + tVmax.vmax + extra,
-            'Vmax del dia: <b>' + tVmax.nombre + ' ' + tVmax.vmax + '</b>' + extra);
+            'Vmax del día: <b>' + tVmax.nombre + ' ' + tVmax.vmax + '</b>' + extra);
     }
     if (tTd && tTd.td !== null) {
         add('info', 'Mas volumen: ' + tTd.nombre + ' ' + Math.round(tTd.td) + 'm',
-            'Mas volumen: <b>' + tTd.nombre + ' ' + Math.round(tTd.td) + 'm</b>');
+            'Más volumen: <b>' + tTd.nombre + ' ' + Math.round(tTd.td) + 'm</b>');
     }
     if (tMmin && tMmin.mmin !== null) {
         add('info', 'Mayor ritmo: ' + tMmin.nombre + ' ' + tMmin.mmin + ' m/min',
@@ -580,7 +580,7 @@ function cmPfSes2Chips(filas, stats) {
             add('alerta', f.nombre + ': ritmo muy por debajo del grupo (' + f.mmin + ' m/min)');
         }
         if (f.pvmax !== null && f.pvmax >= 95) {
-            add('aviso', f.nombre + ': exposicion a velocidad maxima (' + f.pvmax + '% de su Vmax)');
+            add('aviso', f.nombre + ': exposición a velocidad máxima (' + f.pvmax + '% de su Vmax)');
         }
         var ie = cmPfSes2EstadoIE(f, stats);
         if (ie.ind && ie.tipo === 'fatiga') add('alerta', f.nombre + ': posible fatiga, coste percibido +' + ie.pct + '% sobre su media');
@@ -724,11 +724,11 @@ function cmPfSes2Render() {
         (ses.duration_min ? '<div style="color:#94a3b8;font-size:12px;margin-top:2px">' + ses.duration_min + ' min</div>' : '') +
         '<div class="cmpfses2-vistas">' +
             '<button class="cmpfses2-vbtn' + (cmPfSes2.vista === 'tabla' ? ' act' : '') + '" onclick="cmPfSes2CambiarVista(\'tabla\')">Tabla</button>' +
-            '<button class="cmpfses2-vbtn' + (cmPfSes2.vista === 'graficas' ? ' act' : '') + '" onclick="cmPfSes2CambiarVista(\'graficas\')">Graficas</button>' +
-            (cmPfSes2.vista === 'tabla' && !esEj ? '<button class="cmpfses2-hbtn' + (cmPfSes2.vsHist ? ' act' : '') + '" onclick="cmPfSes2ToggleHist()" title="Mostrar bajo cada valor la diferencia con la media del jugador en las ultimas 4 semanas (mismo tipo de sesion)">vs 4 sem: ' + (cmPfSes2.vsHist ? 'ON' : 'OFF') + '</button>' : '') +
+            '<button class="cmpfses2-vbtn' + (cmPfSes2.vista === 'graficas' ? ' act' : '') + '" onclick="cmPfSes2CambiarVista(\'graficas\')">Gráficas</button>' +
+            (cmPfSes2.vista === 'tabla' && !esEj ? '<button class="cmpfses2-hbtn' + (cmPfSes2.vsHist ? ' act' : '') + '" onclick="cmPfSes2ToggleHist()" title="Mostrar bajo cada valor la diferencia con la media del jugador en las últimas 4 semanas (mismo tipo de sesión)">vs 4 sem: ' + (cmPfSes2.vsHist ? 'ON' : 'OFF') + '</button>' : '') +
             '<div style="display:flex;gap:6px;margin-left:auto">' +
                 (conPorteros ? '<button class="cmpfses2-vbtn" onclick="cmPfSes2PorterosAbrir()" title="Meter o corregir a mano los datos de los porteros que llevan el GPS UBIKO">+ Porteros</button>' : '') +
-                '<button class="cmpfses2-vbtn" onclick="cmPfSes2SincronizarMinutos(cmPfSes2.ses.id,false)" title="Copiar los minutos del GPS de cada jugador a su ficha de asistencia (duracion real)">Sync min.</button>' +
+                '<button class="cmpfses2-vbtn" onclick="cmPfSes2SincronizarMinutos(cmPfSes2.ses.id,false)" title="Copiar los minutos del GPS de cada jugador a su ficha de asistencia (duración real)">Sync min.</button>' +
                 '<button class="cmpfses2-vbtn" onclick="cmPfSes2ExportPdf()">PDF</button>' + '<button class="cmpfses2-vbtn act" onclick="cmPfInformeSesion()" title="Informe diario completo: portada, datos por tarea, barras, real contra plan, fichas por jugador y hoja semanal">Informe PDF</button>' + '<button class="cmpfses2-vbtn act" onclick="cmPfInformeMicrociclo()" title="Informe del microciclo: partido anterior + entrenamientos hasta la víspera del siguiente">Informe microciclo</button>' +
                 '<button class="cmpfses2-vbtn" onclick="cmPfSes2ExportCsv()">CSV</button>' +
             '</div>' +
@@ -785,7 +785,7 @@ function cmPfSes2HtmlCabEj(filas, stats) {
         var e = cmPfSes2.ej ? cmPfSes2.ej[ref] : undefined;
         if (e === undefined) { cmPfSes2CargarEjercicio(ref); e = null; }
         if (e === null) sub = 'Cargando ejercicio del banco...';
-        else if (e === false) sub = '<span style="color:#fcd34d">Ejercicio de la sesion planificada que no esta en tu banco</span>';
+        else if (e === false) sub = '<span style="color:#fcd34d">Ejercicio de la sesión planificada que no esta en tu banco</span>';
         else {
             nombre = esc(e.name || cmPfSes2.segmento);
             var partes = [];
@@ -909,7 +909,7 @@ function cmPfSes2HtmlTabla(filas, stats) {
     }
 
     return '<div style="overflow-x:auto"><table class="cmpfses2-tabla"><thead>' + thead + '</thead><tbody>' + tbody + resumen + filasPos + '</tbody></table></div>' +
-        (!conIE ? '<div class="cmpfses2-leyenda">Vista de ejercicio: datos solo de esta tarea. Verde/rojo: por encima/debajo de la media del grupo (&plusmn;0,75 desv.tip.) &middot; HSR&gt;19 / &gt;21 / &gt;24: metros por encima de esa velocidad (km/h) &middot; ACC y DEC: numero de acciones por encima de 2,5 / 3 / 4 m/s&sup2; &middot; El RPE no se muestra aqui porque es de la sesion completa &middot; ' + filas.length + ' jugadores</div>' :
+        (!conIE ? '<div class="cmpfses2-leyenda">Vista de ejercicio: datos solo de esta tarea. Verde/rojo: por encima/debajo de la media del grupo (&plusmn;0,75 desv.tip.) &middot; HSR&gt;19 / &gt;21 / &gt;24: metros por encima de esa velocidad (km/h) &middot; ACC y DEC: número de acciones por encima de 2,5 / 3 / 4 m/s&sup2; &middot; El RPE no se muestra aquí porque es de la sesión completa &middot; ' + filas.length + ' jugadores</div>' :
         '<div class="cmpfses2-leyenda">' + (cmPfSes2Marca(filas) === 'soccerlab' ? 'GPS SoccerLab &middot; HI&gt;25: metros a mas de 25 km/h (alta intensidad) &middot; HSR&gt;20,1: metros a mas de 20,1 km/h &middot; ACC&gt;2 / DEC&gt;2: numero total de aceleraciones y deceleraciones por encima de 2 m/s&sup2; &middot; Min: duracion de la sesion (en partidos, minutos jugados) &middot; P.Load: Player Load 3D &middot; TRIMP: carga interna por pulso &middot; ' : '') + 'Verde/rojo: por encima/debajo de la media del grupo (&plusmn;0,75 desv.tip.) &middot; %VmaxInd: velocidad del dia respecto a la maxima historica del jugador en sesiones anteriores (amarillo &ge;95%; "-" si aun no hay historial previo) &middot; Clic en una cabecera para ordenar &middot; sRPE = RPE &times; min (Foster) &middot; UA/km = coste percibido por km recorrido:  alto = corri&oacute; poco para lo que le cost&oacute; &middot; I/E: &#9888; posible fatiga, &#9889; va sobrado, &#10003; concuerdan (contra la media del propio jugador en 28 d&iacute;as; atenuado = provisional, comparado con el grupo)' + notaHist + ' &middot; ' + filas.length + ' jugadores en segmento ' + cmPfSes2.segmento + '</div>');
 }
 
@@ -931,7 +931,7 @@ function cmPfSes2HtmlPorteros(porteros) {
         h += '</tr>';
     });
     h += '</tbody></table></div>' +
-        '<div class="cmpfses2-leyenda">Los porteros llevan otro GPS (UBIKO): sus datos no entran en las medias, los colores ni los avisos de la tabla de jugadores de campo. HSR, Spr y ACC/DEC exp son los que calcula la plataforma de UBIKO. Para corregirlos, boton "+ Porteros".</div></div>';
+        '<div class="cmpfses2-leyenda">Los porteros llevan otro GPS (UBIKO): sus datos no entran en las medias, los colores ni los avisos de la tabla de jugadores de campo. HSR, Spr y ACC/DEC exp son los que calcula la plataforma de UBIKO. Para corregirlos, botón "+ Porteros".</div></div>';
     return h;
 }
 
@@ -1022,7 +1022,7 @@ async function cmPfSes2PorterosAbrir() {
             if (d.segment_name === 'TOTAL' && d.extra_metrics && d.extra_metrics.gps_brand === 'ubiko') yaUbiko[d.player_id] = d;
         });
         todos.forEach(function (p) { if (yaUbiko[p.id] && lista.indexOf(p) === -1) lista.push(p); });
-        if (!lista.length) { showToast('No hay ningun jugador con posicion "portero" en la plantilla', 'warning'); return; }
+        if (!lista.length) { showToast('No hay ningún jugador con posición "portero" en la plantilla', 'warning'); return; }
         cmPfSes2Por.jugadores = lista;
 
         var actual = function (d, k) {
@@ -1045,7 +1045,7 @@ async function cmPfSes2PorterosAbrir() {
         var h = '<div style="background:#0f172a;border:1px solid #fbbf24;border-radius:14px;max-width:760px;width:100%;padding:20px;color:#e2e8f0;max-height:90vh;overflow-y:auto">' +
             '<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">Porteros &middot; GPS UBIKO</h3>' +
             '<button style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer" onclick="cmPfSes2PorterosCerrar()">x</button></div>' +
-            '<p style="color:#94a3b8;font-size:12px;margin:6px 0 14px">Copia los datos de la tabla "Resumen de la sesion" de UBIKO tal como salen alli (distancias en km, con coma). Deja en blanco al portero que no haya entrenado. Si un portero ya tenia datos, aparecen para corregirlos.</p>';
+            '<p style="color:#94a3b8;font-size:12px;margin:6px 0 14px">Copia los datos de la tabla "Resumen de la sesión" de UBIKO tal como salen allí (distancias en km, con coma). Deja en blanco al portero que no haya entrenado. Si un portero ya tenia datos, aparecen para corregirlos.</p>';
         lista.forEach(function (p, i) {
             var d = yaUbiko[p.id] || null;
             h += '<div style="background:#1e293b;border-radius:10px;padding:12px;margin-bottom:10px">' +
@@ -1082,11 +1082,11 @@ async function cmPfSes2PorterosGuardar() {
         if (!fila) return;
         // Avisos de unidades: la distancia va en km, no en metros
         if (fila.total_distance_m !== null && fila.total_distance_m > 30000) aviso = p.name + ': la distancia va en km (por ejemplo 3,95), no en metros';
-        if (fila.max_speed_kmh !== null && fila.max_speed_kmh > 45) aviso = p.name + ': revisa la velocidad maxima';
+        if (fila.max_speed_kmh !== null && fila.max_speed_kmh > 45) aviso = p.name + ': revisa la velocidad máxima';
         rows.push(fila);
     });
     if (aviso) { showToast(aviso, 'error'); return; }
-    if (!rows.length) { showToast('No has metido datos de ningun portero'); return; }
+    if (!rows.length) { showToast('No has metido datos de ningún portero'); return; }
 
     var btn = document.getElementById('cmpfses2-por-guardar');
     if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
@@ -1187,7 +1187,7 @@ async function cmPfSes2VerSesionJugador(sessionId, original) {
         ov.onclick = function (e) { if (e.target === ov) document.body.removeChild(ov); };
         ov.innerHTML = html;
         document.body.appendChild(ov);
-    } catch (e) { showToast('Error cargando sesion'); }
+    } catch (e) { showToast('Error cargando sesión'); }
 }
 
 (function () {
@@ -1224,7 +1224,7 @@ function cmPfSes2HtmlGraficas(filas) {
     var altura = Math.max(220, filas.length * 26 + 60);
 
     return '<div class="cmpfses2-gbox">' +
-            '<h4>Comparativa por metrica' +
+            '<h4>Comparativa por métrica' +
                 '<select class="cmpfses2-sel" onchange="cmPfSes2CambiarMetrica(this.value)">' + metricaOpts + '</select>' +
             '</h4>' +
             '<div class="cmpfses2-gwrap" style="height:' + altura + 'px"><canvas id="cmpfses2-cbar"></canvas></div>' +
@@ -1238,7 +1238,7 @@ function cmPfSes2HtmlGraficas(filas) {
                 '<select class="cmpfses2-sel" onchange="cmPfSes2CambiarRadar(this.value)">' + radarOpts + '</select>' +
             '</h4>' +
             '<div class="cmpfses2-gwrap" style="height:340px;max-width:520px;margin:0 auto"><canvas id="cmpfses2-cradar"></canvas></div>' +
-            '<div class="cmpfses2-leyenda" style="text-align:center">Cada eje se expresa como % del maximo del grupo en esta sesion</div>' +
+            '<div class="cmpfses2-leyenda" style="text-align:center">Cada eje se expresa como % del máximo del grupo en esta sesión</div>' +
         '</div>';
 }
 
@@ -1561,12 +1561,12 @@ function cmPfSes2ExportPdf() {
     var yFin = doc.lastAutoTable.finalY + 6;
     doc.setFontSize(7);
     doc.setTextColor(120, 120, 120);
-    doc.text('%VmaxInd: velocidad del dia respecto a la maxima historica del jugador en sesiones anteriores. Zonas: ' +
-        zn.join(' / ') + ' km/h segun configuracion del club.', 12, Math.min(yFin, 200));
+    doc.text('%VmaxInd: velocidad del día respecto a la máxima histórica del jugador en sesiones anteriores. Zonas: ' +
+        zn.join(' / ') + ' km/h según configuración del club.', 12, Math.min(yFin, 200));
     doc.text('Generado con TopLiderCoach el ' + new Date().toLocaleDateString('es-ES') + ' a las ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }), 12, Math.min(yFin + 4, 204));
 
     doc.save(cmPfSes2NombreArchivo('pdf'));
     if (typeof showToast === 'function') showToast('PDF descargado');
 }
 
-console.log('[PrepFisica] cm-prepfisica-sesion.js v7 cargado (tabla + graficas + historico + PDF/CSV + marcas de GPS + porteros)');
+console.log('[PrepFisica] cm-prepfisica-sesion.js v7 cargado (tabla + gráficas + histórico + PDF/CSV + marcas de GPS + porteros)');

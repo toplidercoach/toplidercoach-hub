@@ -482,6 +482,14 @@
             font-size: 20px;
             color: #1f2937;
         }
+
+        /* Cabeceras de color con texto blanco: el titulo hereda el blanco (antes salia oscuro sobre oscuro) */
+        .modal-header[style*="color: white"] h3,
+        .modal-header[style*="color:white"] h3,
+        .modal-header[style*="color:#fff"] h3,
+        .modal-header[style*="color: #fff"] h3 {
+            color: inherit;
+        }
         
         .modal-close {
             background: none;

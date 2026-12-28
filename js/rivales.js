@@ -7,9 +7,9 @@ var RV_POSICIONES = ['Portero','Lateral Dcho.','Lateral Izdo.','Central','Centra
 
 var RV_LINEAS = [
     { label: 'Porteros',          color: '#22c55e', poss: ['Portero'] },
-    { label: 'Linea defensiva',   color: '#3b82f6', poss: ['Lateral Dcho.','Lateral Izdo.','Central','Central Dcho.','Central Izdo.','LT Dcho.','LT Izdo.'] },
-    { label: 'Linea medio campo', color: '#f59e0b', poss: ['Mediocentro','MCD','MCO','Mediapunta','Interior'] },
-    { label: 'Linea delanteros',  color: '#ef4444', poss: ['Ext Dcho.','Ext Izdo.','Delantero','2º Punta'] }
+    { label: 'Línea defensiva',   color: '#3b82f6', poss: ['Lateral Dcho.','Lateral Izdo.','Central','Central Dcho.','Central Izdo.','LT Dcho.','LT Izdo.'] },
+    { label: 'Línea medio campo', color: '#f59e0b', poss: ['Mediocentro','MCD','MCO','Mediapunta','Interior'] },
+    { label: 'Línea delanteros',  color: '#ef4444', poss: ['Ext Dcho.','Ext Izdo.','Delantero','2º Punta'] }
 ];
 
 var rvEquipos = [];
@@ -138,6 +138,27 @@ async function rvCargar() {
         if (res.error) throw res.error;
         rvEquipos = res.data || [];
 
+        // Partidos del club: unen cada equipo rival con los rivales de Partidos por el nombre
+        rvPartidos = [];
+        try {
+            var resP = await supabaseClient
+                .from('matches')
+                .select('id, opponent, match_date, home_away, result, team_goals, opponent_goals')
+                .eq('club_id', cId)
+                .order('match_date', { ascending: false });
+            if (!resP.error) rvPartidos = resP.data || [];
+        } catch (eP) { console.warn('Rivales: no se pudieron leer los partidos', eP); }
+
+        // Se llega desde un partido: abrir la ficha de ese rival
+        var pedido = rvAbrirPendiente; rvAbrirPendiente = null;
+        if (pedido) {
+            var encontrado = rvEquipos.find(function(e) { return rvNorm(e.nombre) === rvNorm(pedido); });
+            if (encontrado) rvEquipoSel = encontrado.id;
+            else setTimeout(function() {
+                rvConfirm('«' + rvEscapar(pedido) + '» todavía no tiene ficha en Rivales. ¿La creo ahora?', function() { rvCrearEquipo(pedido); });
+            }, 50);
+        }
+
         if (rvEquipoSel && !rvEquipos.some(function(e) { return e.id === rvEquipoSel; })) rvEquipoSel = null;
         if (!rvEquipoSel && rvEquipos.length > 0) rvEquipoSel = rvEquipos[0].id;
 
@@ -149,6 +170,69 @@ async function rvCargar() {
     }
 }
 
+// ---------- Unión con Partidos (por el nombre del rival) ----------
+var rvPartidos = [];
+var rvAbrirPendiente = null;
+// Mismo nombre aunque cambien mayúsculas, tildes o espacios
+function rvNorm(t) {
+    return String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+}
+// Desde Partidos: abre Rivales con la ficha del equipo de ese nombre (o propone crearla)
+function rvAbrirPorNombre(nombre) {
+    nombre = String(nombre || '').trim();
+    if (!nombre) { showToast('Este partido no tiene rival escrito'); return; }
+    rvAbrirPendiente = nombre;
+    cambiarSubTab('matchstats', 'rivales', document.querySelector('#modulo-matchstats .sub-tab[onclick*="\'rivales\'"]'));
+}
+async function rvCrearEquipo(nombre) {
+    try {
+        var cId = window.clubId || clubId;
+        var res = await supabaseClient.from('equipos_rivales').insert({ club_id: cId, nombre: nombre }).select('id').single();
+        if (res.error) throw res.error;
+        rvEquipoSel = res.data.id;
+        showToast('Equipo creado');
+        rvCargar();
+    } catch (e) {
+        showToast('Error al crear: ' + e.message);
+    }
+}
+function rvPartidosDe(nombre) {
+    var n = rvNorm(nombre);
+    return rvPartidos.filter(function(p) { return rvNorm(p.opponent) === n; });
+}
+// Lista de partidos contra el equipo abierto
+function rvPartidosHtml(nombre) {
+    var ps = rvPartidosDe(nombre);
+    if (!ps.length) return '<div class="rv-sub" style="margin-top:6px">Sin partidos contra este equipo en Partidos. Se unen solos cuando el rival del partido se llama igual.</div>';
+    var chips = ps.slice(0, 8).map(function(p) {
+        var f = String(p.match_date || '').split('-');
+        var fecha = f.length === 3 ? f[2] + '/' + f[1] + '/' + f[0].slice(2) : '';
+        var donde = p.home_away === 'home' ? 'en casa' : 'fuera';
+        var txt, col;
+        if (p.result) {
+            txt = (p.team_goals || 0) + '-' + (p.opponent_goals || 0);
+            col = p.result === 'win' ? '#22c55e' : p.result === 'draw' ? '#eab308' : '#ef4444';
+        } else { txt = 'por jugar'; col = '#38bdf8'; }
+        return '<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #334155;border-radius:999px;font-size:12px;color:#cbd5e1;background:#0f172a">'
+            + fecha + ' · ' + donde + ' · <b style="color:' + col + '">' + txt + '</b></span>';
+    }).join('');
+    return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px">'
+        + '<span style="font-size:12px;color:#94a3b8;font-weight:600">Partidos (' + ps.length + '):</span>' + chips
+        + (ps.length > 8 ? '<span style="font-size:12px;color:#64748b">y ' + (ps.length - 8) + ' más</span>' : '') + '</div>'
+        + '<div class="rv-sub" style="margin-top:0">Los goles van con los tuyos primero.</div>';
+}
+// Rivales que salen en Partidos y aún no tienen ficha
+function rvSinFicha() {
+    var vistos = {}, out = [];
+    rvEquipos.forEach(function(e) { vistos[rvNorm(e.nombre)] = true; });
+    rvPartidos.forEach(function(p) {
+        var n = rvNorm(p.opponent);
+        if (!n || vistos[n]) return;
+        vistos[n] = true; out.push(String(p.opponent).trim());
+    });
+    return out.sort(function(a, b) { return a.localeCompare(b, 'es'); });
+}
+
 async function rvCargarJugadores() {
     rvJugadores = [];
     if (!rvEquipoSel) return;
@@ -158,7 +242,8 @@ async function rvCargarJugadores() {
         .eq('equipo_rival_id', rvEquipoSel)
         .order('dorsal');
     if (res.error) { console.error(res.error); return; }
-    rvJugadores = res.data || [];
+    // El dorsal se guarda como texto: se ordena como numero (2, 3, 10) y no como 10, 14, 2
+    rvJugadores = (res.data || []).slice().sort(function(a, b) { var na = parseInt(a.dorsal, 10), nb = parseInt(b.dorsal, 10); if (isNaN(na)) na = 9999; if (isNaN(nb)) nb = 9999; return na - nb; });
 }
 
 // ---------- Render ----------
@@ -183,6 +268,14 @@ function rvRender() {
         });
     }
 
+    var sinFicha = rvSinFicha();
+    if (sinFicha.length) {
+        eqHtml += '<div class="rv-sub" style="margin:14px 0 6px">Rivales de tus partidos que aún no tienen ficha:</div>';
+        sinFicha.forEach(function(n) {
+            eqHtml += '<button class="rv-btn" style="display:block;width:100%;text-align:left;margin-bottom:6px;background:#0f172a;border:1px dashed #475569;color:#cbd5e1;white-space:normal" data-nombre="' + rvEscapar(n).replace(/"/g, '&quot;') + '" onclick="rvCrearEquipo(this.dataset.nombre)" title="Crear la ficha de este equipo">+ ' + rvEscapar(n) + '</button>';
+        });
+    }
+
     var eqSel = rvEquipos.find(function(e) { return e.id === rvEquipoSel; });
     var jgHtml = '';
     if (!eqSel) {
@@ -192,6 +285,7 @@ function rvRender() {
             + '<div class="rv-titulo" style="margin:0">👥 ' + rvEscapar(eqSel.nombre) + ' <span style="color:#64748b;font-size:13px;font-weight:400">(' + rvJugadores.length + ' jugadores)</span></div>'
             + '<button class="rv-btn" onclick="rvNuevoJugador()">+ Añadir jugador</button>'
             + '</div>'
+            + rvPartidosHtml(eqSel.nombre)
             + '<div class="rv-sub">Solo el nombre es obligatorio. La ficha completa (foto, pie, stats, análisis...) se usa también en Análisis de Rivales.</div>';
 
         var usados = {};
@@ -243,6 +337,9 @@ async function rvNuevoEquipo() {
     var input = document.getElementById('rv-nuevo-nombre');
     var nombre = input ? input.value.trim() : '';
     if (!nombre) { showToast('Escribe el nombre del equipo rival'); return; }
+    // No crear dos equipos con el mismo nombre: se abre el que ya existe
+    var repetido = (rvEquipos || []).find(function (e) { return String(e.nombre || '').trim().toLowerCase() === nombre.toLowerCase(); });
+    if (repetido) { showToast('Ese equipo ya existe. Te lo abro.'); if (input) input.value = ''; rvSeleccionar(repetido.id); return; }
     try {
         var cId = window.clubId || clubId;
         var res = await supabaseClient

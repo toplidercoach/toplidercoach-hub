@@ -64,6 +64,15 @@ async function gpsCmpCargar(forzar) {
         var rm = await supabaseClient.from('matches').select('match_date, opponent').eq('club_id', clubId);
         if (rm.error) throw rm.error;
 
+        // Solo la temporada activa: sin esto, Sesiones, Partidos y Jugadores mezclaban temporadas
+        if (typeof seasonId !== 'undefined' && seasonId) {
+            var rt = await supabaseClient.from('seasons').select('start_date, end_date').eq('id', seasonId).maybeSingle();
+            var temp = rt && rt.data;
+            if (temp && (temp.start_date || temp.end_date)) {
+                sesGps = sesGps.filter(function (s) { return (!temp.start_date || s.session_date >= temp.start_date) && (!temp.end_date || s.session_date <= temp.end_date); });
+            }
+        }
+
         var nombres = {};
         (rj.data || []).forEach(function (j) { nombres[j.id] = j.name; });
         var rival = {}, nombrePlan = {};
@@ -259,13 +268,13 @@ function gpsCmpHtmlUnidades() {
         var val = function (u) { return (porSes && u.n) ? u.v[m.k] / u.n : u.v[m.k]; };
         var b = val(base);
         return '<tr' + (porSes ? ' style="background:#f5f3ff"' : '') + '><td style="font-weight:600">' + m.lbl + (modo === 'micro' ? (porSes ? ' por sesión' : ' total') : '') + '</td><td style="font-weight:700;color:#4c1d95">' + gpsCmpVal(b, m.k) + '</td>' +
-            otros.map(function (u) { var p = gpsCmpDif(val(u), b); return '<td>' + gpsCmpVal(val(u), m.k) + '</td><td style="font-weight:700;color:' + gpsCmpDifColor(p) + '">' + gpsCmpDifTxt(p) + '</td>'; }).join('') + '</tr>';
+            otros.map(function (u) { var p = gpsCmpDif(b, val(u)); return '<td>' + gpsCmpVal(val(u), m.k) + '</td><td style="font-weight:700;color:' + gpsCmpDifColor(p) + '">' + gpsCmpDifTxt(p) + '</td>'; }).join('') + '</tr>';
     };
     var cuerpoT = GPSCMP_MET.map(function (m) { return filaT(m, false); }).join('') + (modo === 'micro' ? GPSCMP_MET.map(function (m) { return filaT(m, true); }).join('') : '');
     var avisoBase = base.falta ? '<div style="font-size:12px;color:#92400e;margin-top:8px">A ' + gpsCmpEsc(base.corto) + ' le falta GPS en ' + (base.plan - base.n) + ' de sus ' + base.plan + ' sesiones' + (base.enCurso ? ' (la semana sigue en curso)' : '') + '. Fíate de las filas «por sesión».</div>' : '';
     var cajaTabla = '<div class="gpscmp-caja"><div style="font-size:15px;font-weight:700;margin-bottom:10px">' + gpsCmpEsc(base.nombre) + (otros.length ? ' frente a ' + otros.map(function (u) { return gpsCmpEsc(u.corto); }).join(', ') : '') + '</div>' +
         selector + '<div style="overflow-x:auto"><table class="gpscmp-t"><thead>' + thead + '</thead><tbody>' + cuerpoT + '</tbody></table></div>' +
-        (otros.length ? '<div style="font-size:11px;color:#475569;margin-top:8px">DIF. = cuánto más o menos que ' + gpsCmpEsc(base.corto) + '. En ámbar, diferencias del ' + GPSCMP_DIF + ' % o más.</div>' : '<div style="font-size:12px;color:#475569;margin-top:8px">Añade algo con lo que comparar: pulsa una fila del ranking o usa «+ Añadir».</div>') + avisoBase + '</div>';
+        (otros.length ? '<div style="font-size:11px;color:#475569;margin-top:8px">DIF. = cuánto más o menos hizo ' + gpsCmpEsc(base.corto) + ' que esa columna. En ámbar, diferencias del ' + GPSCMP_DIF + ' % o más.</div>' : '<div style="font-size:12px;color:#475569;margin-top:8px">Añade algo con lo que comparar: pulsa una fila del ranking o usa «+ Añadir».</div>') + avisoBase + '</div>';
 
     // Jugador a jugador
     var D = gpsCmp.datos, idsJug = {};
@@ -288,6 +297,7 @@ function gpsCmpHtmlUnidades() {
         }).join('') + '</tbody></table></div></div>';
 
     var cajaGraf = '<div class="gpscmp-caja"><div style="font-size:15px;font-weight:700;margin-bottom:8px">Evolución · ' + met.lbl.toLowerCase() + (modo === 'micro' && gpsCmp.porSesion ? ' por sesión' : '') + '</div>' +
+        (modo === 'sesion' && unidades.length > 30 ? '<div style="font-size:12px;color:#475569;margin-bottom:6px">La gráfica enseña los 30 entrenamientos más recientes de ' + unidades.length + '.</div>' : '') +
         '<div style="position:relative;height:220px"><canvas id="gpscmp-grafico" role="img" aria-label="Evolución de ' + gpsCmpEsc(met.lbl.toLowerCase()) + ' por ' + palabra[0] + '"></canvas></div></div>';
 
     return '<div class="gpscmp-cols" style="display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:16px;align-items:start">' + cajaRanking +
@@ -306,7 +316,8 @@ function gpsCmpFilasJugadores() {
         s.jug.forEach(function (j) {
             if (s.partido && j.min < GPSCMP_MIN_PARTIDO) return;
             if (!acc[j.jug]) acc[j.jug] = { suma: 0, n: 0 };
-            acc[j.jug].suma += j[k]; acc[j.jug].n++;
+            // En partidos cada uno juega minutos distintos: se compara llevado a 90 minutos
+            acc[j.jug].suma += (s.partido && j.min > 0) ? j[k] * 90 / j.min : j[k]; acc[j.jug].n++;
         });
     });
     var filas = Object.keys(acc).map(function (id) { return { nombre: D.nombres[id] || 'Jugador', n: acc[id].n, total: acc[id].suma, media: acc[id].suma / acc[id].n }; });
@@ -320,7 +331,7 @@ function gpsCmpHtmlJugadores() {
     var micros = gpsCmpUnidades('micro');
     var sel = '<select class="gpscmp-sel" aria-label="Qué sesiones cuentan" onchange="gpsCmpSetAlcance(this.value)">' +
         '<option value="ent"' + (gpsCmp.alcance === 'ent' ? ' selected' : '') + '>Todos los entrenamientos</option>' +
-        '<option value="par"' + (gpsCmp.alcance === 'par' ? ' selected' : '') + '>Partidos (' + GPSCMP_MIN_PARTIDO + ' min o más)</option>' +
+        '<option value="par"' + (gpsCmp.alcance === 'par' ? ' selected' : '') + '>Partidos (' + GPSCMP_MIN_PARTIDO + ' min o más, a 90 min)</option>' +
         micros.slice().reverse().map(function (u) { return '<option value="' + u.id + '"' + (gpsCmp.alcance === u.id ? ' selected' : '') + '>' + gpsCmpEsc(u.nombre) + '</option>'; }).join('') + '</select>';
     var max = R.filas.length ? R.filas[0].media || 1 : 1;
     var filas = R.filas.map(function (f, i) {
@@ -332,7 +343,7 @@ function gpsCmpHtmlJugadores() {
     }).join('');
     return '<div class="gpscmp-caja"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">' +
         '<span style="font-size:15px;font-weight:700;flex:1;min-width:220px">Jugadores ordenados por ' + met.lbl.toLowerCase() + '</span>' + sel + '</div>' +
-        '<div style="font-size:12px;color:#475569;margin-bottom:8px">Media por sesión de cada jugador en ' + R.nSes + (R.nSes === 1 ? ' sesión' : ' sesiones') + ' con GPS. Media del equipo: <strong>' + gpsCmpVal(R.equipo, k) + '</strong>. Ojo con los que tienen pocas sesiones.</div>' +
+        '<div style="font-size:12px;color:#475569;margin-bottom:8px">Media por sesión de cada jugador en ' + R.nSes + (R.nSes === 1 ? ' sesión' : ' sesiones') + ' con GPS' + (gpsCmp.alcance === 'par' ? ', con cada partido llevado a 90 minutos' : '') + '. Media del equipo: <strong>' + gpsCmpVal(R.equipo, k) + '</strong>. Ojo con los que tienen pocas sesiones.</div>' +
         (R.filas.length ? '<div style="overflow-x:auto"><table class="gpscmp-t"><thead><tr><th style="text-align:right">#</th><th style="text-align:left">JUGADOR</th><th></th><th>POR SESIÓN</th><th>SESIONES</th><th>TOTAL</th><th style="text-align:left">FRENTE AL EQUIPO</th></tr></thead><tbody>' + filas + '</tbody></table></div>'
                         : '<div style="color:#475569;font-size:13px">No hay datos GPS para lo elegido.</div>') + '</div>';
 }
@@ -399,7 +410,15 @@ function gpsCmpTablas() {
     var filasC = [];
     GPSCMP_MET.forEach(function (m) { filasC.push([m.lbl + (modo === 'micro' ? ' total' : '') + (m.uni ? ' (' + m.uni + ')' : '')].concat(cols.map(function (u) { return Math.round(u.v[m.k]); }))); });
     if (modo === 'micro') GPSCMP_MET.forEach(function (m) { filasC.push([m.lbl + ' por sesión' + (m.uni ? ' (' + m.uni + ')' : '')].concat(cols.map(function (u) { return Math.round(u.v[m.k] / u.n); }))); });
-    tablas.push({ titulo: 'Comparación', cabecera: ['Dato'].concat(cols.map(function (u) { return u.corto + (modo === 'micro' ? ' (' + u.n + ' ses.)' : ' ' + u.nombre); })), filas: filasC });
+    // Con las diferencias en % (la base frente a cada columna), igual que en pantalla
+    var cabC = ['Dato', base.corto + (modo === 'micro' ? ' (' + base.n + ' ses.)' : ' ' + base.nombre)];
+    otros.forEach(function (u) { cabC.push(u.corto + (modo === 'micro' ? ' (' + u.n + ' ses.)' : ' ' + u.nombre)); cabC.push('Dif. %'); });
+    filasC = filasC.map(function (f) {
+        var out = [f[0], f[1]];
+        for (var i = 2; i < f.length; i++) { var p = gpsCmpDif(f[1], f[i]); out.push(f[i]); out.push(p === null ? '' : gpsCmpDifTxt(p)); }
+        return out;
+    });
+    tablas.push({ titulo: 'Comparación', cabecera: cabC, filas: filasC });
     var ids = {};
     base.ses.forEach(function (s) { s.jug.forEach(function (j) { ids[j.jug] = true; }); });
     tablas.push({ titulo: 'Jugador a jugador · ' + met.lbl.toLowerCase() + (modo === 'micro' ? ' por sesión' : ''), cabecera: ['Jugador'].concat(cols.map(function (u) { return u.corto; })),
@@ -433,7 +452,8 @@ function gpsCmpExportarPDF() {
     var modoLbl = GPSCMP_MODOS.filter(function (m) { return m.k === gpsCmp.modo; })[0].lbl;
     doc.setFillColor(109, 40, 217); doc.rect(0, 0, 297, 16, 'F');
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-    doc.text('Comparador de cargas · ' + modoLbl + ' · ' + gpsCmpMet(gpsCmp.dato).lbl, 10, 10.5);
+    var equipoNom = (typeof clubData !== 'undefined' && clubData && clubData.name) ? clubData.name + ' · ' : '';
+    doc.text(equipoNom + 'Comparador de cargas · ' + modoLbl + ' · ' + gpsCmpMet(gpsCmp.dato).lbl, 10, 10.5);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
     doc.text(gpsCmpFecha(gpsCmpHoy()) + '/' + gpsCmpHoy().substring(0, 4), 287, 10.5, { align: 'right' });
     var y = 22;

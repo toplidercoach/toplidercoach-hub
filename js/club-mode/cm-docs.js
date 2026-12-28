@@ -197,14 +197,42 @@ function cmDocsRenderLista() {
 }
 
 // ========== DESCARGAR ==========
-function cmDocsDescargar(id) {
+// El archivo se abre con un enlace temporal que solo se concede a quien puede ver
+// el documento. No usar getPublicUrl: ese enlace no caduca y no pide contraseña.
+var CMDOCS_ENLACE_SEGUNDOS = 600;
+
+async function cmDocsDescargar(id) {
     var d = null;
     cmDocsLista.forEach(function(x) { if (x.id === id) d = x; });
     if (!d) return;
-    var pub = supabaseClient.storage.from('club-docs').getPublicUrl(d.file_path);
-    var url = pub && pub.data ? pub.data.publicUrl : null;
-    if (url) window.open(url, '_blank');
-    else showToast('No se pudo obtener el enlace', 'error');
+
+    // La pestaña se abre antes de pedir el enlace: si se abre después de esperar,
+    // Safari y otros navegadores la bloquean.
+    var ventana = window.open('', '_blank');
+    if (ventana) {
+        try {
+            ventana.opener = null;
+            ventana.document.title = 'Abriendo documento';
+            ventana.document.body.textContent = 'Abriendo documento...';
+        } catch (e) { /* solo es el texto de espera */ }
+    }
+
+    var url = null;
+    try {
+        var r = await supabaseClient.storage.from('club-docs').createSignedUrl(d.file_path, CMDOCS_ENLACE_SEGUNDOS);
+        if (r.error) throw r.error;
+        url = r.data && r.data.signedUrl;
+    } catch (e) {
+        console.error('[Docs] Error al abrir:', e);
+    }
+
+    if (!url) {
+        if (ventana) ventana.close();
+        showToast('No se pudo abrir el documento. Cierra sesión, vuelve a entrar y prueba otra vez.', 'error');
+        return;
+    }
+    if (ventana) ventana.location.replace(url);
+    else showToast('El navegador ha bloqueado la pestaña. Permite las ventanas emergentes y prueba otra vez.', 'error');
 }
 
 // ========== SUBIR ==========
