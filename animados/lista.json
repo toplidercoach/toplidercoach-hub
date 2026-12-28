@@ -2544,6 +2544,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "28991": {
+   "titulo": "NURI SAHIN, PARTIDO SECTOR CENTRAL Y LATERAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "29011": {
    "titulo": "THOMAS FRANK,COMBINACIÓN POSICIONAL Y ATAQUE DEFENSA 5X5",
    "estado": "prueba",
@@ -2573,6 +2579,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "29211": {
+   "titulo": "IMANOL ALGUACIL,VELOCIDAD Y DUELO1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "29217": {
    "titulo": "GUARDIOLA, FINALIZACIÓN FÍSICA INDIVIDUAL",
@@ -2646,6 +2658,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "29567": {
+   "titulo": "OKAN BURUK, JUEGO AÉREO DEFENSIVO, DESPEJE E INTERCEPTACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "29578": {
    "titulo": "HANSI FLICK, TERCER HOMBRE",
    "estado": "prueba",
@@ -2658,6 +2676,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "29616": {
+   "titulo": "KLOPP, 4 vs 4 +1 Y TRANSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "29653": {
    "titulo": "KLOPP, RUEDA DE PASES",
    "estado": "prueba",
@@ -2669,6 +2693,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "29679": {
+   "titulo": "GUARDIOLA, JUEGO POSICIONAL 4 VS 4 +4",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "29709": {
    "titulo": "NESTOR LORENZO, FINALIZACIÓN 2X1+1",
@@ -2699,6 +2729,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "29755": {
+   "titulo": "ARNE SLOT, PROGRESIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "29796": {
    "titulo": "SEAN DYCHE, FINALIZACIÓN FÍSICO TÉCNICA Y DUELO 2X2",
@@ -2735,6 +2771,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "29868": {
+   "titulo": "NURI SAHIN,POSESION 5X5+2",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "30074": {
    "titulo": "THIAGO MOTTA SALIDA DE BALÓN Y JUEGO INTERIOR",
@@ -2807,6 +2849,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "30302": {
+   "titulo": "POSTECOGLOU, COMBINACIÓN EXTERIOR, FINALIZACIÓN Y POSESIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "30309": {
    "titulo": "NIKO KOVAC, SALIDA DE BALÓN, FINALIZACIÓN + TRANSICIÓN",
@@ -2940,6 +2988,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "30877": {
+   "titulo": "ARNE SLOT, RONDO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "31035": {
    "titulo": "CESC FÁBREGAS, JUEGO DE POSICIÓN",
    "estado": "prueba",
@@ -2988,6 +3042,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "31169": {
+   "titulo": "MARCELINO, BLOQUE BAJO DEFENSIVO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "31171": {
    "titulo": "ROBERTO MÁRTINEZ,FÍSICO TÉCNICO",
    "estado": "prueba",
@@ -3023,6 +3083,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "31346": {
+   "titulo": "RUBEN AMORIM, RONDO 6 vs 3 Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "31351": {
    "titulo": "NIKO KOVAC, VELOCIDAD, DUELOS Y FINALIZACIÓN",
@@ -3096,6 +3162,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "32527": {
+   "titulo": "MOURINHO RONDO 3 FRANJAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "32531": {
    "titulo": "LUIS ENRIQUE, FINALIZACIÓN LATERAL POR TRIOS",
    "estado": "prueba",
@@ -3137,6 +3209,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "32718": {
+   "titulo": "JACOB NEESTRUP, DUELOS DOS RONDOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "32720": {
    "titulo": "IÑIGO PÉREZ, PARTIDO SUPERIORIDAD",
@@ -3497,6 +3575,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-26"
+  },
+  "38155": {
+   "titulo": "DE ZERBI FINALIZACIÓN LÚDICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "38165": {
    "titulo": "HANSI FLICK DUELOS 2X2",
