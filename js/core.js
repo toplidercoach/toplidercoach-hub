@@ -35,6 +35,10 @@ let clubId = null;
 let seasonId = null;
 let clubData = null;
 
+// Minutos que ocupa una tarea en la sesion: su duracion y la pausa que la separa de la anterior (pausaAntes, si tiene)
+function tlcPausa(ej) { return Math.max(0, Math.round(parseFloat(ej && ej.pausaAntes) || 0)); }
+function tlcMinTarea(ej) { return ((ej && ej.duracion) || 0) + tlcPausa(ej); }
+
 // Planificador
 let ejercicioSeleccionado = null;
 let paginaEjercicios = 1;

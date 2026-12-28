@@ -37,6 +37,8 @@ function aPizarra(t) {
   return { players, lines, shapes, texts: [], equipment, connections: [], fieldType: 'blank', animFrames: [], animMode: false, medidas: { largo: +(800 / k).toFixed(1), ancho: +(500 / k).toFixed(1) } };
 }
 const espacio = t => (t.zonas.length === 1 ? [t.zonas[0].ancho, t.zonas[0].largo] : [t.ancho, t.largo]);
+// Series, minutos y descanso para la ficha de la sesión
+const ritmo = t => (t.series > 1 ? Object.assign({ nSeries: t.series, minSerie: t.minutos }, t.descanso ? { descSerie: t.descanso } : {}) : {});
 const total = t => Math.max(1, Math.round(t.series * t.minutos + (t.series - 1) * t.descanso));
 const tiempo = t => (t.series > 1 ? `${t.series} series de ${n1(t.minutos)} min${t.descanso ? `, con ${n1(t.descanso)} min de descanso` : ''}` : `${n1(t.minutos)} min seguidos`);
 function cuenta(t) {
@@ -197,7 +199,7 @@ async function crear(seccion, op = {}) {
       const r = await supabaseClient.from('custom_exercises').insert([f]).select('id'); if (r.error) throw r.error; const id = r.data[0].id;
       if (enSesion) {
         ejercicioSeleccionado = { id, titulo: f.name, duracion: f.duration_min, imagen: await imagen(f.thumbnail_svg), objetivo: f.objectives + '\n\n' + f.description, entrenador: '', equipo: '', fuente: 'custom', jugadores: f.players_count, espacio: f.field_width + 'x' + f.field_length + ' m', tema: f.tema, material: f.materials };
-        const i = document.getElementById('ejercicio-duracion-input'); if (i) i.value = f.duration_min; seleccionarSeccion(bloque); if (typeof planBibCuenta === 'function') planBibCuenta();
+        const i = document.getElementById('ejercicio-duracion-input'); if (i) i.value = f.duration_min; seleccionarSeccion(bloque); const ult = (sesion[bloque] || []).slice(-1)[0]; if (ult && String(ult.id) === String(id)) { Object.assign(ult, ritmo(t)); renderizarSesion(); } if (typeof planBibCuenta === 'function') planBibCuenta();
       }
       if (donde === 'pizarra') {
         v.cerrar(); await ejBancoCargar(id); ejSaveHistory(); // así Deshacer devuelve lo que había dibujado
@@ -328,6 +330,6 @@ function init() { if (!A.activo()) return; estilos();
   document.addEventListener('ia-saldo', e => { if (S) { S.saldo = e.detail; pinSaldo(); if (enSeccion() && recarga) recarga(); } }); ESTRECHA.addEventListener('change', ponerArriba);
   let ult = Date.now(); window.addEventListener('focus', () => { if (S && Date.now() - ult > 20000 && !document.getElementById('eia')) { ult = Date.now(); pedirSaldo().then(() => { if (enSeccion() && recarga) recarga(); }); } }); // al volver de pagar en otra pestaña
   let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); document.addEventListener('hubReady', () => { if (document.querySelector('.eic-cr')) saldoInicial(); }); }
-window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana, arrancar, trabajar, svg, espacio, total, tiempo, cuenta, cuantos, cred, miniatura, imagen, quien, falta: coste => S.saldo < coste, saldo: () => S };
+window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana, arrancar, trabajar, svg, espacio, total, ritmo, tiempo, cuenta, cuantos, cred, miniatura, imagen, quien, falta: coste => S.saldo < coste, saldo: () => S };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

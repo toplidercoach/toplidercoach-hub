@@ -773,9 +773,9 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
         function planBarraRender() {
             const b = planBarraMontar();
             if (!b || typeof sesion === 'undefined' || !sesion) return;
-            const mins = PLAN_BARRA_BLOQUES.map(x => (Array.isArray(sesion[x[0]]) ? sesion[x[0]] : []).reduce((a, e) => a + (e.duracion || 0), 0));
+            const mins = PLAN_BARRA_BLOQUES.map(x => (Array.isArray(sesion[x[0]]) ? sesion[x[0]] : []).reduce((a, e) => a + tlcMinTarea(e), 0));
             const total = mins.reduce((a, m) => a + m, 0);
-            const port = (Array.isArray(sesion.porteros) ? sesion.porteros : []).reduce((a, e) => a + (e.duracion || 0), 0);
+            const port = (Array.isArray(sesion.porteros) ? sesion.porteros : []).reduce((a, e) => a + tlcMinTarea(e), 0);
             document.getElementById('pb-min').textContent = total + ' min';
             document.getElementById('pb-franja').innerHTML = total
                 ? PLAN_BARRA_BLOQUES.map((x, i) => mins[i] ? '<i style="flex:' + mins[i] + ';background:' + x[2] + '" title="' + x[1] + ': ' + mins[i] + ' min"></i>' : '').join('')
@@ -887,7 +887,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             const el = document.getElementById('bib-cab-cuenta');
             if (!el || !planBibSeccion) return;
             const l = (typeof sesion !== 'undefined' && sesion && Array.isArray(sesion[planBibSeccion])) ? sesion[planBibSeccion] : [];
-            const min = l.reduce((a, e) => a + (e.duracion || 0), 0);
+            const min = l.reduce((a, e) => a + tlcMinTarea(e), 0);
             const hayIni = typeof planTareaInicio === 'function';
             const ini = hayIni ? planTareaInicio(planBibSeccion, l.length) : null;
             el.innerHTML = '<b>' + min + '′</b><span>' + (l.length ? 'en ' + l.length + (l.length === 1 ? ' tarea' : ' tareas') : 'sin tareas') + '</span>';
@@ -924,18 +924,21 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
 
         // ---- Tarjetas de tarea de la sesion: imagen, series y minutos ----
         // Cada tarea guarda nSeries y minSerie; "duracion" sigue siendo el total (series x minutos),
-        // que es lo que leen los PDF, la carga GPS y la periodizacion.
+        // que es lo que leen los PDF, la carga GPS y la periodizacion. Si hay descanso entre series va en descSerie
+        // y entra en el total. pausaAntes son los minutos entre la tarea anterior y esta: suman en la sesion, no en la tarea.
         function planEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
         function planTareaPartes(ej) {
             const total = Math.max(0, Math.round(parseFloat(ej.duracion) || 0));
-            const s = parseInt(ej.nSeries) || 1, m = parseInt(ej.minSerie) || 0;
-            if (s > 1 && m > 0 && s * m === total) return { series: s, min: m, total: total };
-            return { series: 1, min: total, total: total };
+            const s = parseInt(ej.nSeries) || 1, m = parseFloat(ej.minSerie) || 0, d = Math.max(0, parseFloat(ej.descSerie) || 0);
+            if (s > 1 && m > 0 && planTareaTotal(s, m, d) === total) return { series: s, min: m, desc: d, total: total };
+            return { series: 1, min: total, desc: 0, total: total };
         }
+        function planTareaTotal(series, min, desc) { return Math.max(1, Math.round(series * min + (series - 1) * (desc || 0))); }
+        function planNum(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
         // Texto del tiempo de una tarea: "2 x 5 min" si tiene series, "10 min" si no
         function planTareaTiempo(ej) {
             const p = planTareaPartes(ej);
-            return p.series > 1 ? (p.series + ' x ' + p.min + ' min') : (p.total + ' min');
+            return p.series > 1 ? (p.series + ' x ' + planNum(p.min) + ' min' + (p.desc ? ' (desc. ' + planNum(p.desc) + ' min)' : '')) : (p.total + ' min');
         }
         function planTareaAjustar(seccion, idx, campo, delta) {
             const ej = sesion[seccion] && sesion[seccion][idx];
@@ -944,8 +947,33 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             let series = p.series, min = p.min;
             if (campo === 'series') series = Math.min(20, Math.max(1, series + delta));
             else min = Math.min(180, Math.max(1, min + delta));
-            ej.nSeries = series; ej.minSerie = min; ej.duracion = series * min;
+            planTareaRitmo(ej, series, min, p.desc);
             renderizarSesion();
+        }
+        function planTareaRitmo(ej, series, min, desc) {
+            ej.nSeries = series; ej.minSerie = min;
+            // Con una sola serie no hay descanso que contar, pero se recuerda por si se vuelven a poner varias
+            if (desc) ej.descSerie = desc;
+            ej.duracion = planTareaTotal(series, min, ej.descSerie);
+        }
+        // ---- Pausa entre una tarea y la anterior: se cambia o se quita desde la propia ficha ----
+        function planPausaPoner(seccion, idx, min) {
+            const ej = sesion[seccion] && sesion[seccion][idx];
+            if (!ej) return;
+            if (min > 0) ej.pausaAntes = Math.min(30, min); else delete ej.pausaAntes;
+            renderizarSesion();
+        }
+        function planPausaFila(ej, seccion, idx) {
+            const m = tlcPausa(ej), a = "'" + seccion + "', " + idx;
+            if (!m) return '';
+            const b = (n, txt, tit) => '<button type="button" title="' + tit + '" aria-label="' + tit + '" onclick="planPausaPoner(' + a + ', ' + n + ')">' + txt + '</button>';
+            return '<div class="tarea-pausa"><span>Pausa</span>' + b(m - 1, '−', 'Un minuto menos') + '<b>' + m + ' min</b>' + b(m + 1, '+', 'Un minuto más') + b(0, 'Quitar', 'Quitar la pausa') + '</div>';
+        }
+        // La sesion no empieza con una pausa, y los porteros van en paralelo
+        function planPausasLimpiar() {
+            let primera = true;
+            ['previo', 'calentamiento', 'principal', 'enfriamiento', 'postcampo'].forEach(k => (sesion[k] || []).forEach(ej => { if (primera && ej) delete ej.pausaAntes; primera = false; }));
+            (sesion.porteros || []).forEach(ej => { if (ej) delete ej.pausaAntes; });
         }
         // ---- Ritmo de la tarea: que tarea tiene el panel abierto y que tramo de la regla se ve ----
         var planRitmo = { sec: null, idx: -1, base: null };
@@ -961,9 +989,14 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             if (!ej) return;
             const p = planTareaPartes(ej);
             let series = p.series, min = p.min;
+            if (campo === 'desc') {
+                const d = Math.max(0, parseFloat(valor) || 0);
+                if (d) ej.descSerie = d; else delete ej.descSerie;
+                planTareaRitmo(ej, series, min, d); renderizarSesion(); return;
+            }
             if (campo === 'series') series = Math.min(20, Math.max(1, parseInt(valor) || 1));
             else { min = Math.min(180, Math.max(1, parseInt(valor) || 1)); planRitmo.base = null; }
-            ej.nSeries = series; ej.minSerie = min; ej.duracion = series * min;
+            planTareaRitmo(ej, series, min, p.desc);
             renderizarSesion();
         }
         // La regla ensena 15 minutos seguidos; con las flechas se pasa al tramo anterior o al siguiente
@@ -984,7 +1017,8 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             for (let i = 0; i <= pos; i++) {
                 const arr = sesion[orden[i]] || [];
                 const hasta = i === pos ? idx : arr.length;
-                for (let k = 0; k < hasta; k++) t += Math.max(0, Math.round(parseFloat(arr[k].duracion) || 0));
+                for (let k = 0; k < hasta; k++) t += Math.max(0, Math.round(parseFloat(arr[k].duracion) || 0)) + tlcPausa(arr[k]);
+                if (i === pos && arr[idx]) t += tlcPausa(arr[idx]);
             }
             return t;
         }
@@ -995,7 +1029,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             let huecos = '';
             for (let k = 1; k <= nHuecos; k++) {
                 const on = k <= p.series;
-                huecos += '<button type="button" class="tarea-hueco' + (on ? ' on' : '') + '" style="width:' + ancho + 'px" title="' + k + (k === 1 ? ' serie' : ' series') + '" aria-pressed="' + on + '" onclick="event.stopPropagation(); planRitmoPoner(' + a + ", 'series', " + k + ')">' + (on ? p.min + '′' : '+') + '</button>';
+                huecos += '<button type="button" class="tarea-hueco' + (on ? ' on' : '') + '" style="width:' + ancho + 'px" title="' + k + (k === 1 ? ' serie' : ' series') + '" aria-pressed="' + on + '" onclick="event.stopPropagation(); planRitmoPoner(' + a + ", 'series', " + k + ')">' + (on ? planNum(p.min) + '′' : '+') + '</button>';
             }
             const base = planRitmoBase(p.min);
             let regla = base > 1 ? '<button type="button" class="tarea-tick mas" title="Minutos anteriores" onclick="event.stopPropagation(); planRitmoRegla(-1, ' + p.min + ')">‹</button>' : '';
@@ -1018,6 +1052,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 + '<div class="tarea-huecos">' + huecos + '</div>'
                 + '<div class="tarea-panel-tit">Minutos por serie: toca en la regla</div>'
                 + '<div class="tarea-regla">' + regla + '</div>'
+                + (p.series > 1 ? '<div class="tarea-panel-tit" style="margin-top:14px">Descanso entre series, en minutos</div><div class="tarea-regla">' + [0, .5, 1, 1.5, 2, 2.5, 3, 4, 5].map(d => '<button type="button" class="tarea-tick' + (d === p.desc ? ' on' : '') + '" aria-pressed="' + (d === p.desc) + '" onclick="event.stopPropagation(); planRitmoPoner(' + a + ", 'desc', " + d + ')">' + (d ? planNum(d) : 'Sin') + '</button>').join('') + '</div>' : '')
                 + carga + '</div>';
         }
         function planTareaTarjeta(ej, seccion, idx, total) {
@@ -1034,8 +1069,8 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
             const anchoB = Math.max(5, Math.round(p.min * esc));
             let bloques = '';
             for (let k = 0; k < p.series; k++) bloques += '<i style="width:' + anchoB + 'px"></i>';
-            const ritmoTxt = p.series + (p.series === 1 ? ' serie de ' : ' series de ') + p.min + '′';
-            return '<div class="tarea-card' + (libre ? ' libre' : '') + (abierta ? ' abierta' : '') + '"' + ((libre || ej.id === null || ej.id === undefined) ? '' : ' data-ejid="' + planEsc(ej.id) + '" data-min="' + (parseFloat(ej.duracion) || 0) + '"')
+            const ritmoTxt = p.series + (p.series === 1 ? ' serie de ' : ' series de ') + planNum(p.min) + '′' + (p.desc ? ' · desc. ' + planNum(p.desc) + '′' : '');
+            return planPausaFila(ej, seccion, idx) + '<div class="tarea-card' + (libre ? ' libre' : '') + (abierta ? ' abierta' : '') + '"' + ((libre || ej.id === null || ej.id === undefined) ? '' : ' data-ejid="' + planEsc(ej.id) + '" data-min="' + (parseFloat(ej.duracion) || 0) + '"')
                 + ' data-sec="' + seccion + '" data-idx="' + idx + '"' + (total > 1 ? ' draggable="true" ondragstart="planTareaArrastra(event)" ondragover="planTareaSobre(event)" ondragleave="planTareaSale(event)" ondrop="planTareaSuelta(event)" ondragend="planTareaFin()"' : '') + '>'
                 + '<div class="tarea-fila">'
                 + (inicio === null ? '' : '<div class="tarea-inicio" title="Minutos de la sesión que ocupa la tarea"><span>minuto</span>' + inicio + '–' + (inicio + p.total) + '</div>')
@@ -1064,6 +1099,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
 
         function renderizarSesion() {
             let duracionTotal = 0;
+            planPausasLimpiar();
             
             ['previo', 'calentamiento', 'principal', 'enfriamiento', 'postcampo', 'porteros'].forEach(seccion => {
                 const lista = document.getElementById(`lista-${seccion}`);
@@ -1071,7 +1107,7 @@ registrarSubTab('planificador', 'calendario', cargarCalendarioUnificado);
                 
                 if (!Array.isArray(sesion[seccion])) sesion[seccion] = [];
                 if (!lista || !tiempo) return;
-                const totalMin = sesion[seccion].reduce((sum, ej) => sum + (ej.duracion || 0), 0);
+                const totalMin = sesion[seccion].reduce((sum, ej) => sum + tlcMinTarea(ej), 0);
                 if (seccion !== 'porteros') duracionTotal += totalMin;
                 tiempo.textContent = `${totalMin} min`;
                 
@@ -1355,13 +1391,13 @@ if (typeof scGuardarConceptos === 'function') { await scGuardarConceptos(sesionI
                     const pre = s.pre_field_work || [];
                     const post = s.post_field_work || [];
                     const gk = s.gk_work || [];
-                    const tGk = gk.reduce((sum, ej) => sum + (ej.duracion || 0), 0);
-                    const tPre = pre.reduce((sum, ej) => sum + (ej.duracion || 0), 0);
-                    const tPost = post.reduce((sum, ej) => sum + (ej.duracion || 0), 0);
+                    const tGk = gk.reduce((sum, ej) => sum + tlcMinTarea(ej), 0);
+                    const tPre = pre.reduce((sum, ej) => sum + tlcMinTarea(ej), 0);
+                    const tPost = post.reduce((sum, ej) => sum + tlcMinTarea(ej), 0);
                     
-                    const tCal = cal.reduce((sum, ej) => sum + (ej.duracion || 0), 0);
-                    const tPri = pri.reduce((sum, ej) => sum + (ej.duracion || 0), 0);
-                    const tEnf = enf.reduce((sum, ej) => sum + (ej.duracion || 0), 0);
+                    const tCal = cal.reduce((sum, ej) => sum + tlcMinTarea(ej), 0);
+                    const tPri = pri.reduce((sum, ej) => sum + tlcMinTarea(ej), 0);
+                    const tEnf = enf.reduce((sum, ej) => sum + tlcMinTarea(ej), 0);
                     const tTotal = tCal + tPri + tEnf + tPre + tPost;
                     const totalEj = pre.length + cal.length + pri.length + enf.length + post.length;
                     
@@ -1607,11 +1643,11 @@ async function exportarSesionPDF(id, conTitulos = true, hojaPorEjercicio = false
             }
             
             // Calcular duracion total
-            const duracionTotal = (s.warm_up || []).reduce((sum, e) => sum + (e.duracion || 0), 0) +
-                                  (s.main_part || []).reduce((sum, e) => sum + (e.duracion || 0), 0) +
-                                  (s.cool_down || []).reduce((sum, e) => sum + (e.duracion || 0), 0) +
-                                  (s.pre_field_work || []).reduce((sum, e) => sum + (e.duracion || 0), 0) +
-                                  (s.post_field_work || []).reduce((sum, e) => sum + (e.duracion || 0), 0);
+            const duracionTotal = (s.warm_up || []).reduce((sum, e) => sum + tlcMinTarea(e), 0) +
+                                  (s.main_part || []).reduce((sum, e) => sum + tlcMinTarea(e), 0) +
+                                  (s.cool_down || []).reduce((sum, e) => sum + tlcMinTarea(e), 0) +
+                                  (s.pre_field_work || []).reduce((sum, e) => sum + tlcMinTarea(e), 0) +
+                                  (s.post_field_work || []).reduce((sum, e) => sum + tlcMinTarea(e), 0);
             
             // ===== HEADER =====
             doc.setFillColor(0, 51, 102);
@@ -1652,7 +1688,7 @@ async function exportarSesionPDF(id, conTitulos = true, hojaPorEjercicio = false
             if (s.match_day) headerInfo.push(`MD: ${s.match_day}`);
             if (s.num_players) headerInfo.push(`Jugadores: ${s.num_players}`);
             if (s.team_category) headerInfo.push(`Equipo: ${s.team_category}`);
-            headerInfo.push('Duración: ' + (soloPorteros ? (s.gk_work || []).reduce((sum, e) => sum + (e.duracion || 0), 0) : duracionTotal) + ' min');
+            headerInfo.push('Duración: ' + (soloPorteros ? (s.gk_work || []).reduce((sum, e) => sum + tlcMinTarea(e), 0) : duracionTotal) + ' min');
             
             doc.text(headerInfo.join('   |   '), tituloX, 24);
             
@@ -1832,7 +1868,7 @@ if (s.players && s.players.length > 0) {
             
             for (const sec of secciones) {
                 if (sec.datos.length > 0) {
-                    const tiempoSeccion = sec.datos.reduce((sum, e) => sum + (e.duracion || 0), 0);
+                    const tiempoSeccion = sec.datos.reduce((sum, e) => sum + tlcMinTarea(e), 0);
                     
                     // En modo "hoja por ejercicio": la primera seccion con ejercicios va en la portada,
                     // y cada seccion siguiente empieza en pagina nueva junto a su primer ejercicio
@@ -3911,7 +3947,7 @@ async function exportarSesionPDFResumida(id) {
         (s[k] || []).forEach(e => tareas.push(Object.assign({ seccion: sec }, e)));
     });
     if (!tareas.length) { showToast('La sesión no tiene ejercicios'); return; }
-    const duracionTotal = tareas.reduce((a, e) => a + (e.duracion || 0), 0);
+    const duracionTotal = tareas.reduce((a, e) => a + tlcMinTarea(e), 0);
 
     async function cargarImagen(url) {
         if (!url) return null;
@@ -3981,7 +4017,7 @@ async function exportarSesionPDFResumida(id) {
         const mostrar = lineas.slice(0, maxL); if (lineas.length > maxL) mostrar[maxL - 1] = recortar(mostrar[maxL - 1] + '…', tw);
         if (!eqS.length) { doc.text(mostrar, tx, ty + 6, { lineHeightFactor: 1.12 }); } else { const nomDe = id => { const j = (s.players || []).find(p => String(p.id) === String(id)); return j ? ((j.shirt_number ? j.shirt_number + '.' : '') + limpiar(j.name)) : '?'; }; const pal = [[24, 95, 165], [163, 45, 45], [15, 110, 86], [133, 79, 11], [124, 58, 237], [157, 23, 77]]; const fsE = cols === 3 ? 6.2 : 6.8, lhE = cols === 3 ? 2.75 : 3.0, maxE = Math.max(1, Math.floor((textH - 4) / lhE)); let ly = ty + 6, usadas = 0, corte = false; eqS.forEach((sr, si) => { const pre = eqS.length > 1 ? 'S' + (si + 1) + ' ' : ''; const filas = (sr.equipos || []).map((e, i) => { const pt = (e.peto && typeof EQ_PETOS !== 'undefined' && EQ_PETOS[e.peto]) ? EQ_PETOS[e.peto] : null; return { tit: pre + e.nombre + (pt ? ' (' + pt.nombre.toLowerCase() + ')' : '') + ' (' + (e.jugadores || []).length + ')', jug: e.jugadores || [], col: pt ? pt.rgb : pal[i % pal.length], bl: e.peto === 'blanco' }; }); if ((sr.comodines || []).length) filas.push({ tit: pre + 'Comodines (' + sr.comodines.length + ')', jug: sr.comodines, col: [107, 114, 128], bl: false }); filas.filter(f => f.jug.length).forEach(f => { if (corte) return; doc.setFontSize(fsE); doc.setFont('helvetica', 'bold'); const tit = f.tit + ':'; const wT = doc.getTextWidth(tit) + 1.5; doc.setFont('helvetica', 'normal'); let ls = doc.splitTextToSize(f.jug.map(nomDe).join(', '), tw - 4 - wT); if (usadas + ls.length > maxE) { ls = ls.slice(0, Math.max(0, maxE - usadas)); if (!ls.length) { corte = true; return; } ls[ls.length - 1] = recortar(ls[ls.length - 1] + '…', tw - 4 - wT); corte = true; } doc.setFillColor(f.col[0], f.col[1], f.col[2]); doc.setDrawColor(150, 150, 150); doc.circle(tx + 1.2, ly - 0.9, 1.1, f.bl ? 'FD' : 'F'); doc.setFont('helvetica', 'bold'); doc.setTextColor(...NAVY); doc.text(tit, tx + 3.2, ly); doc.setFont('helvetica', 'normal'); doc.text(ls, tx + 3.2 + wT, ly, { lineHeightFactor: lhE / (fsE * 0.3528) }); ly += ls.length * lhE; usadas += ls.length; }); }); }
         const fy = y + h - strip;
-        const datos = [['Tiempo', planTareaPartes(t).series > 1 ? (planTareaPartes(t).series + ' x ' + planTareaPartes(t).min + "'") : ((t.duracion || 0) + "'")], ['Jugadores', t.jugadores || '—'], ['Espacio', t.espacio || '—'], ['Tema', t.tema || '—']];
+        const datos = [['Tiempo', planTareaPartes(t).series > 1 ? (planTareaPartes(t).series + ' x ' + planNum(planTareaPartes(t).min) + "'" + (planTareaPartes(t).desc ? ' +' + planNum(planTareaPartes(t).desc) + "'" : '')) : ((t.duracion || 0) + "'")], ['Jugadores', t.jugadores || '—'], ['Espacio', t.espacio || '—'], ['Tema', t.tema || '—']];
         const cw = w / datos.length; datos.forEach((d, i) => celda(x + i * cw, fy, cw, strip, d[0], d[1], SOFT));
     }
 

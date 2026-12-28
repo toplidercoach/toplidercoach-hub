@@ -114,7 +114,7 @@ async function abrir() {
         const f = K.aFicha(q.tarea); f.thumbnail_svg = await K.miniatura(f.board_data); if (q.grupos > 1) f.description += `\nSe monta ${q.grupos} veces a la vez.`;
         if (!q.id) { const r = await supabaseClient.from('custom_exercises').insert([f]).select('id'); if (r.error) throw r.error; q.id = r.data[0].id; guarda(); }
         const e = { id: q.id, titulo: f.name, duracion: f.duration_min, imagen: await K.imagen(f.thumbnail_svg), objetivo: f.objectives + '\n\n' + f.description, entrenador: '', equipo: '', jugadores: f.players_count * q.grupos, espacio: f.field_width + 'x' + f.field_length + ' m', tema: f.tema, material: f.materials };
-        if (q.tarea.series > 1 && !q.tarea.descanso && q.tarea.series * q.tarea.minutos === f.duration_min) { e.nSeries = q.tarea.series; e.minSerie = q.tarea.minutos; } nuevas.push([PARTES[q.parte][1], e]);
+        Object.assign(e, K.ritmo(q.tarea)); if (nuevas.length) e.pausaAntes = PAUSA; nuevas.push([PARTES[q.parte][1], e]);
       }
       if (quitar) Object.values(PARTES).forEach(p => sesion[p[1]] = []); nuevas.forEach(([s, e]) => (sesion[s] = sesion[s] || []).push(e));
       const pon = (id, x) => { const e = document.getElementById(id); if (e && x !== '' && x != null) e.value = x; };
