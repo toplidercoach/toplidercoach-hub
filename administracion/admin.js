@@ -108,7 +108,7 @@ function gente(T) {
   T.append(el('h1', {}, 'Suscriptores'), el('div', { class: 'filtros' }, [q, sel('ver', 'Acceso', [['dentro', 'Con acceso'], ['fuera', 'Sin acceso'], ['nouso', 'Pagan y no usan el planificador'], ['', 'Todos']]),
     sel('cobra', 'Forma de pago', [['', 'Cualquier forma de pago']].concat(Object.keys(PAGA).map(function (k) { return [k, PAGA[k]]; }))), sel('plan', 'Plan', [['', 'Todos los planes']].concat(planes.sort().map(function (x) { return [x, x]; })))]), caja);
   lista(caja);
-  if (D.uso_desde) T.append(el('p', { class: 'gris' }, 'El uso del planificador se mide desde el ' + dia(D.uso_desde) + '.'));
+  if (D.uso_desde) T.append(el('p', { class: 'gris' }, 'El uso del planificador se apunta desde el ' + dia(D.uso_desde) + '. «No» quiere decir que no ha entrado desde ese día; de antes no hay datos.'));
 }
 function lista(caja) {
   var q = F.q.trim().toLowerCase(), k = orden[0], l = (D.gente || []).filter(function (p) {
@@ -164,7 +164,7 @@ function cancelados(T) {
     var otra = (D.gente || []).some(function (o) { return o.u && o.u === p.u && o.m !== p.m && o.entra; });
     T.append(el('section', { class: 'persona' }, [el('div', {}, [el('h3', {}, p.nombre || p.email || 'Sin nombre'), el('p', { class: 'gris' }, p.email || ''), el('p', {}, (p.plan || '') + ', ' + eur.format(p.precio || 0) + '. Alta el ' + dia(p.desde) + ', canceló el ' + dia(x.cancelado) + '.'),
       el('p', {}, x.st_fin ? 'Lo último que pagó le daba acceso hasta el ' + dia(x.st_fin) + '.' : 'En Stripe ya no aparece su suscripción, así que no se sabe hasta cuándo pagó.'),
-      el('p', {}, otra ? 'Tiene otro acceso activo: si cierras este, seguirá entrando.' : 'No tiene otro acceso activo.'), el('p', {}, p.uso ? 'Usó el planificador el ' + dia(p.uso) + '.' : 'No ha usado el planificador desde el ' + dia(D.uso_desde) + '.'), h]),
+      el('p', {}, otra ? 'Tiene otro acceso activo: si cierras este, seguirá entrando.' : 'No tiene otro acceso activo.'), el('p', {}, p.uso ? 'Usó el planificador el ' + dia(p.uso) + '.' : 'Último uso del planificador: no se sabe. Solo se apunta desde el ' + dia(D.uso_desde) + ' y desde entonces no ha entrado.'), h]),
       el('div', { class: 'botones' }, [boton('cerrar', 'Cerrar acceso'), boton('dejar', 'Dejarle entrar'), el('button', { type: 'button', class: 'nombre', onclick: function () { historial(x.membership_id, h, p); } }, 'Ver pagos'), m])]));
     marcar();
   });
@@ -240,7 +240,7 @@ function estadisticas(T) {
   nota.push('Este mes han entrado ' + num.format(ult.nuevos) + ' clientes nuevos. La media de los tres meses anteriores es de ' + num.format(Math.round(en / 3)) + '.');
   if (tipos.length > 1) { var a1 = tipos[0], z1 = tipos[tipos.length - 1]; nota.push('Quien empieza con el plan ' + a1.tipo.toLowerCase() + ' es quien más aguanta: siguen ' + pct(a1.m13, a1.n) + ' pasados 13 meses. Con el ' + z1.tipo.toLowerCase() + ', ' + pct(z1.m13, z1.n) + '.'); }
   var g = (D.gente || []).filter(function (p) { return p.entra && p.renueva; }), no = g.filter(function (p) { return !p.uso; });
-  if (g.length && D.uso_desde) nota.push(num.format(no.length) + ' de los ' + num.format(g.length) + ' clientes que pagan no han abierto el planificador desde el ' + dia(D.uso_desde) + '.');
+  if (g.length && D.uso_desde) nota.push(num.format(no.length) + ' de los ' + num.format(g.length) + ' clientes que pagan no han abierto el planificador desde el ' + dia(D.uso_desde) + ', que es cuando se empezó a apuntar.');
   T.append(el('h2', {}, 'Lo más importante'), el('ul', { class: 'claves' }, nota.map(function (n) { return el('li', {}, n); })));
 
   var filasC = [['Ingresos', 'ingresos', eur], ['Cobros', 'cobros', num], ['Clientes nuevos', 'nuevos', num], ['Clientes que se van', 'bajas', num, true]];
