@@ -37,6 +37,7 @@ details{background:var(--caja);border-radius:10px;margin-bottom:10px}summary{pad
 .titulo{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
 .claves{margin:0;padding:0 0 0 20px;max-width:75ch}.claves li{margin:7px 0}
 .graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:14px;margin-top:26px}
+tr.total td{font-weight:600;border-top:2px solid var(--linea)}
 figure{margin:0;background:var(--caja);border-radius:10px;padding:16px 18px 8px}figcaption{font-weight:600}
 .leyenda{display:flex;gap:18px;margin-top:6px;font-size:15px;color:var(--tinta2)}.leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
 .lienzo{position:relative;margin-top:8px}.lienzo svg{display:block;width:100%;height:auto}.lienzo text{fill:var(--tinta2);font-size:13px}.lienzo text.fuerte{fill:var(--tinta);font-weight:600;font-size:15px}

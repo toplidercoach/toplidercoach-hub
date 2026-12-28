@@ -189,6 +189,7 @@ function imprimir() {
 }
 
 /* ---------- Estadísticas ---------- */
+var NOTA_ANOS = 'Cuotas del club cobradas con tarjeta y PayPal, sin los cobros devueltos. No entran la tienda, TactiClip ni lo que se paga en la app de Apple y Google. Los cobros empiezan en marzo de 2023: los de antes están en otra cuenta de Stripe. «Clientes nuevos» y «Se van» salen de la lista de la web, que no tiene a algunos clientes antiguos.';
 function svg(t, p, h) { var e = document.createElementNS('http://www.w3.org/2000/svg', t); for (var k in p) e.setAttribute(k, p[k]); [].concat(h === undefined ? [] : h).forEach(function (x) { e.append(x); }); return e; }
 function escala(max) { var b = Math.pow(10, Math.floor(Math.log10(max || 1))), paso = [0.25, 0.5, 1, 2, 2.5].map(function (x) { return x * b; }).filter(function (x) { return max / x <= 5 && x >= 1; })[0] || Math.max(1, b); return { paso: paso, tope: Math.ceil((max || 1) / paso) * paso }; }
 // Gráfico de columnas o de línea. series: [{ n: nombre, v: valores }], con null donde no hay dato.
@@ -196,7 +197,7 @@ function grafico(titulo, etiquetas, series, f, linea) {
   var W = 760, H = 250, x0 = 58, y0 = 214, alto = 190, banda = (W - x0 - 14) / etiquetas.length, todos = [].concat.apply([], series.map(function (s) { return s.v; })).filter(function (v) { return v !== null; });
   var e = escala(Math.max.apply(null, todos.concat(1))), y = function (v) { return y0 - v / e.tope * alto; }, g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': titulo });
   for (var v = 0; v <= e.tope + 0.001; v += e.paso) g.append(svg('line', { x1: x0, x2: W - 8, y1: y(v), y2: y(v), class: 'eje' }), svg('text', { x: x0 - 8, y: y(v) + 4, 'text-anchor': 'end' }, num.format(v)));
-  var saltar = Math.ceil(etiquetas.length / 13), ancho = Math.min(20, (banda - 10) / series.length - 2);
+  var saltar = Math.ceil(etiquetas.length / 13), pocas = etiquetas.length < 7, ancho = Math.min(pocas ? 64 : 20, (banda - 10) / series.length - 2);
   etiquetas.forEach(function (t, i) { if (i % saltar === 0) g.append(svg('text', { x: x0 + banda * (i + 0.5), y: H - 14, 'text-anchor': 'middle' }, t)); });
   series.forEach(function (s, k) {
     if (linea) {
@@ -208,6 +209,7 @@ function grafico(titulo, etiquetas, series, f, linea) {
       if (!v) return;
       var a = x0 + banda * (i + 0.5) + (k - series.length / 2) * (ancho + 2) + 1, b = y(v), q = Math.min(4, y0 - b);
       g.append(svg('path', { class: 'barra-g s' + (k + 1), d: 'M' + a + ' ' + y0 + 'V' + (b + q) + 'q0 ' + -q + ' ' + q + ' ' + -q + 'h' + (ancho - 2 * q) + 'q' + q + ' 0 ' + q + ' ' + q + 'V' + y0 + 'z' }));
+      if (pocas && series.length === 1) g.append(svg('text', { x: a + ancho / 2, y: b - 8, 'text-anchor': 'middle', class: 'fuerte' }, f(v)));
     });
   });
   var globo = el('div', { class: 'globo', hidden: '' }), caja = el('div', { class: 'lienzo' }, [g, globo]);
@@ -249,11 +251,23 @@ function estadisticas(T) {
     return fila([q[0], cl('n', v('ano')), cl('n', v('ano_antes')), cl('n', cambio(P.ano[q[1]], P.ano_antes[q[1]], q[3])), cl('n', v('mes')), cl('n', v('mes_ano_antes')), cl('n', cambio(P.mes[q[1]], P.mes_ano_antes[q[1]], q[3]))]);
   })));
 
-  var u12 = M.slice(-12), u24 = M.slice(-24);
+  var u12 = M.slice(-12), anos = [];
+  M.forEach(function (m) { var a = +m.mes.slice(0, 4), x = anos[anos.length - 1]; if (!x || x.a !== a) anos.push(x = { a: a, m: [], inicio: +m.inicio }); x.m.push(m); });
+  anos.forEach(function (x, i) { ['ingresos', 'cobros', 'fallidos', 'devueltos', 'nuevos', 'bajas'].forEach(function (k) { x[k] = sum(x.m, k); }); x.fin = anos[i + 1] ? anos[i + 1].inicio : x.inicio + x.nuevos - x.bajas; });
+  var primero = new Date(M[0].mes + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }), parcial = function (x) { return x.a + (x.a === ano ? ' (hasta hoy)' : x.m.length < 12 ? ' (desde ' + new Date(x.m[0].mes + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long' }) + ')' : ''); };
   T.append(el('div', { class: 'graficos' }, [
     grafico('Ingresos por mes, en euros', Array.from({ length: 12 }, function (_, i) { return corto('2026-' + ('0' + (i + 1)).slice(-2) + '-01'); }), [{ n: String(ano), v: de(ano, 'ingresos') }, { n: String(ano - 1), v: de(ano - 1, 'ingresos') }], function (v) { return eur.format(v); }),
     grafico('Clientes nuevos y clientes que se van', u12.map(function (m) { return corto(m.mes); }), [{ n: 'Nuevos', v: u12.map(function (m) { return +m.nuevos; }) }, { n: 'Se van', v: u12.map(function (m) { return +m.bajas; }) }], function (v) { return num.format(v); }),
-    grafico('Clientes de pago al empezar cada mes', u24.map(function (m) { return corto(m.mes, true); }), [{ n: 'Clientes', v: u24.map(function (m) { return +m.inicio; }) }], function (v) { return num.format(v); }, true)]));
+    grafico('Clientes de pago al empezar cada mes, desde ' + primero, M.map(function (m) { return corto(m.mes, true); }), [{ n: 'Clientes', v: M.map(function (m) { return +m.inicio; }) }], function (v) { return num.format(v); }, true),
+    grafico('Ingresos por año, en euros', anos.map(function (x) { return String(x.a); }), [{ n: 'Ingresos', v: anos.map(function (x) { return x.ingresos; }) }], function (v) { return eur.format(v); })]));
+
+  T.append(el('h2', {}, 'Todos los años'), tabla([['Año'], ['Ingresos', 'n'], ['Cambio', 'n'], ['Cobros', 'n'], ['Devueltos', 'n'], ['Clientes nuevos', 'n'], ['Se van', 'n'], ['Clientes al acabar', 'n']], anos.slice().reverse().map(function (x) {
+    var antes = anos[anos.indexOf(x) - 1];
+    return fila([cl('f', parcial(x)), cl('n', eur.format(x.ingresos)), cl('n', antes && antes.m.length === 12 ? x.a === ano ? cambio(P.ano.ingresos, P.ano_antes.ingresos) : cambio(x.ingresos, antes.ingresos) : '—'), cl('n', num.format(x.cobros)), cl('n', num.format(x.devueltos)), cl('n', num.format(x.nuevos)), cl('n', num.format(x.bajas)), cl('n', num.format(x.fin))]);
+  })), el('p', { class: 'gris' }, NOTA_ANOS));
+  T.append(el('h2', {}, 'Ingresos mes a mes, todos los años'), tabla([['Mes']].concat(anos.map(function (x) { return [String(x.a), 'n']; })), Array.from({ length: 12 }, function (_, i) {
+    return fila([new Date(2026, i, 15).toLocaleDateString('es-ES', { month: 'long' })].concat(anos.map(function (x) { var v = de(x.a, 'ingresos')[i]; return cl('n', v === null ? '—' : eur.format(v)); })));
+  }).concat([el('tr', { class: 'total' }, [el('td', {}, 'Total')].concat(anos.map(function (x) { return el('td', { class: 'n' }, eur.format(x.ingresos)); })))])));
 
   T.append(el('h2', {}, 'Qué plan conserva más clientes'), tabla([['Plan con el que empezaron'], ['Clientes', 'n'], ['Siguen a los 13 meses', 'n'], ['Total pagado de media', 'n']], tipos.map(function (t) { return fila([t.tipo, cl('n', num.format(t.n)), cl('n', pct(t.m13, t.n)), cl('n', eur.format(t.media))]); })), el('p', { class: 'gris' }, 'Clientes que empezaron a pagar hace entre 13 y 37 meses. Son 13 meses para dar tiempo a la primera renovación anual.'));
   T.append(el('h2', {}, 'Cuántos siguen con el paso del tiempo'), tabla([['Empezaron a pagar en'], ['Clientes', 'n'], ['A los 3 meses', 'n'], ['A los 6 meses', 'n'], ['A los 13 meses', 'n'], ['Siguen hoy', 'n']], (E.grupos || []).map(function (q) {
