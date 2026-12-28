@@ -168,6 +168,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "3897": {
+   "titulo": "SPALLETTI POSESIÓN MULTIPORTERIAS + JUEGO ALTERNO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3977": {
    "titulo": "NIKO KOVAC DUELOS 2X2 Y 1X1",
    "estado": "prueba",
@@ -185,6 +191,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "4316": {
+   "titulo": "GUARDIOLA RONDO 4X4+3",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "4320": {
    "titulo": "GUARDIOLA RUPTURAS SEGUNDA LÍNEA",
@@ -215,6 +227,18 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "4951": {
+   "titulo": "ANCELOTTI, PARTIDO PORTERÍAS INVERTIDAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "5088": {
+   "titulo": "JAVI CALLEJA RONDO TRIPLE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "5326": {
    "titulo": "ALLEGRI RUEDA DE PASES DIAMANTE",
@@ -306,11 +330,35 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "8678": {
+   "titulo": "ROGER SCHMIDT DUELOS 1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "8686": {
+   "titulo": "MOURINHO ACTIVACIÓN FÍSICO TÉCNICA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "8716": {
+   "titulo": "MOURINHO TRICOLOR DOS SECTORES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "8727": {
    "titulo": "ARTETA, RUEDA DE PASE",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "8730": {
+   "titulo": "XAVI HERNÁNDEZ POSESIÓN 3 EQUIPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "8911": {
    "titulo": "ZIDANE PASES POR TRIOS + DUELOS",
@@ -522,6 +570,18 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "9973": {
+   "titulo": "DESCHAMPS RUEDA DE PASES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "10050": {
+   "titulo": "PELLEGRINO MATARAZZO POSESIÓN HEPTAGONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "10160": {
    "titulo": "SOLSKJAER JUEGO DE POSICIÓN",
    "estado": "prueba",
@@ -690,11 +750,23 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "19456": {
+   "titulo": "XABI ALONSO DEFENSA 3+2 Y TRANSICIONES",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "19464": {
    "titulo": "LUIS ENRIQUE RUEDA DE PASES TRIANGULO INTERIOR",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "19851": {
+   "titulo": "GUARDIOLA POSESIÓN FRANJA CENTRAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "20515": {
    "titulo": "IMANOL ALGUACIL DUELOS PROGRESIVOS",
