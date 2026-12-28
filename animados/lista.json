@@ -36,6 +36,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "1266": {
+   "titulo": "COUDET PRESIÓN de 5X5 a 5&#215;2",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
   "1335": {
    "titulo": "SPALLETTI RUEDA DE PASES FILTRAR",
    "estado": "prueba",
@@ -108,6 +114,12 @@
    "version": 2,
    "fecha": "2026-12-27"
   },
+  "2200": {
+   "titulo": "BIELSA ATAQUE EXTERIOR",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
   "2540": {
    "titulo": "ZIDANE FINALIZACIÓN TIRO POR EQUIPOS",
    "estado": "prueba",
@@ -162,6 +174,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "3697": {
+   "titulo": "TUCHEL PROGRESIÓN INICIO DEL JUEGO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3753": {
    "titulo": "IMANOL ALGUACIL RUEDA DE PASES PARED PRESIÓN",
    "estado": "prueba",
@@ -200,6 +218,18 @@
   },
   "3897": {
    "titulo": "SPALLETTI POSESIÓN MULTIPORTERIAS + JUEGO ALTERNO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3919": {
+   "titulo": "EMERY FINALIZACIÓN EN SUPERIORIDAD",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3957": {
+   "titulo": "HANSI FLICK RONDO JUEGO INTERIOR",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -302,6 +332,12 @@
   },
   "5944": {
    "titulo": "POCHETINO FILAS DE PASE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "6163": {
+   "titulo": "GUARDIOLA RUEDA DE PASES (3)",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -431,6 +467,24 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "8933": {
+   "titulo": "STEVEN GERRARD POSESIÓN PORTERÍAS INVERTIDAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "8945": {
+   "titulo": "ERIK TEN HAG PARTIDILLO JUEGO INTERIOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "8958": {
+   "titulo": "MARCO ROSE POSESIÓN PRESS PERDIDA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "8961": {
    "titulo": "CONTE RUEDAS DE PASE",
