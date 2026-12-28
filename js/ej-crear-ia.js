@@ -70,7 +70,8 @@ const CSS = `#eia.crea .g2{display:grid;grid-template-columns:repeat(3,minmax(0,
 #eia.crea .q{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}#eia.crea .q label{font-weight:600;font-size:14px;display:grid;gap:4px}#eia input,#eia select{width:100%;font:inherit;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:8px;min-height:42px;padding:8px 10px}
 #eia.crea .ej{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px}#eia.crea .ej button{font-size:14px;text-align:left}#eia.crea .dat{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 4px;padding:0}#eia.crea .dat div{display:grid}#eia.crea .dat dt{font-size:13px;color:#a9b6c9}#eia.crea .dat dd{margin:0;color:#fff;font-weight:600}
 #eia.crea .fi{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}#eia.crea .fi h3{margin-top:16px}#eia.crea ul,#eia.crea ol{margin:0;padding-left:20px}#eia.crea li{margin-bottom:5px}#eia.crea .dos{width:100%;margin-top:8px}#eia.crea .mov{list-style:none;padding:0;margin:0}#eia.crea .mov li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #334155;margin:0}#eia.crea .mov b{font-variant-numeric:tabular-nums;color:#fff}
-@media (max-width:900px){#eia.crea .g2{grid-template-columns:1fr}#eia.crea .fi{grid-template-columns:1fr}}
+#eia .cre{display:grid;gap:14px;max-width:820px;margin:0 auto;justify-items:start}#eia .cre>.c{width:100%}#eia .sal{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}#eia .sal p{margin:0;font-size:22px;color:#fff}#eia .ops{display:flex;flex-wrap:wrap;gap:8px}#eia .ops button{font-weight:600}#eia .ops [aria-pressed=true]{background:#7c3aed;border-color:#7c3aed;color:#fff}#eia.crea .mov.res{margin-bottom:22px}#eia .mov li>span:first-child{min-width:0;overflow-wrap:anywhere}#eia .mov strong{color:#fff}#eia .mov .nu{flex:none;display:grid;justify-items:end;align-content:start}#eia.crea .mov b{white-space:nowrap}#eia .nu b{font-size:18px}
+@media (max-width:520px){#eia .ops,#eia .ops button{flex:1 1 100%}}@media (max-width:900px){#eia.crea .g2{grid-template-columns:1fr}#eia.crea .fi{grid-template-columns:1fr}}
 .eic-an{min-height:64px;border:2px solid #c4b5fd;background:#fff;color:#6d28d9;border-radius:10px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;padding:8px 14px}.eic-an:hover{background:#ede9fe;border-color:#7c3aed}.eic-fila{display:grid;grid-template-columns:1fr 1fr;gap:8px}.eic-fila .tarea-anadir{width:100%}.eic-cr{display:inline-flex;flex:none;border:1px solid #7c3aed;border-radius:8px;overflow:hidden}.eic-cr button{height:38px;padding:0 13px;border:0;background:#f5f3ff;color:#5b21b6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.eic-cr button:hover{background:#ede9fe}.eic-cr .com{background:#7c3aed;color:#fff}.eic-cr .com:hover{background:#6d28d9}.eic-cr .cor{display:none}.ej-module.ej-fr3 .eic-cr .cor{display:inline}
 #eia button:focus-visible,.eic-an:focus-visible,.eic-cr button:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}@media (max-width:520px){.eic-fila{grid-template-columns:1fr}}
 #eic-barra{display:flex;flex:none;align-items:center;align-self:center;gap:6px;margin:0 0 4px 12px}#eic-barra>button,#eic-barra .eic-cr button{height:32px;padding:0 12px;font:700 12.5px Inter,system-ui,sans-serif;white-space:nowrap}#eic-barra>button{border:0;border-radius:7px;background:#7c3aed;color:#fff;cursor:pointer}#eic-barra>button:hover{background:#6d28d9}#eic-barra .eic-cr button{height:30px}#eic-barra .eic-s{background:#1e1b4b;color:#e9e5ff}#eic-barra .eic-s:hover{background:#2e1065}
@@ -83,7 +84,7 @@ const LS = () => 'ej_crear_ia_' + quien();
 const leer = () => { try { return JSON.parse(localStorage.getItem(LS()) || 'null'); } catch (e) { return null; } };
 const pinSaldo = () => document.querySelectorAll('.eic-s').forEach(b => { const h = S ? '<span class="lar">Créditos: </span>' + S.saldo + '<span class="cor"> cr.</span>' : 'Créditos'; if (b.innerHTML !== h) b.innerHTML = h; b.setAttribute('aria-label', S ? `Tienes ${cred(S.saldo)}. Ver detalle` : 'Ver tus créditos'); });
 // Saldo y compra, siempre a la vista en el planificador y en la pizarra
-function marcador() { const d = document.createElement('div'); d.className = 'eic-cr'; d.innerHTML = '<button type="button" class="eic-s" title="Ver tus créditos y en qué los has gastado"></button><button type="button" class="com" title="Comprar créditos" aria-label="Comprar créditos">Comprar<span class="lar2"> créditos</span></button>'; d.querySelectorAll('button').forEach(b => b.onclick = creditos); return d; }
+function marcador() { const d = document.createElement('div'); d.className = 'eic-cr'; d.innerHTML = '<button type="button" class="eic-s" title="Ver tus créditos y en qué los has gastado"></button><button type="button" class="com" title="Comprar créditos" aria-label="Comprar créditos">Comprar<span class="lar2"> créditos</span></button>'; d.querySelector('.eic-s').onclick = () => creditos(); d.querySelector('.com').onclick = () => creditos('comprar'); return d; }
 let pidiendo = false; const saldoInicial = () => { if (S || pidiendo || typeof usuario === 'undefined' || !usuario) return; pidiendo = true; pedirSaldo().then(() => pidiendo = false); };
 async function pedirSaldo() { let r; try { r = await A.llamar({ accion: 'saldo' }); } catch (e) { r = { error: 'red' }; } if (!r.error) { S = r; pinSaldo(); } return r; }
 
@@ -210,16 +211,51 @@ async function crear(seccion, op = {}) {
 }
 
 /* ---------- 4. Créditos ---------- */
-async function creditos() {
+// Lo que queda, en qué se ha gastado y cómo comprar más. El detalle sale de la función ia_consumo de Supabase
+async function pedirConsumo() {
+  let jwt; if (localStorage.getItem('cm_auth') === 'supabase') { const s = await supabaseClient.auth.getSession(); jwt = s.data.session && s.data.session.access_token; } else jwt = localStorage.getItem('hub_supabase_jwt');
+  if (!jwt) throw new Error('sesion');
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/ia_consumo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jwt }, body: '{}' });
+  const d = await r.json(); if (!r.ok || d.error || !Array.isArray(d.movimientos)) throw new Error(d.error || d.message || 'consumo'); return d;
+}
+const USOS = { rival: ['Informe de rival', 'Informes de rival'], sesion: ['Sesión completa', 'Sesiones completas'], crear: ['3 propuestas de tarea', 'Propuestas de tarea'], ajustar: ['Cambio en una tarea', 'Cambios en tareas'], animar: ['Animación de un ejercicio', 'Animaciones'] };
+function cuando(f) {
+  const d = new Date(f), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((dia(new Date()) - dia(d)) / 864e5);
+  return (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+}
+function detalle(x) { // título y explicación de un movimiento
+  if (x.tipo !== 'uso') return [x.tipo === 'regalo' ? 'Regalo de bienvenida' : x.tipo === 'compra' ? 'Compra de créditos' : x.tipo === 'reembolso' ? 'Reembolso de una compra' : 'Ajuste de saldo', ''];
+  const r = x.resumen, t = (USOS[x.accion] || ['Uso del asistente'])[0] + (x.nombre ? ': ' + x.nombre : '');
+  if (x.estado === 'devuelto') return [t, 'No salió bien y se te devolvieron los créditos.'];
+  if (x.estado === 'en_curso') return [t, 'En marcha.'];
+  if (r) return [t, `${r.partidos} ${r.partidos === 1 ? 'partido leído' : 'partidos leídos'}. ${r.deshecho ? 'Datos deshechos; el informe se conserva.' : r.sitios && r.sitios.length ? 'Rellenado: ' + r.sitios.join(', ') + '.' : ''}`];
+  return [t, x.accion === 'rival' ? 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos.' : x.tareas ? x.tareas.filter(Boolean).join(' · ') : ''];
+}
+async function creditos(vista) {
   const v = ventana('Tus créditos'); if (!v) return; if (!(await arrancar(v))) return;
-  const QUE = { sesion: 'Sesión completa', crear: 'Tres propuestas de tarea', ajustar: 'Cambio en una tarea', animar: 'Animación' };
+  let ver = vista === 'comprar' ? 'comprar' : 'consumo', D = null, falla = false;
+  v.$('.cr').hidden = true; // el saldo ya va en grande
+  const consumo = () => {
+    if (!D && !falla) return '<p class="t" role="status">Buscando tus movimientos…</p>';
+    const m = D ? D.movimientos : S.movimientos || [], usos = {}; let total = 0;
+    m.forEach(x => { if (x.tipo === 'uso' && x.estado !== 'devuelto') { const k = USOS[x.accion] ? x.accion : 'otro', n = Math.abs(x.creditos); (usos[k] = usos[k] || { n: 0, c: 0 }).n++; usos[k].c += n; total += n; } });
+    return `${falla ? '<div class="av">Ahora no se puede cargar el detalle completo. Estos son los últimos movimientos.</div>' : ''}<h3>${total ? `Has gastado ${cred(total)}` : 'Todavía no has gastado créditos'}</h3>
+      ${total ? `<ul class="mov res">${Object.entries(usos).sort((a, b) => b[1].c - a[1].c).map(([k, u]) => `<li><span>${(USOS[k] || ['', 'Otros usos'])[1]} <span class="t">(${u.n})</span></span><b>${u.c}</b></li>`).join('')}</ul>` : ''}
+      <h3>Movimiento a movimiento</h3><ul class="mov">${m.map(x => { const [t, d] = detalle(x), n = x.estado === 'devuelto' ? 0 : x.creditos; return `<li><span><strong>${esc(t)}</strong>${d ? `<br>${esc(d)}` : ''}<br><small class="t">${esc(cuando(x.creado))}</small></span><span class="nu"><b>${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}</b>${x.queda != null ? `<small class="t">quedaron ${x.queda}</small>` : ''}</span></li>`; }).join('')}</ul>`;
+  };
+  const comprar = () => {
+    const c = S.costes, l = [[D && D.coste_rival, 'Informe de rival, con sus datos rellenados', 'informes de rival'], [window.ejSesionIA && c.sesion, 'Preparar una sesión completa', 'sesiones completas'], [c.crear, 'Pedir 3 propuestas de tarea', 'peticiones de tarea'], [c.animar, 'Animar un ejercicio', 'animaciones'], [c.ajustar, 'Cambiar una tarea con una frase', '']].filter(x => x[0]);
+    const da = l.filter(x => x[2]).map(x => `${Math.floor(S.paquete / x[0])} ${x[2]}`);
+    return `${A.htmlComprar(S)}${S.paquete ? `<p>${S.paquete} créditos dan para ${da.slice(0, -1).join(', ')} o ${da[da.length - 1]}.</p>` : ''}<h3 style="margin-top:18px">Lo que gasta cada cosa</h3><ul class="mov">${l.map(x => `<li><span>${x[1]}</span><b>${cred(x[0])}</b></li>`).join('')}</ul><p class="t" style="margin-top:10px">Dibujar, guardar, añadir a la sesión y volver a descargar un informe no gasta.</p>`;
+  };
   const pinta = () => {
-    const c = S.costes, m = S.movimientos || [], tareasCompletas = Math.floor(S.paquete / (c.crear + c.ajustar + c.animar));
-    v.cuerpo.innerHTML = `<div class="g"><div class="c"><h3>Últimos movimientos</h3><ul class="mov">${m.map(x => `<li><span>${esc(x.tipo === 'regalo' ? 'Regalo de bienvenida' : x.tipo === 'compra' ? 'Compra de créditos' : x.tipo === 'reembolso' ? 'Reembolso' : QUE[x.accion] || 'Uso')}${x.estado === 'devuelto' ? ' (no salió, devueltos)' : x.estado === 'en_curso' ? ' (en marcha)' : ''}<br><small class="t">${esc(new Date(x.creado).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }))}</small></span><b>${x.estado === 'devuelto' ? '0' : (x.creditos > 0 ? '+' : '−') + Math.abs(x.creditos)}</b></li>`).join('')}</ul></div>
-      <div class="c"><h3>Tienes ${cred(S.saldo)}</h3><p>Para qué sirven:</p><ul class="mov" style="margin-bottom:16px">${c.sesion && window.ejSesionIA ? `<li><span>Preparar una sesión completa</span><b>${c.sesion}</b></li>` : ''}<li><span>Pedir 3 propuestas de tarea</span><b>${c.crear}</b></li><li><span>Cambiar una tarea con una frase</span><b>${c.ajustar}</b></li><li><span>Animar un ejercicio</span><b>${c.animar}</b></li></ul>${A.htmlComprar(S)}<p class="t">${S.paquete} créditos dan para unas ${tareasCompletas} tareas pedidas, cambiadas una vez y animadas. Dibujar, guardar y añadir a la sesión no gasta.</p><p class="t" style="font-size:13px;margin:0">Las propuestas y animaciones se generan con inteligencia artificial a partir de lo que escribes. Revísalas antes de llevarlas al campo.</p>${S.admin && window.ejControlIA ? '<hr><button type="button" class="dos" data-x="control">Control del negocio (solo lo ves tú)</button>' : ''}</div></div>`;
+    v.cuerpo.innerHTML = `<div class="cre"><div class="c sal"><p role="status">${S.saldo === 1 ? 'Te queda' : 'Te quedan'} <b>${cred(S.saldo)}</b></p><div class="ops">${[['consumo', 'Ver consumo'], ['comprar', 'Comprar créditos']].map(([k, t]) => `<button type="button" data-ver="${k}" aria-pressed="${ver === k}">${t}</button>`).join('')}</div></div>
+      <div class="c">${ver === 'comprar' ? comprar() : consumo()}</div><p class="t" style="font-size:13px;margin:0">Las propuestas, animaciones y claves de los informes se generan con inteligencia artificial. Revísalas antes de usarlas.</p>${S.admin && window.ejControlIA ? '<button type="button" data-x="control">Control del negocio (solo lo ves tú)</button>' : ''}</div>`;
+    v.cuerpo.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { ver = b.dataset.ver; pinta(); v.$(`[data-ver=${ver}]`).focus(); });
     const k = v.$('[data-x=control]'); if (k) k.onclick = () => { v.cerrar(); window.ejControlIA.abrir(); };
   };
-  v.alVolver = pinta; pinta();
+  const carga = async () => { try { D = await pedirConsumo(); falla = false; } catch (e) { console.error('[créditos]', e); falla = !D; } if (v.vivo) pinta(); };
+  v.alVolver = carga; pinta(); await carga();
 }
 
 /* ---------- 5. Botones del planificador ---------- */
