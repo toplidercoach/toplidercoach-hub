@@ -122,18 +122,22 @@ async function aPizarra(id, deCero) {
   try {
     base = await (await fetch(`${BASE}pizarra/${id}.json?v=${lista[id].version || 1}`)).json();
     if (!deCero) { const r = await llamar({ accion: 'leer', id: +id }); if (r.error) throw new Error(r.error); if (r.fila && r.fila.board_data) bd = r.fila.board_data; }
-  } catch (e) { return avisa('No se ha podido abrir el ejercicio. Vuelve a intentarlo.', 'error'); }
+  } catch (e) { console.error(e); return enFicha('No se ha podido abrir el ejercicio (' + (base ? 'servidor: ' : 'borrador: ') + (e && e.message) + '). Vuelve a intentarlo.'); }
+  if (!base || !base.board_data) return enFicha('El borrador de este ejercicio no está disponible.');
   const corregido = !!bd; bd = bd || base.board_data;
   cerrarPanel();
-  if (typeof cambiarModulo === 'function') { try { cambiarModulo('ejercicios'); } catch (e) {} }
-  await new Promise(r => setTimeout(r, 150));
-  if (typeof ejShowTab !== 'function' || typeof ejProyCargarFase !== 'function') return avisa('Abre primero el módulo de Ejercicios y vuelve a intentarlo.', 'warning');
+  try { const t = document.querySelector('.main-tab.pizarra'); if (t && typeof cambiarModulo === 'function' && !document.getElementById('modulo-pizarra').classList.contains('active')) cambiarModulo('pizarra', t); } catch (e) { console.error(e); }
+  for (let i = 0; i < 40 && !(document.getElementById('ej-tab-pizarra') && typeof ejP !== 'undefined'); i++) await new Promise(r => setTimeout(r, 100));
+  if (!document.getElementById('ej-tab-pizarra') || typeof ejProyCargarFase !== 'function') return avisa('No se ha podido abrir la Pizarra. Entra en la pestaña Pizarra y pulsa otra vez «Revisión de animados».', 'warning');
+  try {
   ejShowTab('pizarra', document.querySelector('.ej-nav-btn[title=Pizarra]'));
   ejProyCargarFase({ id: null, board_data: bd });
   if (typeof ejFrameGo === 'function' && ejP.frames.length) ejFrameGo(0);
+  } catch (e) { console.error(e); return avisa('No se ha podido cargar el dibujo en la Pizarra: ' + (e && e.message), 'error'); }
   actual = { id, titulo: lista[id].titulo, video: base.video, guion: (bd.guion || []).map(g => ({ f: g.f, t: g.t })), corregido };
   barra();
 }
+function enFicha(t) { const d = document.querySelector('#erv .det'); if (d) { let m = d.querySelector('.av'); if (!m) { m = document.createElement('div'); m.className = 'av'; m.style.margin = '10px 0'; m.setAttribute('role', 'alert'); d.insertBefore(m, d.children[1]); } m.textContent = t; } avisa(t, 'error'); }
 function barra() {
   quitaBarra(); if (!actual) return; css();
   const b = document.createElement('div'); b.id = 'erv-bar'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Revisión');
