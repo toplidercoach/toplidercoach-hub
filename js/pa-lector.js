@@ -17,9 +17,9 @@ async function leerTabla(f) {
   if (cmPfDevEsExcelDispositivo(hojas)) return { ...cmPfDevParsearDispositivoExcel(hojas, f.name), formato: 'dispositivo_xlsx' };
   const e = cmPfDevParsearSoccerlabExcel(hojas, f.name); return { ...e[0], eventos: e, formato: 'soccerlab_xlsx' };
 }
-// JSON en bruto -> el análisis de siempre (viejo) y los puntos con su hora, para cortar el partido
+// JSON o CSV en bruto -> el análisis de siempre (viejo) y los puntos con su hora, para cortar el partido
 async function leerCrudo(f) {
-  let data; try { data = JSON.parse(await f.text()); } catch (e) { throw cmPfDevSinMarca('No es un JSON de GPS'); }
+  let data; try { data = cmPfRawDatos(await f.text()); } catch (e) { if (e instanceof SyntaxError) throw cmPfDevSinMarca('No es un JSON de GPS'); throw e; }
   const viejo = cmPfRawProcesar(data), g = data.map(d => d && d.gnss).filter(g => g && g.latitude !== '' && g.latitude != null && g.longitude !== '' && g.longitude != null && isFinite(parseFloat(g.timestamp)));
   const n = g.length, p = { n, t: new Float64Array(n), la: new Float64Array(n), lo: new Float64Array(n), v: new Float32Array(n) };
   g.forEach((x, i) => { let t = parseFloat(x.timestamp); if (t > 1e12) t /= 1000; p.t[i] = t; p.la[i] = parseFloat(x.latitude); p.lo[i] = parseFloat(x.longitude); p.v[i] = parseFloat(x.speed || 0) * NUDOS; });
@@ -28,7 +28,8 @@ async function leerCrudo(f) {
 
 /* ---------- 2. Cuándo empieza y acaba cada parte ---------- */
 // Se mira el ritmo de los que juegan (el 30 % que más corre deja fuera a los suplentes) cada 10 segundos: el descanso es el parón largo, y el inicio, el salto de andar a jugar
-function partes(L, dur = 94) {
+// real: dur es lo que de verdad duró el partido, según la tabla del GPS, y las horas se ajustan a ello
+function partes(L, dur = 94, real = false) {
   const T0 = Math.min(...L.map(x => x.p.t[0])), T1 = Math.max(...L.map(x => x.p.t[x.p.n - 1])); if (T1 - T0 > 6 * 3600) return null; // relojes distintos: no se pueden juntar
   const N = Math.ceil((T1 - T0) / 10) + 1, S = L.map(({ p }) => { const a = new Float32Array(N).fill(-1); for (let i = 0; i < p.n; i++) { const k = Math.floor((p.t[i] - T0) / 10); if (a[k] < 0) a[k] = 0; a[k] += paso(p, i); } return a; });
   const A = Array.from({ length: N }, (_, k) => { const v = S.map(a => a[k]).filter(x => x >= 0); return v.length ? v.sort((x, y) => x - y)[Math.floor(v.length * .7)] * 6 : 0; }), ac = [0]; A.forEach(v => ac.push(ac[ac.length - 1] + v));
@@ -37,8 +38,15 @@ function partes(L, dur = 94) {
   const mejor = (a, b, f) => { let v = -1e9, r = a; for (let k = Math.max(0, Math.round(a)); k <= Math.min(N, b); k++) { const x = f(k); if (x > v) { v = x; r = k; } } return r; };
   const sube = (a, b) => mejor(a, b, k => m(k, k + 3 * min) - m(k - 1.5 * min, k)), baja = (a, b) => mejor(a, b, k => m(k - 2 * min, k) - m(k, k + 1.5 * min));
   let f1, i2, seguro = !!par; if (par) { f1 = baja(par[0] - 2 * min, par[0] + min); i2 = sube(par[1] - min, par[1] + 7 * min); } else { const c = mejor(0, N, k => m(k, k + 5 * min) - m(k - 2 * min, k)); f1 = c + dur / 2 * min; i2 = f1 + 15 * min; }
-  const i1 = sube(f1 - (dur / 2 + 6) * min, f1 - (dur / 2 - 5) * min), f2 = baja(i2 + (dur - (f1 - i1) / min - 6) * min, i2 + (dur - (f1 - i1) / min + 6) * min);
+  let i1 = sube(f1 - (dur / 2 + 6) * min, f1 - (dur / 2 - 5) * min); let f2 = baja(i2 + (dur - (f1 - i1) / min - 6) * min, i2 + (dur - (f1 - i1) / min + 6) * min);
   if (f1 - i1 < 15 * min || f2 - i2 < 15 * min) seguro = false;
+  // Salir del vestuario y calentar puede parecer el inicio. Sabiendo lo que duró, de los trozos que suman ese tiempo valen los que más se corrió
+  const D = Math.round(dur * min), sobra = f1 - i1 + f2 - i2 - D;
+  if (real && par && seguro && sobra && Math.abs(sobra) <= 6 * min) {
+    const V = 4 * min, mejorDe = (a, b, desde, hasta) => { const o = new Map(); for (let x = Math.max(desde, a - V); x <= a + V; x++) for (let y = Math.max(x + 15 * min, b - V); y <= Math.min(hasta, b + V); y++) { const d = ac[y] - ac[x], q = o.get(y - x); if (!q || d > q[0]) o.set(y - x, [d, x, y]); } return o; };
+    const c = Math.round((par[0] + par[1]) / 2), A1 = mejorDe(i1, f1, 0, c), A2 = mejorDe(i2, f2, c, N); let m0 = null; A1.forEach((p, l) => { const q = A2.get(D - l); if (q && (!m0 || p[0] + q[0] > m0[0])) m0 = [p[0] + q[0], p, q]; });
+    if (m0) { [, i1, f1] = m0[1]; [, i2, f2] = m0[2]; }
+  }
   return { h: [T0 + i1 * 10, T0 + f1 * 10, T0 + i2 * 10, T0 + Math.max(f2, i2 + 60) * 10], T0, seguro };
 }
 const paso = (p, i) => { const d = i ? p.t[i] - p.t[i - 1] : .1; return p.v[i] / 3.6 * (d > 0 && d < 1 ? d : .1); };
@@ -109,5 +117,8 @@ const GRUPO = pos => { const p = String(pos || '').toLowerCase(); return /porter
 const CORTO = { por: 'POR', def: 'DEF', med: 'MED', ata: 'ATA' };
 function puesto(pos) { const p = String(pos || '').toLowerCase(), l = /derech|dcho/.test(p) ? 'D' : /izq|izdo/.test(p) ? 'I' : ''; return /lateral|carril/.test(p) ? 'L' + l : /central/.test(p) ? 'DFC' : /extremo|^ext/.test(p) ? 'EXT' : /mediapunta/.test(p) ? 'MP' : /mediocentro|pivote/.test(p) ? 'MC' : /delanter|punta/.test(p) ? 'DEL' : CORTO[GRUPO(pos)] || ''; }
 
-window.paLector = { leerTabla, leerCrudo, partes, cortar, fases, tramo, deFila, equipo, completos, media, med, mediana, red, num, minutos, aIndice, etiqueta, GRUPO, puesto, COLS, FILAS };
+// ¿Es un CSV con los puntos en bruto, y no una tabla de jugadores? Basta con mirar la primera línea
+const esCrudo = async f => /\.(csv|txt|tsv)$/i.test(f.name) && cmPfRawEsCsv(await f.slice(0, 2000).text());
+
+window.paLector = { leerTabla, leerCrudo, esCrudo, partes, cortar, fases, tramo, deFila, equipo, completos, media, med, mediana, red, num, minutos, aIndice, etiqueta, GRUPO, puesto, COLS, FILAS };
 })();

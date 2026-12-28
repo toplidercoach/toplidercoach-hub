@@ -36,7 +36,7 @@ var CMPFRAW_ROWS = 27;
                     var b = document.createElement('button');
                     b.className = 'cmpfses2-vbtn';
                     b.id = 'cmpfraw-btn';
-                    b.textContent = 'JSON crudo';
+                    b.textContent = 'GPS en bruto';
                     b.onclick = cmPfRawAbrirGestor;
                     var grupo = barra.querySelector('div[style*="margin-left:auto"]');
                     if (grupo) grupo.insertBefore(b, grupo.firstChild);
@@ -88,11 +88,11 @@ function cmPfRawAbrirGestor() {
     '</style>' +
     '<div class="cmpfraw-modal">' +
         '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<h3>Analisis avanzado (JSON del dispositivo)</h3>' +
+            '<h3>Analisis avanzado (GPS en bruto)</h3>' +
             '<button style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer" onclick="cmPfRawCerrarGestor()">x</button>' +
         '</div>' +
-        '<p style="color:#94a3b8;font-size:12px;margin:6px 0 10px">Selecciona TODOS los archivos JSON de la sesion a la vez. Se procesan en tu navegador y el sistema propone a que jugador pertenece cada uno comparando su Vmax y su distancia con los datos ya importados del CSV (los chalecos rotan, por eso se empareja por los datos y no por el aparato). Revisa las propuestas y guarda.</p>' +
-        '<input type="file" accept=".json" multiple style="color:#e2e8f0;font-size:13px" onchange="cmPfRawSeleccion(this)">' +
+        '<p style="color:#94a3b8;font-size:12px;margin:6px 0 10px">Selecciona TODOS los archivos en bruto de la sesion a la vez (JSON, CSV o el ZIP entero). Se procesan en tu navegador y el sistema propone a que jugador pertenece cada uno comparando su Vmax y su distancia con los datos ya importados del CSV (los chalecos rotan, por eso se empareja por los datos y no por el aparato). Revisa las propuestas y guarda.</p>' +
+        '<input type="file" accept=".json,.csv,.zip" multiple style="color:#e2e8f0;font-size:13px" onchange="cmPfRawSeleccion(this)">' +
         '<div id="cmpfraw-resultado"></div>' +
         conAnalisis +
         '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">' +
@@ -109,17 +109,18 @@ function cmPfRawCerrarGestor() {
 }
 
 async function cmPfRawSeleccion(input) {
-    var files = input.files;
-    if (!files || !files.length) return;
+    if (!input.files || !input.files.length) return;
     var cont = document.getElementById('cmpfraw-resultado');
+    var files = await cmPfRawDescomprimir(input.files);
     cmPfRaw.lote = [];
 
     // 1) Procesar todos los archivos
     for (var i = 0; i < files.length; i++) {
         if (cont) cont.innerHTML = '<p style="color:#fbbf24;font-size:12px;margin-top:10px">Procesando ' + (i + 1) + ' de ' + files.length + ': ' + files[i].name + '...</p>';
         try {
+            if (files[i].errorZip) throw new Error('No se puede abrir el ZIP: ' + files[i].errorZip.message);
             var texto = await cmPfRawLeer(files[i]);
-            var analisis = cmPfRawProcesar(JSON.parse(texto));
+            var analisis = cmPfRawProcesar(cmPfRawDatos(texto));
             cmPfRaw.lote.push({ nombre: files[i].name, analisis: analisis, rowId: '', conf: 'baja', error: null });
         } catch (e) {
             cmPfRaw.lote.push({ nombre: files[i].name, analisis: null, rowId: '', conf: 'baja', error: (e.message || String(e)), sinMarca: !!e.sinMarca || e instanceof SyntaxError });
@@ -182,7 +183,7 @@ function cmPfRawRenderLote() {
 
     var otras = cmPfRaw.lote.filter(function (l) { return l.sinMarca; });
     if (otras.length && typeof cmPfDevAvisoMarca === 'function') {
-        h += cmPfDevAvisoMarca(otras[0].nombre + (otras.length > 1 ? ' y ' + (otras.length - 1) + ' más' : ''), 'En bruto solo se lee, de momento, el JSON del dispositivo TopLiderCoach.');
+        h += cmPfDevAvisoMarca(otras[0].nombre + (otras.length > 1 ? ' y ' + (otras.length - 1) + ' más' : ''), 'En bruto se leen el JSON y el CSV con hora, latitud, longitud y velocidad, sueltos o en un ZIP.');
     }
 
     cont.innerHTML = h;
@@ -233,6 +234,105 @@ function cmPfRawLeer(file) {
         r.onerror = function () { rej(new Error('No se pudo leer el archivo')); };
         r.readAsText(file, 'UTF-8');
     });
+}
+
+// ---------- Datos en bruto: JSON o CSV, sueltos o dentro de un ZIP ----------
+// Devuelve siempre lo mismo que trae el JSON del dispositivo: [{ gnss: { latitude, longitude, speed (nudos), timestamp (s) } }]
+function cmPfRawDatos(texto) {
+    var t = String(texto || '').replace(/^\uFEFF/, '');
+    if (/^\s*[\[{]/.test(t)) return JSON.parse(t);
+    if (!cmPfRawEsCsv(t)) { var e = new Error('formato no reconocido'); e.sinMarca = true; throw e; }
+    return cmPfRawDeCsv(t);
+}
+
+function cmPfRawCabecera(texto) {
+    var l = String(texto || '').replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0], sep = l.indexOf(';') >= 0 ? ';' : l.indexOf('\t') >= 0 ? '\t' : ',';
+    var c = l.split(sep).map(function (x) { return x.replace(/"/g, '').trim().toLowerCase(); });
+    var busca = function (n) { for (var i = 0; i < n.length; i++) { var k = c.indexOf(n[i]); if (k >= 0) return k; } return -1; };
+    return { sep: sep, t: busca(['timestamp', 'time', 'datetime', 'utc']), la: busca(['lat', 'latitude', 'latitud']), lo: busca(['lon', 'lng', 'long', 'longitude', 'longitud']), v: busca(['speed', 'velocity', 'velocidad']) };
+}
+
+// CSV en bruto: una fila por punto, con hora, latitud, longitud y velocidad
+function cmPfRawEsCsv(texto) {
+    var h = cmPfRawCabecera(texto);
+    return h.t >= 0 && h.la >= 0 && h.lo >= 0 && h.v >= 0;
+}
+
+function cmPfRawDeCsv(texto) {
+    var h = cmPfRawCabecera(texto), L = texto.split(/\r?\n/), n = 0, i, P = { t: [], la: [], lo: [], v: [] };
+    var num = function (x) { x = String(x == null ? '' : x).replace(/"/g, '').trim(); if (x === '') return NaN; return parseFloat(h.sep === ',' ? x : x.replace(',', '.')); };
+    var antes = null, hora = 0;
+    for (i = 1; i < L.length; i++) {
+        if (!L[i]) continue;
+        var c = L[i].split(h.sep), la = num(c[h.la]), lo = num(c[h.lo]), v = num(c[h.v]);
+        if (!isFinite(la) || !isFinite(lo) || (Math.abs(la) < 1e-6 && Math.abs(lo) < 1e-6)) continue;
+        if (c[h.t] !== antes) { // muchas filas seguidas repiten la hora: solo se interpreta una vez
+            antes = c[h.t]; var s = String(antes).replace(/"/g, '').trim();
+            hora = /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : Date.parse(s) / 1000;
+            if (hora > 1e12) hora /= 1000;
+        }
+        if (!isFinite(hora)) continue;
+        P.t.push(hora); P.la.push(la); P.lo.push(lo); P.v.push(isFinite(v) ? v : 0); n++;
+    }
+    if (n < 100) throw new Error('CSV sin datos GPS suficientes');
+    // La hora puede venir sin decimas: los puntos de un mismo segundo se reparten dentro de el
+    var T = new Array(n);
+    for (i = 0; i < n;) { var j = i; while (j < n && P.t[j] === P.t[i]) j++; var g = j - i, paso = g > 1 ? 1 / Math.max(10, g) : 0; for (var k = i; k < j; k++) T[k] = P.t[i] + (k - i) * paso; i = j; }
+    var raro = function (m) { var e = new Error(m); e.sinMarca = true; return e; };
+    var D = []; for (i = 1; i < n && D.length < 4000; i++) D.push(T[i] - T[i - 1]); D.sort(function (a, b) { return a - b; });
+    var dt = D[D.length >> 1]; if (!(dt > 0.08 && dt < 0.13)) throw raro('Los puntos no van a 10 por segundo');
+    // Unidad de la velocidad: se compara con lo que avanza la posicion, segundo a segundo, cuando mas rapido va
+    var mx = 111320 * Math.cos(P.la[0] * Math.PI / 180), V = [];
+    for (i = 0; i + 10 < n; i += 10) {
+        if (T[i + 10] - T[i] > 1.3) continue; var sv = 0; for (k = i; k < i + 10; k++) sv += P.v[k] * 0.1;
+        V.push([sv, Math.sqrt(Math.pow((P.la[i + 10] - P.la[i]) * 110540, 2) + Math.pow((P.lo[i + 10] - P.lo[i]) * mx, 2))]);
+    }
+    V.sort(function (a, b) { return b[0] - a[0]; }); V = V.slice(0, Math.max(30, Math.floor(V.length * 0.2)));
+    var sa = 0, sb = 0; V.forEach(function (x) { sa += x[0]; sb += x[1]; }); var r = sa > 0 ? sb / sa : 0, aNudos = 0;
+    [[0.514444, 1], [1, 1.943844], [0.277778, 0.539957]].forEach(function (u) { if (Math.abs(r / u[0] - 1) < 0.12) aNudos = u[1]; }); // nudos, m/s, km/h
+    if (!aNudos) throw raro('La velocidad no cuadra con el recorrido');
+    var out = new Array(n); for (i = 0; i < n; i++) out[i] = { gnss: { latitude: P.la[i], longitude: P.lo[i], speed: P.v[i] * aNudos, timestamp: T[i] } };
+    return out;
+}
+
+// Cambia cada .zip de la lista por los archivos que lleva dentro. Sin librerias: lo abre el propio navegador
+async function cmPfRawDescomprimir(lista) {
+    var out = [];
+    for (var i = 0; i < lista.length; i++) {
+        var f = lista[i];
+        if (!/\.zip$/i.test(f.name)) { out.push(f); continue; }
+        try { var d = await cmPfRawAbrirZip(f); if (d.length) out = out.concat(d); else out.push(f); }
+        catch (e) { console.warn('[PrepFisica] ZIP', f.name, e); f.errorZip = e; out.push(f); }
+    }
+    return out;
+}
+
+async function cmPfRawAbrirZip(f) {
+    var trozo = async function (a, b) { return new DataView(await f.slice(a, b).arrayBuffer()); };
+    var cola = Math.max(0, f.size - 65557), v = await trozo(cola, f.size), p = -1, i;
+    for (i = v.byteLength - 22; i >= 0; i--) if (v.getUint32(i, true) === 0x06054b50) { p = i; break; }
+    if (p < 0) throw new Error('ZIP danado');
+    var num = v.getUint16(p + 10, true), tam = v.getUint32(p + 12, true), ini = v.getUint32(p + 16, true);
+    if (ini === 0xffffffff || num === 0xffff) throw new Error('ZIP demasiado grande');
+    var c = await trozo(ini, ini + tam), o = 0, E = [], total = 0, dec = new TextDecoder('utf-8');
+    for (i = 0; i < num; i++) {
+        if (c.getUint32(o, true) !== 0x02014b50) throw new Error('ZIP danado');
+        var ln = c.getUint16(o + 28, true), nombre = dec.decode(new Uint8Array(c.buffer, o + 46, ln)), corto = nombre.split('/').pop();
+        var e = { nombre: corto, clave: c.getUint16(o + 8, true) & 1, modo: c.getUint16(o + 10, true), comp: c.getUint32(o + 20, true), real: c.getUint32(o + 24, true), pos: c.getUint32(o + 42, true) };
+        o += 46 + ln + c.getUint16(o + 30, true) + c.getUint16(o + 32, true);
+        if (!/\.(csv|txt|tsv|json|xlsx|xls|pdf|png|jpe?g|webp|heic)$/i.test(corto) || corto[0] === '.' || nombre.indexOf('__MACOSX') === 0) continue;
+        if (e.clave) throw new Error('ZIP con password');
+        total += e.real; E.push(e);
+    }
+    if (E.length > 80 || total > 500e6) throw new Error('ZIP demasiado grande');
+    var tipos = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', heic: 'image/heic' }, R = [];
+    for (i = 0; i < E.length; i++) {
+        var x = E[i], cab = await trozo(x.pos, x.pos + 30), de = x.pos + 30 + cab.getUint16(26, true) + cab.getUint16(28, true), datos = f.slice(de, de + x.comp);
+        if (x.modo === 8) datos = await new Response(datos.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+        else if (x.modo !== 0) throw new Error('ZIP con una compresion que no se puede abrir');
+        R.push(new File([datos], x.nombre, { type: tipos[x.nombre.split('.').pop().toLowerCase()] || '' }));
+    }
+    return R;
 }
 
 // ---------- Procesado del JSON crudo (validado contra datos reales) ----------
