@@ -48,6 +48,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "1074": {
+   "titulo": "GUARDIOLA POSESIÓN FRANJA CENTRAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "1100": {
    "titulo": "GUARDIOLA POSESIÓN ALCANZAR ZONAS",
    "estado": "prueba",
@@ -101,6 +107,18 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "1997": {
+   "titulo": "ARTETA PRESIÓN CONTRAATAQUE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "2019": {
+   "titulo": "MOURINHO PASALÍNEAS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "2134": {
    "titulo": "KLOPP,LIVERPOOL DUELOS INDIVIDUALES",
@@ -210,6 +228,18 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "3527": {
+   "titulo": "SIMEONE CUATRO PASILLOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3534": {
+   "titulo": "SPALLETTI MULTIPORTERIAS TIRO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3574": {
    "titulo": "NAGELSMANN, RUEDA FINALIZACIÓN",
    "estado": "prueba",
@@ -221,6 +251,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "3623": {
+   "titulo": "TUCHEL SALIDA DE BALÓN JUEGO INTERIOR",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "3627": {
    "titulo": "TUCHEL SALIDA DE BALÓN VS PRESIÓN ALTA",
@@ -665,6 +701,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "9128": {
+   "titulo": "GUARDIOLA JUEGO DE POSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "9131": {
    "titulo": "ANCELOTTI FINALIZACIÓN",
@@ -1332,6 +1374,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24514": {
+   "titulo": "POCHETINO CIRCUITO FÍSICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "24529": {
    "titulo": "NAGELSMANN, RONDO TRIPLE",
    "estado": "prueba",
@@ -1380,11 +1428,23 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "24657": {
+   "titulo": "XABI ALONSO, JUEGO DE POSICIÓN + PROGRESIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "24665": {
    "titulo": "MENDILIBAR,FÍSICO TÉCNICO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "24670": {
+   "titulo": "ALMIRÓN, FÍSICO-TÉCNICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "24674": {
    "titulo": "ANCELOTTI, FINALIZACION COMPETICIÓN",
