@@ -114,17 +114,47 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "1658": {
+   "titulo": "JAVI CALLEJA RONDO GIGANTE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "1671": {
    "titulo": "SERGIO CONCEIÇAO RONDO DOBLE 8X5",
    "estado": "prueba",
    "version": 2,
    "fecha": "2026-12-27"
   },
+  "1685": {
+   "titulo": "MARCO ROSE RONDO 7x7x7",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "1692": {
+   "titulo": "NAGELSMANN RONDO 4 CUADRADOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "1701": {
    "titulo": "LUIS ENRIQUE POSESIÓN 4 CUADRADOS",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "1733": {
+   "titulo": "LUIS ENRIQUE PARTIDO CONTRAATAQUE",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "1743": {
+   "titulo": "XABI ALONSO,PARTIDO APOYOS BANDAS Y FONDOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "1997": {
    "titulo": "ARTETA PRESIÓN CONTRAATAQUE",
@@ -242,6 +272,12 @@
   },
   "3214": {
    "titulo": "ROGER SCHMIDT JUEGO ECHAR BALONES A LA JAULA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3499": {
+   "titulo": "TUCHEL, SALIDA DOS SECTORES",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -1344,6 +1380,24 @@
    "version": 3,
    "fecha": "2026-12-27"
   },
+  "24339": {
+   "titulo": "EDIN TERZIC,PARTIDO 3 EQUIPOS",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "24353": {
+   "titulo": "GUARDIOLA,POSESIÓN CÍRCULO CENTRAL 4X4+4",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "24357": {
+   "titulo": "XAVI HERNÁNDEZ, VELOCIDAD 3 EN RAYA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "24361": {
    "titulo": "KOEMAN, ATAQUE A DEFENSA DE 3 JUGADORES",
    "estado": "prueba",
@@ -1385,6 +1439,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "24418": {
+   "titulo": "DE ZERBI JUEGO DE POSICIÓN Y 1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "24424": {
    "titulo": "DESCHAMPS FINALIZACIÓN",
