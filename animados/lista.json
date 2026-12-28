@@ -294,6 +294,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "8651": {
+   "titulo": "XAVI HERNÁNDEZ,CIRCUITO FÍSICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "8668": {
    "titulo": "KLOPP FINALIZACIÓN FRANJA CENTRAL",
    "estado": "prueba",
@@ -480,11 +486,47 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "9626": {
+   "titulo": "GUARDIOLA ACCIÓN COMBINATIVA 3X2",
+   "estado": "prueba",
+   "version": 2,
+   "fecha": "2026-12-28"
+  },
+  "9629": {
+   "titulo": "SIMEONE FÍSICO TÉCNICO DUELOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "9826": {
+   "titulo": "MOURINHO POSESIÓN PRESIÓN ACUMULADA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "9829": {
+   "titulo": "KLOPP FÍSICO TÉCNICO RONDO Y ACCIÓN COMBINATIVA",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "9967": {
    "titulo": "IMANOL ALGUACIL RUEDA DE PASES CON PORTERO",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "9970": {
+   "titulo": "PELLEGRINI FINALIZACIÓN TRAS PARED",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "10160": {
+   "titulo": "SOLSKJAER JUEGO DE POSICIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "10163": {
    "titulo": "NIKO KOVAC RONDO PASES",
@@ -653,6 +695,18 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "20515": {
+   "titulo": "IMANOL ALGUACIL DUELOS PROGRESIVOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "20520": {
+   "titulo": "IRAOLA RUEDA DE PASES Y FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "20586": {
    "titulo": "LUIS ENRIQUE FÍSICO TÉCNICO REPLIEGUE Y TRANSICIÓN",
