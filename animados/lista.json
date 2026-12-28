@@ -84,6 +84,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "1592": {
+   "titulo": "NAGELSMANN RONDOS 3+1 VACIO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "1610": {
    "titulo": "EDDI HOWE RONDO COMPETICIÓN EQUIPOS",
    "estado": "prueba",
@@ -95,6 +101,18 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "1637": {
+   "titulo": "MOURINHO RONDO CIRCUITO FÍSICO Y 1VS1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "1651": {
+   "titulo": "SARRI RONDO COMPETICIÓN 2 EQUIPOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "1671": {
    "titulo": "SERGIO CONCEIÇAO RONDO DOBLE 8X5",
@@ -228,6 +246,12 @@
    "version": 1,
    "fecha": "2026-12-28"
   },
+  "3513": {
+   "titulo": "NAGELSMANN, PARTIDILLO POSICIONAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "3527": {
    "titulo": "SIMEONE CUATRO PASILLOS",
    "estado": "prueba",
@@ -236,6 +260,12 @@
   },
   "3534": {
    "titulo": "SPALLETTI MULTIPORTERIAS TIRO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "3550": {
+   "titulo": "MANCINI RONDO CONDUCCIÓN",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -251,6 +281,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "3604": {
+   "titulo": "EMERY POSESIÓN CON PORTEROS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "3623": {
    "titulo": "TUCHEL SALIDA DE BALÓN JUEGO INTERIOR",
@@ -1368,6 +1404,12 @@
    "version": 2,
    "fecha": "2026-12-27"
   },
+  "24444": {
+   "titulo": "JAVI CALLEJA, ACTIVACIÓN CÍRCULO CENTRAL",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "24448": {
    "titulo": "EMERY, ACTIVACIÓN CON BALÓN",
    "estado": "prueba",
@@ -1376,6 +1418,12 @@
   },
   "24514": {
    "titulo": "POCHETINO CIRCUITO FÍSICO",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
+  "24525": {
+   "titulo": "KOVAC, FINALIZACION",
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-28"
@@ -1572,6 +1620,12 @@
    "version": 1,
    "fecha": "2026-12-27"
   },
+  "25548": {
+   "titulo": "SIMEONE 1X1",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
+  },
   "25554": {
    "titulo": "SOUTHGATE, FINALIZACIÓN DELANTEROS",
    "estado": "prueba",
@@ -1601,6 +1655,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "25666": {
+   "titulo": "KOMPANY, POSESIÓN 4 ESPACIOS",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "25775": {
    "titulo": "ERIK TEN HAG FINALIZACIÓN +2X1",
@@ -1793,6 +1853,12 @@
    "estado": "prueba",
    "version": 1,
    "fecha": "2026-12-27"
+  },
+  "26903": {
+   "titulo": "FABIAN HURZELER, FINALIZACIÓN",
+   "estado": "prueba",
+   "version": 1,
+   "fecha": "2026-12-28"
   },
   "27369": {
    "titulo": "MICHAEL CARRICK, 2X2 +GK",
