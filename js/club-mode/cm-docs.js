@@ -6,6 +6,8 @@
 // visibilidad por cargo. Bucket: club-docs · Tabla: cm_docs
 // Permiso: 'documentos' (ver = consultar/descargar · editar = subir/archivar)
 // Patron archivar-nunca-borrar.
+// Tambien se monta en el plan de entrenador: mismas pantallas, sin cargos
+// (el entrenador trabaja solo, asi que no hay visibilidad que elegir).
 // ============================================================
 
 var cmDocsLista = [];
@@ -41,7 +43,40 @@ function cmDocsEsc(s) {
     });
 }
 
+// Entrenador = entro por WordPress y no es miembro de ningun club
+// (misma comprobacion que cm-pf-entrenador.js)
+function cmDocsEsEntrenador() {
+    if (typeof clubId === 'undefined' || !clubId) return false;
+    if (window.cmAuthSource === 'supabase' || window.__cm_membership) return false;
+    return !(typeof cmState !== 'undefined' && cmState && cmState.activo);
+}
+
+// Máximo de documentos por entrenador. Los archivados no cuentan. En Modo Club no hay máximo.
+var CMDOCS_MAX_ENTRENADOR = 100;
+
+// true si el entrenador ya no puede subir más (y le avisa)
+async function cmDocsLleno() {
+    if (!cmDocsEsEntrenador()) return false;
+    var n = cmDocsLista.length;
+    try {
+        var r = await supabaseClient.from('cm_docs')
+            .select('id', { count: 'exact', head: true })
+            .eq('club_id', clubId)
+            .eq('archived', false);
+        if (!r.error && typeof r.count === 'number') n = r.count;
+    } catch (e) { /* sin respuesta: vale lo que hay en pantalla */ }
+    if (n < CMDOCS_MAX_ENTRENADOR) return false;
+    showToast('Has llegado al máximo de ' + CMDOCS_MAX_ENTRENADOR + ' documentos. Archiva alguno que ya no uses para subir otro.', 'error', 6000);
+    return true;
+}
+
+function cmDocsPintarContador() {
+    var c = document.getElementById('cmdocs-contador');
+    if (c) c.textContent = cmDocsLista.length + ' de ' + CMDOCS_MAX_ENTRENADOR + ' documentos';
+}
+
 function cmDocsPuedeEditar() {
+    if (cmDocsEsEntrenador()) return true;
     if (typeof cmState !== 'undefined' && cmState.esAdmin) return true;
     if (typeof cmPuedeEditar === 'function') return cmPuedeEditar('documentos');
     return false;
@@ -94,7 +129,8 @@ async function cmDocsInit(contenedorId) {
         '</style>' +
         '<div class="cmdocs-wrap">' +
             '<div class="cmdocs-header">' +
-                '<h2>Documentos del club</h2>' +
+                '<h2>' + (cmDocsEsEntrenador() ? 'Mis documentos' : 'Documentos del club') + '</h2>' +
+                (cmDocsEsEntrenador() ? '<span id="cmdocs-contador" style="color:#94a3b8;font-size:13px;margin-right:auto"></span>' : '') +
                 (cmDocsPuedeEditar() ? '<button class="cmdocs-btn cmdocs-btn-primary" onclick="cmDocsAbrirSubir()">+ Subir documento</button>' : '') +
             '</div>' +
             '<div class="cmdocs-cats" id="cmdocs-cats"></div>' +
@@ -123,6 +159,7 @@ function cmDocsFiltrar(cat) {
 }
 
 async function cmDocsCargarRoles() {
+    if (cmDocsEsEntrenador()) { cmDocsRoles = []; return; }
     try {
         var r = await supabaseClient.from('club_roles')
             .select('id, name')
@@ -152,6 +189,7 @@ async function cmDocsCargar() {
             if (!d.visible_roles || !d.visible_roles.length) return true;
             return miRol && d.visible_roles.indexOf(miRol) !== -1;
         });
+        cmDocsPintarContador();
         cmDocsRenderLista();
     } catch (e) {
         console.error('[Docs] Error al cargar:', e);
@@ -167,11 +205,13 @@ function cmDocsRenderLista() {
         return cmDocsFiltroCat === 'all' || d.category === cmDocsFiltroCat;
     });
     if (!lista.length) {
-        l.innerHTML = '<div class="cmdocs-empty"><div class="icon">📂</div><p>No hay documentos' +
-            (cmDocsFiltroCat !== 'all' ? ' en esta categoria' : '') + '.</p></div>';
+        l.innerHTML = '<div class="cmdocs-empty"><div class="icon">📂</div><p>' +
+            (cmDocsFiltroCat !== 'all' ? 'No hay documentos en esta categoría.' :
+                (cmDocsEsEntrenador() ? 'Aún no tienes documentos. Pulsa «Subir documento» para guardar el primero.' : 'No hay documentos.')) + '</p></div>';
         return;
     }
     var editable = cmDocsPuedeEditar();
+    var solo = cmDocsEsEntrenador();
     var h = '<div class="cmdocs-grid">';
     lista.forEach(function(d) {
         var tipo = CMDOCS_ICON[d.mime_type] || 'DOC';
@@ -183,10 +223,10 @@ function cmDocsRenderLista() {
                 '<p class="cmdocs-tit">' + cmDocsEsc(d.title) + '</p>' +
                 '<div class="cmdocs-meta">' + fecha + (d.uploaded_by_name ? ' · ' + cmDocsEsc(d.uploaded_by_name) : '') + (d.file_size ? ' · ' + cmDocsTamano(d.file_size) : '') + '</div>' +
                 '<span class="cmdocs-badge">' + (CMDOCS_CAT_LABEL[d.category] || d.category) + '</span>' +
-                '<span class="cmdocs-badge">' + vis + '</span>' +
+                (solo ? '' : '<span class="cmdocs-badge">' + vis + '</span>') +
                 '<div class="cmdocs-acts">' +
                     '<a class="cmdocs-lk" onclick="cmDocsDescargar(\'' + d.id + '\')">Ver / Descargar</a>' +
-                    (editable ? '<a class="cmdocs-lk" onclick="cmDocsAbrirMover(\'' + d.id + '\')">Cambiar categoria</a>' : '') +
+                    (editable ? '<a class="cmdocs-lk" onclick="cmDocsAbrirMover(\'' + d.id + '\')">Cambiar categoría</a>' : '') +
                     (editable ? '<a class="cmdocs-lk rojo" onclick="cmDocsArchivar(\'' + d.id + '\')">Archivar</a>' : '') +
                 '</div>' +
             '</div>' +
@@ -236,7 +276,9 @@ async function cmDocsDescargar(id) {
 }
 
 // ========== SUBIR ==========
-function cmDocsAbrirSubir() {
+async function cmDocsAbrirSubir() {
+    if (await cmDocsLleno()) return;
+    if (document.getElementById('cmdocs-modal-subir')) return;
     var catOpts = CMDOCS_CATS.map(function(c) {
         return '<option value="' + c[0] + '">' + c[1] + '</option>';
     }).join('');
@@ -250,11 +292,11 @@ function cmDocsAbrirSubir() {
     ov.innerHTML =
         '<div class="cmdocs-modal">' +
             '<h3>Subir documento</h3>' +
-            '<div class="cmdocs-fld"><label>Archivo (PDF, Word, Excel o imagen · max 10 MB)</label>' +
+            '<div class="cmdocs-fld"><label>Archivo (PDF, Word, Excel o imagen · máx. 10 MB)</label>' +
                 '<input type="file" id="cmdocs-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp" style="color:#e2e8f0;font-size:13px"></div>' +
-            '<div class="cmdocs-fld"><label>Titulo *</label><input type="text" id="cmdocs-titulo" placeholder="Ej: Normativa interna 2026/27"></div>' +
-            '<div class="cmdocs-fld"><label>Categoria</label><select id="cmdocs-cat">' + catOpts + '</select></div>' +
-            '<div class="cmdocs-fld"><label>Visibilidad</label>' +
+            '<div class="cmdocs-fld"><label>Título *</label><input type="text" id="cmdocs-titulo" placeholder="Ej: Normativa interna 2026/27"></div>' +
+            '<div class="cmdocs-fld"><label>Categoría</label><select id="cmdocs-cat">' + catOpts + '</select></div>' +
+            '<div class="cmdocs-fld"' + (cmDocsEsEntrenador() ? ' style="display:none"' : '') + '><label>Visibilidad</label>' +
                 '<select id="cmdocs-vis" onchange="document.getElementById(\'cmdocs-roles-box\').style.display=(this.value===\'roles\'?\'block\':\'none\')">' +
                     '<option value="club">Todo el club</option>' +
                     '<option value="roles">Solo estos cargos</option>' +
@@ -278,7 +320,7 @@ async function cmDocsSubir() {
     var file = inp && inp.files && inp.files[0];
 
     if (!file) { showToast('Elige un archivo', 'error'); return; }
-    if (!titulo) { showToast('Pon un titulo al documento', 'error'); return; }
+    if (!titulo) { showToast('Pon un título al documento', 'error'); return; }
     if (file.size > 10 * 1024 * 1024) { showToast('El archivo supera los 10 MB', 'error'); return; }
 
     var roles = null;
@@ -290,6 +332,11 @@ async function cmDocsSubir() {
 
     var btn = document.getElementById('cmdocs-btn-guardar');
     if (btn) { btn.disabled = true; btn.textContent = 'Subiendo...'; }
+
+    if (await cmDocsLleno()) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Subir'; }
+        return;
+    }
 
     try {
         var ext = (file.name.split('.').pop() || 'bin').toLowerCase();
@@ -348,9 +395,9 @@ function cmDocsAbrirMover(id) {
     ov.id = 'cmdocs-modal-mover';
     ov.innerHTML =
         '<div class="cmdocs-modal">' +
-            '<h3>Cambiar categoria</h3>' +
+            '<h3>Cambiar categoría</h3>' +
             '<p style="color:#94a3b8;font-size:13px;margin:0 0 12px">' + cmDocsEsc(d.title) + '</p>' +
-            '<div class="cmdocs-fld"><label>Categoria</label><select id="cmdocs-mover-cat">' + catOpts + '</select></div>' +
+            '<div class="cmdocs-fld"><label>Categoría</label><select id="cmdocs-mover-cat">' + catOpts + '</select></div>' +
             '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">' +
                 '<button class="cmdocs-btn cmdocs-btn-secondary" onclick="document.getElementById(\'cmdocs-modal-mover\').remove()">Cancelar</button>' +
                 '<button class="cmdocs-btn cmdocs-btn-primary" id="cmdocs-btn-mover" onclick="cmDocsMover(\'' + d.id + '\')">Guardar</button>' +
@@ -381,12 +428,45 @@ async function cmDocsMover(id) {
 
 // ========== ARCHIVAR ==========
 async function cmDocsArchivar(id) {
-    if (!confirm('¿Archivar este documento? Dejara de verse en el listado.')) return;
+    if (!confirm('¿Archivar este documento? Dejará de verse en el listado.')) return;
     var r = await supabaseClient.from('cm_docs').update({ archived: true }).eq('id', id);
     if (r.error) { showToast('Error: ' + r.error.message, 'error'); return; }
     showToast('Documento archivado');
     await cmDocsCargar();
 }
+
+// ========== PLAN DE ENTRENADOR ==========
+// La pestana va detras de "Tu Cuerpo Tecnico". En Modo Club no hace nada:
+// alli la monta cmDocsAutoMontar segun el permiso 'documentos' del cargo.
+(function cmDocsMontarEntrenador() {
+    function montar() {
+        if (!cmDocsEsEntrenador() || document.getElementById('cm-tab-docs')) return;
+        var barra = document.querySelector('.main-tabs');
+        if (!barra || typeof registrarModulo !== 'function') return;
+
+        var tab = document.createElement('button');
+        tab.className = 'main-tab';
+        tab.id = 'cm-tab-docs';
+        tab.type = 'button';
+        tab.setAttribute('onclick', "cambiarModulo('docs', this)");
+        tab.innerHTML = '<span class="tab-icon">📂</span><span>Documentos</span>';
+        var tras = barra.querySelector('.main-tab.staff');
+        barra.insertBefore(tab, tras ? tras.nextSibling : null);
+
+        if (!document.getElementById('modulo-docs')) {
+            var vista = document.createElement('div');
+            vista.className = 'vista-modulo';
+            vista.id = 'modulo-docs';
+            var ref = document.getElementById('modulo-dashboard');
+            if (ref && ref.parentElement) ref.parentElement.appendChild(vista);
+            else document.body.appendChild(vista);
+        }
+        registrarModulo('docs', function() { cmDocsInit('modulo-docs'); });
+        console.log('[Documentos] Plan de entrenador montado');
+    }
+    if (window.__hubListo) montar();
+    else document.addEventListener('hubReady', montar);
+})();
 
 // ========== AUTO-MONTAJE ==========
 // Mismo patron que cm-pagos.js / cm-familias.js.
