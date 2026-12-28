@@ -64,7 +64,7 @@
         q('.ejb-n').textContent = r.length === 1 ? '1 ejercicio' : r.length + ' ejercicios';
         q('.ejb-g').innerHTML = r.slice(0, vistos).map(function (e) {
             var pie = [nombre(e.entrenador), e.num_jugadores ? e.num_jugadores + ' jug.' : '', e.dificultad ? 'Dif. ' + e.dificultad : ''].filter(Boolean).join(' · ');
-            return '<button type="button" class="ejb-c" data-id="' + esc(e.id) + '">' + (e.imagen ? '<img loading="lazy" alt="" src="' + esc(e.imagen) + '">' : '<img alt="">') + '<span><b>' + esc(e.titulo) + '</b><small>' + esc(pie) + '</small><small>' + esc(e.tema) + '</small>' + (e._a ? '<i><em class="eja-tag" style="font-style:normal">▶ Animado</em></i>' : '') + '</span></button>';
+            return '<button type="button" class="ejb-c" data-id="' + esc(e.id) + '">' + (e.imagen ? '<img loading="lazy" alt="" src="' + esc(e.imagen) + '">' : '<img alt="">') + '<span><b>' + esc(e.titulo) + '</b><small>' + esc(pie) + '</small><small>' + esc(e.tema) + '</small>' + '<i><em class="eja-tag" style="font-style:normal' + (e._a ? '">▶ Animado' : ';background:#ede9fe;color:#5b21b6">▶ Vídeo') + '</em></i>' + '</span></button>';
         }).join('') || '<p>Ningún ejercicio cumple todos los filtros. Quita alguno.</p>';
         q('.ejb-mas').hidden = r.length <= vistos;
     }
@@ -86,7 +86,7 @@
             b.onclick = function () { if (typeof planBibSeccion !== 'undefined' && planBibSeccion && typeof planBibCerrar === 'function') planBibCerrar(); ejercicioSeleccionado = x; abrirModalSeccion(); avisar(); };
             anima.then(function (ok) {
                 if (ok || !x.url || !acc.isConnected) return;
-                var a = document.createElement('a'); a.className = 'ejb-b'; a.href = x.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ver vídeo del ejercicio'; a.title = 'Necesitas haber entrado en la página principal con tu usuario'; acc.appendChild(a);
+                var a = document.createElement('a'); a.href = x.url; var img = f.querySelector('.ejb-dos>div:first-child img'); A.video(img ? img.closest('.dl-wrap') || img : acc, a);
             });
         }).catch(function () { if (txt.isConnected) txt.textContent = 'No se ha podido cargar el texto de la ficha. Vuelve a intentarlo en unos segundos.'; });
         caja.scrollIntoView({ block: 'start' }); q('.ejb-volver').focus({ preventScroll: true });

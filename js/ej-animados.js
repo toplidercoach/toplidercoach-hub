@@ -53,6 +53,10 @@
         + '.eja-tag{display:inline-block;background:#dcfce7;color:#166534;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px}'
         + '.panel.en-fila .eja{float:left;width:min(56%,640px);margin:0 24px 14px 0}@media(max-width:900px){.panel.en-fila .eja{float:none;width:auto;margin-right:0}}'
         + '#detalle-ejercicio img.eja-tapada,#detalle-ejercicio .dl-wrap:has(> .eja-tapada){display:none!important}'
+        // El video de siempre, a la vista justo debajo de la imagen, en los ejercicios que aun no tienen animacion publicada
+        + '.eja-video{display:flex!important;align-items:center;justify-content:center;gap:12px;min-height:52px;margin:8px 0 0!important;padding:8px 16px;box-sizing:border-box;border-radius:10px;background:#6d28d9;color:#fff!important;font-size:16px;font-weight:700;line-height:1.25;text-decoration:none}.eja-video:hover{background:#5b21b6}.eja-video:focus-visible{outline:3px solid #7c3aed;outline-offset:2px}'
+        + '.eja-video::before{content:"";flex:none;border-left:15px solid currentColor;border-top:9px solid transparent;border-bottom:9px solid transparent}.eja-nota{margin:6px 0 14px;color:#475569;font-size:13px;line-height:1.4}'
+        + '#detalle-ejercicio:has(.eja:not([hidden])) .eja-nota{display:none}'
         // con la animacion a la vista, el boton del video de la web ya no hace falta
         + '#detalle-ejercicio:has(.eja:not([hidden])) .btn-ver-completo{display:none!important}';
     document.head.appendChild(css);
@@ -184,7 +188,15 @@
 
     // En la ficha, la imagen se convierte en el reproductor. En la lista, una etiqueta avisa de que tiene animacion
     function idDe(img) { var m = img && img.src.indexOf(BASE) === 0 && /(\d+)\.jpg/.exec(img.src.slice(BASE.length)); return m && m[1]; }
+    // El video de siempre se ve en la web: enlace grande bajo la imagen y que hacer si no se abre
+    var NOTA = 'Se abre en toplidercoach.com. Si allí no ves el vídeo, entra en la web con tu usuario y vuelve a pulsar aquí.';
+    function video(tras, a) {
+        a.classList.add('eja-video'); a.textContent = 'Ver el vídeo del ejercicio'; a.removeAttribute('title'); a.target = '_blank'; a.rel = 'noopener';
+        var n = document.createElement('p'); n.className = 'eja-nota'; n.textContent = NOTA; tras.after(a, n);
+    }
     function ficha(det) {
+        var im = det.querySelector('img:not(.eja-tapada)'), ver = det.querySelector('.btn-ver-completo:not(.eja-video)');
+        if (im && ver) video(im.closest('.dl-wrap') || im, ver);
         var img = det.querySelector('img:not(.eja-tapada)'), id = idDe(img);
         if (!id || det.querySelector('.eja')) return;
         var caja = document.createElement('div'); caja.className = 'eja'; caja.hidden = true; (img.closest('.dl-wrap') || img).after(caja);   // .dl-wrap: la lupa del HUB
@@ -206,6 +218,6 @@
         var el = document.getElementById(p[0]); if (!el) return;
         new MutationObserver(function () { p[1](el); }).observe(el, { childList: true });
     });
-    window.ejAnimados = { montar: montar, poner: poner, vale: vale, pruebas: pruebas, lista_ok: espera, base: BASE, imagen: function (id) { return BASE + id + '.jpg?v=' + (lista[id].version || 1); }, seccion: function () { return seccion; }, lista: function () { return lista; } };
+    window.ejAnimados = { video: video, montar: montar, poner: poner, vale: vale, pruebas: pruebas, lista_ok: espera, base: BASE, imagen: function (id) { return BASE + id + '.jpg?v=' + (lista[id].version || 1); }, seccion: function () { return seccion; }, lista: function () { return lista; } };
     console.log('[EjAnimados] ej-animados.js v1 cargado');
 })();
