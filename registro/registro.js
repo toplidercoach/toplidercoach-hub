@@ -112,7 +112,7 @@ function cuenta(datos) {
       if (d.via === 'tarjeta') bot.push(boton('btn dos', 'Cambiar tarjeta y ver facturas', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
       if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function (b) {
         if (b.dataset.seguro) return hacer('cancelar', b, cuenta);
-        b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Seguirás teniendo acceso hasta el ' + dia(d.acceso_hasta) + ' y no se te cobrará más.';
+        b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Aún no has cancelado. Si pulsas «Sí, cancelar», seguirás teniendo acceso hasta el ' + dia(d.acceso_hasta) + ' y no se te cobrará más.';
       }));
     }
     bot.push(boton('btn dos', 'Salir', function () { fetch(BASE + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + t } }).catch(function () {}); dato('cuenta', null); entrar(); }));
