@@ -141,6 +141,8 @@ async function iniciar() {
     var jugadores = Array.isArray(s.jugadores) ? s.jugadores : [];
     JUG = {}; jugadores.forEach(function (j) { if (j && j.id) JUG[j.id] = j; });
     var total = 0, nTareas = 0, cuerpo = '';
+    // Los porteros trabajan en paralelo: no suman al total (mismo criterio que el planificador), salvo que la sesion sea solo de porteros
+    var soloPorteros = !(s.bloques || []).some(function (b) { return b.nombre !== 'Porteros' && Array.isArray(b.tareas) && b.tareas.length; });
     (s.bloques || []).forEach(function (b) {
         var tareas = Array.isArray(b.tareas) ? b.tareas : [];
         if (!tareas.length) return;
@@ -148,7 +150,6 @@ async function iniciar() {
         var html = tareas.map(function (t) {
             var libre = t.tipo === 'libre';
             min += Math.max(0, Math.round(parseFloat(t.duracion) || 0));
-            nTareas++;
             var img = libre ? '' : imagenDe(t, s.miniaturas);
             var datos = '';
             if (!libre && t.jugadores) datos += '<span class="dato">' + esc(t.jugadores) + ' jugadores</span>';
@@ -161,7 +162,7 @@ async function iniciar() {
                 '<span class="tiempo">' + tiempo(t) + '</span>' + datos +
                 (texto ? '<p>' + esc(texto) + '</p>' : '') + (jugadores.length ? equiposHtml(t) : '') + '</div></div>';
         }).join('');
-        total += min;
+        if (b.nombre !== 'Porteros' || soloPorteros) { total += min; nTareas += tareas.length; }
         cuerpo += '<div class="bloque"><div class="bloque-t"><span>' + esc(b.nombre) + '</span><span>' + min + ' min</span></div>' + html + '</div>';
     });
 

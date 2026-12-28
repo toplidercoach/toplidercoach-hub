@@ -3530,7 +3530,8 @@ async function abrirModoVestuario(id) {
             micro: s.microciclo || '',
             md: s.match_day || '',
             objetivo: s.objective || '',
-            totalEj: totalEj
+            // Los porteros trabajan en paralelo: la portada cuenta lo mismo que la tarjeta de Mis Sesiones
+            totalEj: (totalEj - (s.gk_work || []).length) || totalEj
         }];
         let n = 0;
         secciones.forEach(function(sec) {
