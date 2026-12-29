@@ -72,7 +72,7 @@ function cuenta() { const c = { todos: 0, pendiente: 0, en_curso: 0, aprobado: 0
 function pinta() {
   const d = document.getElementById('erv'); if (!d) return; const c = cuenta(), hechos = c.aprobado + c.descartado;
   const k = (e, n, t) => `<button class="k${filtro.estado === e ? ' s' : ''}" data-a="filtro" data-e="${e}"><b>${n}</b><small>${t}</small></button>`;
-  d.querySelector('header').innerHTML = `<h2>Revisión de ejercicios animados</h2><small>${esc(yo && (yo.nombre || yo.cuenta))}</small><button class="b" data-a="siguiente">Abrir el siguiente pendiente</button><button class="b" data-a="cerrar">Cerrar</button>`;
+  d.querySelector('header').innerHTML = `<h2>Revisión de ejercicios animados</h2><small>${esc(yo && (yo.nombre || yo.cuenta))}</small>${porSubir().length ? `<button class="b p" data-a="subirtodos">Subir los ${porSubir().length} aprobados a la biblioteca</button>` : ''}<button class="b" data-a="siguiente">Abrir el siguiente pendiente</button><button class="b" data-a="cerrar">Cerrar</button>`;
   d.querySelector('main').innerHTML = `<div class="ks" style="padding-left:0">${k('todos', c.todos, 'Todos')}${k('pendiente', c.pendiente, 'Pendientes')}${k('en_curso', c.en_curso, 'A medias')}${k('aprobado', c.aprobado, 'Aprobados')}${k('descartado', c.descartado, 'Descartados')}</div>
   <div class="barra" style="padding-left:0"><input id="erv-q" type="search" placeholder="Buscar por entrenador, nombre o número" aria-label="Buscar" value="${esc(filtro.texto)}"><div class="progreso" title="Revisados"><i style="width:${c.todos ? (100 * hechos / c.todos).toFixed(1) : 0}%"></i></div><small>${hechos} de ${c.todos} revisados</small></div><div id="erv-l"></div>`;
   pintaLista();
@@ -115,6 +115,7 @@ function clicPanel(ev) {
   else if (a === 'inicial') aPizarra(id, 'inicial');
   else if (a === 'retirar') retirar(id);
   else if (a === 'borrador') { if (!filas[id] || !filas[id].actualizado || confirm('Se abrirá la animación automática, sin lo que hayáis corregido. Lo corregido no se borra hasta que guardes. ¿Seguir?')) aPizarra(id, true); }
+  else if (a === 'subirtodos') subirAprobados();
   else if (a === 'siguiente') { const s = Object.keys(lista).filter(i => estadoDe(i) === 'pendiente').sort((x, y) => y - x)[0]; if (s) aPizarra(s, false); else avisa('No queda ninguno pendiente.', 'info'); }
 }
 
@@ -178,7 +179,7 @@ async function guardar(estado) {
 }
 
 /* ---------- Subir a la biblioteca: imagen, reproductor y 3D ---------- */
-function svgDe(bd) { // pinta el dibujo sin selección ni ayudas y devuelve el SVG y el color de cada ficha
+function svgDe(bd, num) { // pinta el dibujo sin selección ni ayudas y devuelve el SVG y el color de cada ficha
   const svg = document.getElementById('ej-svg'), K = ['players', 'lines', 'shapes', 'texts', 'equipment', 'connections', 'showEII', 'selectedId', 'multiSel', '_exporting', 'animMode'], antes = {}; K.forEach(k => antes[k] = ejP[k]);
   const c = JSON.parse(JSON.stringify(bd)); let html = '', col = {};
   try {
@@ -187,7 +188,7 @@ function svgDe(bd) { // pinta el dibujo sin selección ni ayudas y devuelve el S
     ejRenderSVG(); html = svg.innerHTML;
     for (const p of ejP.players) { const gk = p.number == 1 && p.team !== 'tarea' && !p.colorFijo, f = ejFichaColores(p, gk ? (ejEsRival(p) ? ejP.rivalGkColor : ejP.myGkColor) : p.color); col[p.id] = { c: f.fill, t: f.texto || (['yellow', 'white', 'atletico', 'juventus'].includes(p.color) ? '#1e293b' : '#fff') }; }
   } finally { K.forEach(k => ejP[k] = antes[k]); ejRenderSVG(); }
-  const pre = 's' + actual.id + 'r-';
+  const pre = 's' + (num || actual.id) + 'r-';
   return { html: html.replace(/>\s+</g, '><').replace(/(\s)id="([^"]+)"/g, '$1id="' + pre + '$2"').replace(/url\(#([^)]+)\)/g, 'url(#' + pre + '$1)').replace(/href="#([^"]+)"/g, 'href="#' + pre + '$1"'), col };
 }
 function d3De(bd, F, col, viejo, base) { // datos del 3D: lo fijo sale del original; balones, golpeos y fichas, de lo corregido
@@ -210,6 +211,39 @@ function aJpg(svgHtml) {
     img.onload = () => { try { const c = document.createElement('canvas'); c.width = 800; c.height = 500; const x = c.getContext('2d'); x.fillStyle = '#1a8540'; x.fillRect(0, 0, 800, 500); x.drawImage(img, 0, 0, 800, 500); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .88).split(',')[1]); } catch (e) { no(e); } };
     img.onerror = () => { URL.revokeObjectURL(u); no(new Error('imagen')); }; img.src = u; });
 }
+async function paquete(id, bd, velocidad) { // lo que ve el cliente: reproductor, 3D e imagen, a partir del dibujo de la pizarra
+  const v = lista[id].version || 1, viejo = await (await fetch(`${BASE}${id}.json?v=${v}`)).json(), base = await (await fetch(`${BASE}pizarra/${id}.json?v=${v}`)).json();
+  const F = bd.animFrames.map(f => ({ players: (f.players || []).map(o => ({ id: o.id, x: o.x, y: o.y })), equipment: (f.equipment || []).map(o => ({ id: o.id, x: o.x, y: o.y })), trajectories: f.trajectories || [] }));
+  const g = bd.guion || [], dib = svgDe(bd, id);
+  const datos = { dur: Math.round((velocidad || 800) * 1.2), fases: g.length && g[0].f === 0 ? g : [{ f: 0, t: lista[id].titulo || '' }].concat(g), d3: d3De(bd, F, dib.col, viejo.d3, base.board_data), F, svg: dib.html };
+  return { datos, imagen: await aJpg(dib.html) };
+}
+const porSubir = () => Object.keys(lista).filter(id => estadoDe(id) === 'aprobado' && !pubs[id]).sort((a, b) => a - b);
+let subiendo = false;
+async function subirAprobados() {
+  const ids = porSubir(); if (!ids.length || subiendo) return;
+  if (!confirm('Se van a subir a la biblioteca los ' + ids.length + ' ejercicios aprobados que aún no están. Sustituyen a los antiguos y los verán todos los clientes. ¿Seguir?')) return;
+  try { const t = document.querySelector('.main-tab.pizarra'); if (t && typeof cambiarModulo === 'function' && !document.getElementById('modulo-pizarra').classList.contains('active')) cambiarModulo('pizarra', t); } catch (e) { console.error(e); }
+  for (let i = 0; i < 40 && !(document.getElementById('ej-tab-pizarra') && typeof ejP !== 'undefined'); i++) await new Promise(r => setTimeout(r, 100));
+  if (!document.getElementById('ej-tab-pizarra') || typeof ejProyCargarFase !== 'function') return avisa('No se ha podido abrir la Pizarra. Entra en la pestaña Pizarra y pulsa otra vez «Revisión de animados».', 'warning');
+  try { ejShowTab('pizarra', document.querySelector('.ej-nav-btn[title=Pizarra]')); } catch (e) { console.error(e); }
+  subiendo = true; const mal = []; let bien = 0;
+  const pon = t => { const b = document.querySelector('#erv [data-a=subirtodos]'); if (b) { b.disabled = true; b.textContent = t; } };
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i]; pon('Subiendo ' + (i + 1) + ' de ' + ids.length + '…');
+    try {
+      const r = await llamar({ accion: 'leer', id: +id }); if (r.error) throw new Error(r.error);
+      const g = r.fila && r.fila.board_data; if (!g || !Array.isArray(g.animFrames) || g.animFrames.length < 2) throw new Error('sin animación guardada');
+      ejProyCargarFase({ id: null, board_data: g }); if (typeof ejFrameGo === 'function' && ejP.frames.length) ejFrameGo(0);
+      const bd = JSON.parse(JSON.stringify(ejProyBoardDataActual())); bd.animFrames = JSON.parse(JSON.stringify(ejP.frames)); bd.animMode = true; bd.guion = (g.guion || []).filter(x => x.f < bd.animFrames.length);
+      const p = await paquete(id, bd, ejP.playSpeed), s = await llamar({ accion: 'publicar', id: +id, board_data: bd, datos: p.datos, imagen: p.imagen });
+      if (s.error) throw new Error(s.error);
+      filas[id] = Object.assign(filas[id] || {}, s.fila); pubs[id] = s.publicado; bien++;
+    } catch (e) { console.error(id, e); mal.push('N.º ' + id + ' ' + (lista[id].titulo || '') + ' (' + (e && e.message) + ')'); }
+  }
+  subiendo = false; pinta();
+  const m = document.querySelector('#erv main'); if (m) { const a = document.createElement('div'); a.className = 'av'; a.setAttribute('role', 'status'); a.innerHTML = '<b>' + bien + ' de ' + ids.length + ' subidos a la biblioteca.</b>' + (mal.length ? ' No se han podido subir:<br>' + mal.map(esc).join('<br>') : ''); m.prepend(a); }
+}
 async function subir() {
   if (!actual) return;
   if (typeof ejFrameStop === 'function') ejFrameStop();
@@ -221,10 +255,7 @@ async function subir() {
     if (typeof ejFrameGo === 'function') ejFrameGo(0);
     const bd = JSON.parse(JSON.stringify(ejProyBoardDataActual())); bd.animFrames = JSON.parse(JSON.stringify(ejP.frames)); bd.animMode = true;
     const n = bd.animFrames.length; bd.guion = actual.guion.filter(g => g.f < n);
-    const viejo = await (await fetch(`${BASE}${actual.id}.json?v=${lista[actual.id].version || 1}`)).json(), base = await (await fetch(`${BASE}pizarra/${actual.id}.json?v=${lista[actual.id].version || 1}`)).json();
-    const F = bd.animFrames.map(f => ({ players: f.players.map(o => ({ id: o.id, x: o.x, y: o.y })), equipment: f.equipment.map(o => ({ id: o.id, x: o.x, y: o.y })), trajectories: f.trajectories || [] }));
-    const dib = svgDe(bd), datos = { dur: Math.round((ejP.playSpeed || 800) * 1.2), fases: bd.guion.length && bd.guion[0].f === 0 ? bd.guion : [{ f: 0, t: actual.titulo || '' }].concat(bd.guion), d3: d3De(bd, F, dib.col, viejo.d3, base.board_data), F, svg: dib.html };
-    const imagen = await aJpg(dib.html);
+    const { datos, imagen } = await paquete(actual.id, bd, ejP.playSpeed);
     const r = await llamar({ accion: 'publicar', id: +actual.id, board_data: bd, datos, imagen });
     if (r.error) throw new Error(r.error);
     filas[actual.id] = Object.assign(filas[actual.id] || {}, r.fila); pubs[actual.id] = r.publicado;
