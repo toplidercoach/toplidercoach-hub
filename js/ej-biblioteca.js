@@ -86,7 +86,7 @@
             b.onclick = function () { if (typeof planBibSeccion !== 'undefined' && planBibSeccion && typeof planBibCerrar === 'function') planBibCerrar(); ejercicioSeleccionado = x; abrirModalSeccion(); avisar(); };
             anima.then(function (ok) {
                 if (ok || !x.url || !acc.isConnected) return;
-                var a = document.createElement('a'); a.href = x.url; var img = f.querySelector('.ejb-dos>div:first-child img'); A.video(img ? img.closest('.dl-wrap') || img : acc, a);
+                var a = document.createElement('a'); a.href = x.url; var img = f.querySelector('.ejb-dos>div:first-child img'); A.video(img ? img.closest('.dl-wrap') || img : acc, a); A.videoDentro(id, img);
             });
         }).catch(function () { if (txt.isConnected) txt.textContent = 'No se ha podido cargar el texto de la ficha. Vuelve a intentarlo en unos segundos.'; });
         caja.scrollIntoView({ block: 'start' }); q('.ejb-volver').focus({ preventScroll: true });
