@@ -1,5 +1,5 @@
 -- Peticiones para eliminar la cuenta, hechas desde la app (Menú > Eliminar mi cuenta).
--- SIN ACTIVAR en la base de datos real: espera el sí del dueño.
+-- Activada en la base de datos real el 29-12-2026 (migración app_cuentas_borrado), con el sí del dueño.
 -- Solo apunta la petición y avisa por correo al dueño. No borra nada.
 create table public.cuentas_borrado (
   id bigint generated always as identity primary key,

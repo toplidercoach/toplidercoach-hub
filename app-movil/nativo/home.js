@@ -2,11 +2,11 @@
 // Con la sesión iniciada no aparece; se puede volver a abrir desde el Menú.
 const $ = (s, r = document) => r.querySelector(s);
 
-// Precios de muestra. Cuando se conecten las tiendas, el precio y la moneda los da la tienda de cada persona.
+// Precios que ya hay en App Store en España (29-12-2026); el dueño ha decidido mantenerlos. Cuando se conecten las tiendas, el precio y la moneda los da la tienda de cada persona.
 const PLANES = [
-  { id: 'anual', nombre: 'Anual', meses: 12, precio: 85, cada: 'al año' },
-  { id: 'trimestral', nombre: 'Trimestral', meses: 3, precio: 24, cada: 'cada 3 meses' },
-  { id: 'mensual', nombre: 'Mensual', meses: 1, precio: 10.9, cada: 'al mes' }
+  { id: 'anual', nombre: 'Anual', meses: 12, precio: 89.99, cada: 'al año' },
+  { id: 'trimestral', nombre: 'Trimestral', meses: 3, precio: 24.99, cada: 'cada 3 meses' },
+  { id: 'mensual', nombre: 'Mensual', meses: 1, precio: 14.99, cada: 'al mes' }
 ];
 const eur = n => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
