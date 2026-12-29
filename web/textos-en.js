@@ -1,5 +1,13 @@
 /* Textos en inglés: «texto en español»: «texto en inglés». Si cambias una frase en la página, cámbiala también aquí */
 window.TEXTOS_EN = {
+  "Ejercicios por temas": "Drills by topic",
+  "Entrenadores de referencia": "Top coaches",
+  "Trabajo táctico": "Tactical work",
+  "Ejercicios animados": "Animated drills",
+  "Software para clubes": "Software for clubs",
+  "Guías y artículos": "Guides and articles",
+  "Preguntas frecuentes": "FAQ",
+  "Más contenidos": "More content",
   "Contratar": "Sign up",
   "Un despacho para cada persona. Todo el club en una casa.": "An office for every person. The whole club in one house.",
   "Para clubs de cualquier nivel que quieren tenerlo todo controlado y registrado: canteras, clubs profesionales, academias y escuelas.": "For clubs of any level that want everything under control and on record: youth clubs, professional clubs, academies and schools.",
