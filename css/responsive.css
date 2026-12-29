@@ -160,3 +160,47 @@ input, select, textarea, button { font-size: max(16px, 1em); } /* evita el zoom 
   [id$="-player-grid"], [class$="-player-grid"] { grid-template-columns: repeat(2, 1fr) !important; }
   .dashboard-hero-stats, #dash-hero-stats { grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
 }
+
+/* ============================================================
+   CABECERA: que nada se pise ni se salga
+   Equipo, avisos, administracion, creditos y salir caben en una linea.
+   Primero se quitan textos repetidos; los botones se quedan siempre.
+   ============================================================ */
+@media (max-width: 900px) {
+  .header-right > button, .app-header .btn-logout { flex-shrink: 0; }
+  #tlc-adm-btn { padding: 6px 10px; }
+  #tlc-adm-btn .largo { display: none; }
+  #cm-team-selector { margin-left: 0 !important; flex: 0 1 auto; min-width: 0; }
+  #cm-team-selector select { width: 100%; max-width: 38vw; text-overflow: ellipsis; }
+}
+@media (max-width: 600px) {
+  .app-header .header-brand { display: none !important; } /* el logo ya sale al entrar */
+  .app-header .header-right { flex: 1 1 auto; justify-content: space-between; }
+  .app-header:has(#cm-team-selector) .club-badge { display: none !important; } /* se queda el selector de equipo */
+}
+@media (min-width: 901px) {
+  .app-header { gap: 16px; }
+  .app-header #tlc-cred { flex: none; container-type: normal; }
+  .app-header .header-right { flex: 1 1 0; min-width: 0; justify-content: flex-end; }
+  .app-header .header-right > * { flex-shrink: 0; }
+  .app-header .club-badge span { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 901px) and (max-width: 1760px) {
+  .app-header .header-right { gap: 10px; }
+  .app-header .user-info { gap: 8px; }
+  .app-header .user-name, .app-header #tlc-cred .lar, .app-header #tlc-adm-btn .largo { display: none; }
+  .app-header #cm-team-selector { margin-left: 0 !important; }
+  .app-header #cm-team-selector select { max-width: 200px; text-overflow: ellipsis; }
+}
+@media (min-width: 901px) and (max-width: 1280px) {
+  .app-header { padding: 10px 16px !important; }
+  .app-header #tlc-cred .con { display: none; } /* el saldo abre lo mismo */
+  .app-header .club-badge { padding: 4px 8px; }
+  .app-header:has(#cm-team-selector) .club-badge span { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1060px) {
+  .app-header:has(#cm-team-selector) .club-badge { display: none !important; } /* el escudo ya sale justo debajo */
+  .app-header #cm-team-selector select { max-width: 140px; }
+  .app-header #tlc-cred .med { display: none; }
+  .app-header #tlc-cred .cor { display: inline; }
+}
