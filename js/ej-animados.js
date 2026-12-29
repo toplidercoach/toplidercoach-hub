@@ -17,11 +17,21 @@
 
     var pedir = window.fetch.bind(window);
     var cargada = pedir(BASE + 'lista.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; })
-        .then(function (d) { lista = d.ejercicios || {}; seccion = d.seccion || ''; }).catch(function () { lista = {}; });
+        .then(function (d) { lista = d.ejercicios || {}; seccion = d.seccion || ''; }).catch(function () { lista = {}; })
+        .then(subidos);
+    // Los que la administración ha corregido a mano y subido desde el panel de revisión: mandan sobre lista.json
+    function subidos() {
+        if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_KEY === 'undefined') return;
+        return pedir(SUPABASE_URL + '/rest/v1/ej_publicados?select=ejercicio,version&estado=eq.publicado', { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY } })
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (f) { (f || []).forEach(function (x) { var v = lista[x.ejercicio] || {}; lista[x.ejercicio] = { titulo: v.titulo || '', estado: 'publicado', version: 'r' + x.version, subido: true, fecha: v.fecha }; }); })
+            .catch(function () { /* sin conexion con la base de datos: se queda con lista.json */ });
+    }
+    function archivo(id, ext) { var x = lista[id]; return (x.subido ? SUPABASE_URL + '/storage/v1/object/public/animados/' : BASE) + id + '.' + ext + '?v=' + (x.version || 1); }
     var espera = Promise.race([cargada, new Promise(function (ok) { setTimeout(ok, 3000); })]);
 
     function vale(id) { var x = lista[id]; return !!x && (x.estado === 'publicado' || (pruebas && x.estado === 'prueba')); }
-    function cambiar(ej) { if (ej && vale(ej.id)) ej.imagen = BASE + ej.id + '.jpg?v=' + (lista[ej.id].version || 1); }
+    function cambiar(ej) { if (ej && vale(ej.id)) ej.imagen = archivo(ej.id, 'jpg'); }
 
     // Un unico punto de cambio: las respuestas de la biblioteca (planificador y plan de partido la leen de aqui)
     window.fetch = function (url) {
@@ -72,6 +82,7 @@
     }
 
     function montar(caja, d) {
+        if (!d.fases || !d.fases.length) d.fases = [{ f: 0, t: '' }];
         var n = d.F.length - 1, t = 0, on = false, ul = 0, fz = -1, vis = 0, giro = 0, V = null, dir = [], ant = 0, tk = 0, foco = 0, M = [];
         caja.innerHTML = '<div class="eja-vista" role="group" aria-label="Vista"><button type="button" data-v="0">Pizarra</button><button type="button" data-v="1">3D</button><button type="button" data-v="2">3D de cerca</button><button type="button" class="eja-pc">Pantalla completa</button></div>'
             + '<div class="eja-p"><div class="eja-l"><svg viewBox="0 0 800 500" role="img" aria-label="Animación del ejercicio en la pizarra"></svg><canvas hidden></canvas></div><p class="eja-fase"></p></div>'
@@ -187,7 +198,12 @@
     }
 
     // En la ficha, la imagen se convierte en el reproductor. En la lista, una etiqueta avisa de que tiene animacion
-    function idDe(img) { var m = img && img.src.indexOf(BASE) === 0 && /(\d+)\.jpg/.exec(img.src.slice(BASE.length)); return m && m[1]; }
+    var SUBIDOS = typeof SUPABASE_URL === 'undefined' ? '' : SUPABASE_URL + '/storage/v1/object/public/animados/';
+    function idDe(img) {
+        if (!img) return null;
+        var b = img.src.indexOf(BASE) === 0 ? BASE : (SUBIDOS && img.src.indexOf(SUBIDOS) === 0 ? SUBIDOS : ''), m = b && /^(\d+)\.jpg/.exec(img.src.slice(b.length));
+        return m && lista[m[1]] ? m[1] : null;
+    }
     // El video de siempre se ve en la web: enlace grande bajo la imagen y que hacer si no se abre
     var NOTA = 'Se abre en toplidercoach.com. Si allí no ves el vídeo, entra en la web con tu usuario y vuelve a pulsar aquí.';
     function video(tras, a) {
@@ -226,7 +242,7 @@
     }
     // Pone el reproductor del ejercicio en la caja (oculta hasta que esta listo). Devuelve si lo ha conseguido
     function poner(caja, id) {
-        return pedir(BASE + id + '.json?v=' + (lista[id].version || 1)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        return pedir(archivo(id, 'json')).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (d) { if (!caja.isConnected) return; montar(caja, d); caja.hidden = false; return true; })
             .catch(function (e) { console.warn('[EjAnimados]', id, e); caja.remove(); return false; });
     }
@@ -240,6 +256,6 @@
         var el = document.getElementById(p[0]); if (!el) return;
         new MutationObserver(function () { p[1](el); }).observe(el, { childList: true });
     });
-    window.ejAnimados = { video: video, videoDentro: videoDentro, montar: montar, poner: poner, vale: vale, pruebas: pruebas, lista_ok: espera, base: BASE, imagen: function (id) { return BASE + id + '.jpg?v=' + (lista[id].version || 1); }, seccion: function () { return seccion; }, lista: function () { return lista; } };
+    window.ejAnimados = { video: video, videoDentro: videoDentro, montar: montar, poner: poner, vale: vale, pruebas: pruebas, lista_ok: espera, base: BASE, imagen: function (id) { return archivo(id, 'jpg'); }, seccion: function () { return seccion; }, lista: function () { return lista; } };
     console.log('[EjAnimados] ej-animados.js v1 cargado');
 })();

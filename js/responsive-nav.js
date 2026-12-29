@@ -78,14 +78,18 @@
     function open() { render(); document.body.classList.add('tlc-drawer-open'); }
     function close() { document.body.classList.remove('tlc-drawer-open'); }
 
+    var esperando = false;
     function init() {
-        if (!MQ.matches) return;
-        // Esperar a que el HUB este dentro (app visible) y cm-menu haya construido los grupos
-        var t0 = Date.now();
+        if (!MQ.matches || built || esperando) return;
+        // Esperar a que el HUB este dentro (app visible) y cm-menu haya construido los grupos.
+        // Sin limite de tiempo: antes se dejaba de mirar a los 20 s y quien tardaba mas en
+        // escribir su usuario y contraseña se quedaba sin menu.
+        esperando = true;
         (function loop() {
             var app = $('#app-container');
-            if (app && app.offsetParent !== null && $('.main-tabs')) { build(); return; }
-            if (Date.now() - t0 < 20000) setTimeout(loop, 250);
+            if (!MQ.matches) { esperando = false; return; }
+            if (app && app.offsetParent !== null && $('.main-tabs')) { esperando = false; build(); return; }
+            setTimeout(loop, 250);
         })();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
