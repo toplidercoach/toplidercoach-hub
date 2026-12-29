@@ -1,5 +1,5 @@
 -- Denunciar mensajes del chat y ejercicios de la Comunidad, y bloquear a una persona en el chat (App Store 1.2 y Google Play).
--- SIN ACTIVAR en la base de datos real: espera el sí del dueño.
+-- ACTIVADO en la base de datos real el 29-12-2026 con el sí del dueño (migración app_denuncias).
 create table public.app_denuncias (
   id bigint generated always as identity primary key,
   creada timestamptz not null default now(),
