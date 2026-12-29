@@ -24,6 +24,16 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // La de Google Play: la clave está guardada en los secretos de GitHub, nunca aquí
+        if (System.getenv('CLAVE_ARCHIVO')) {
+            tienda {
+                storeFile file(System.getenv('CLAVE_ARCHIVO'))
+                storeType 'PKCS12'
+                storePassword System.getenv('CLAVE_CONTRASENA')
+                keyAlias 'subida'
+                keyPassword System.getenv('CLAVE_CONTRASENA')
+            }
+        }
     }
     buildTypes {
         debug {
@@ -31,6 +41,7 @@ android {
             applicationIdSuffix ".prueba"
         }
         release {
+            if (System.getenv('CLAVE_ARCHIVO')) signingConfig signingConfigs.tienda
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
