@@ -11,6 +11,7 @@ import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { estilosAntiguos } from './antiguos.js';
+import { atrasHome, montarHome } from './home.js';
 
 const NATIVA = Capacitor.isNativePlatform();
 const $ = (s, r = document) => r.querySelector(s);
@@ -399,6 +400,7 @@ function atras() {
   const adm = $('#tlc-adm[open]'), chat = $('#cm-chat-panel.open');
   if (adm) { adm.close(); return; }
   if (chat) { chat.querySelector('.cm-chat-header button[title="Cerrar"], .cm-chat-header button:last-child').click(); return; }
+  if (atrasHome()) return;
   const antes = document.body.innerHTML.length;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   if (document.body.innerHTML.length !== antes) return; // Escape ha cerrado una ventana
@@ -414,6 +416,7 @@ function arrancar() {
   botonGirar();
   chatEnMenu();
   vigilarConexion();
+  montarHome({ aviso, abrirFuera });
   signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente
   $('#login-container').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.activeElement.blur(); window.login(); } });

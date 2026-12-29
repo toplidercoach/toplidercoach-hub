@@ -34,6 +34,10 @@ for (const [url, origen, nombre] of LIBS) {
 
 await build({ entryPoints: [join(APP, 'nativo/app.js')], bundle: true, minify: true, target: ['es2020', 'safari15'], outfile: join(WWW, 'app.js') });
 await cp(join(APP, 'nativo/app.css'), join(WWW, 'app.css'));
+// Portada: la animación, el escudo y la letra van dentro de la app
+await mkdir(join(WWW, 'home'));
+for (const [de, a] of [['web/media/ejercicio-1-pizarra.mp4', 'ejercicio.mp4'], ['web/media/ejercicio-1-pizarra.jpg', 'ejercicio.jpg'], ['web/media/logo.png', 'logo.png']]) await cp(join(WEB, de), join(WWW, 'home', a));
+await cp(join(NM, '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2'), join(WWW, 'home/archivo.woff2'));
 await cp(join(APP, 'recursos/icon.png'), join(WWW, 'icon.png'));
 
 // Cambios en los módulos. Si la web cambia uno de estos textos, se para aquí para revisarlo.
