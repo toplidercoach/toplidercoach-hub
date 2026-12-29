@@ -2512,9 +2512,11 @@ function impCalLeerArchivo(input) {
                 return;
             }
             var head = new TextDecoder('latin1').decode(buf.slice(0, 4096)).toLowerCase();
-            var charset = 'utf-8';
+            // Los calendarios de las federaciones suelen venir en windows-1252, a veces sin declararlo: si no es UTF-8 valido, se lee asi
+            var charset = '';
+            try { new TextDecoder('utf-8', { fatal: true }).decode(buf); charset = 'utf-8'; } catch (e) { charset = 'windows-1252'; }
             var m = head.match(/charset\s*=\s*["']?([\w-]+)/);
-            if (m) charset = m[1];
+            if (m && charset !== 'utf-8' && !/utf-?8/.test(m[1])) charset = m[1];
             var html = '';
             try { html = new TextDecoder(charset).decode(buf); }
             catch (e) { html = new TextDecoder('utf-8').decode(buf); }
