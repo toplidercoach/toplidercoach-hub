@@ -7,7 +7,7 @@ android {
         applicationId "com.toplidercoach.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2005 // debe ser mayor que el de la app publicada
+        versionCode 2006 // debe ser mayor que el de la app publicada
         versionName "2.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

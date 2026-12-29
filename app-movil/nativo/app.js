@@ -12,6 +12,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { estilosAntiguos } from './antiguos.js';
 import { atrasHome, montarHome } from './home.js';
+import { atrasDialogo, montarPermisos } from './permisos.js';
 
 const NATIVA = Capacitor.isNativePlatform();
 const $ = (s, r = document) => r.querySelector(s);
@@ -394,6 +395,7 @@ function vigilarConexion() {
 
 /* ---------- Botón atrás de Android ---------- */
 function atras() {
+  if (atrasDialogo()) return;
   if (hojaPestanas) { hojaPestanas(); return; }
   if (hojas.length) { hojas[hojas.length - 1](); return; }
   if (document.body.classList.contains('tlc-drawer-open')) { $('#tlc-drawer-veil').click(); return; }
@@ -417,6 +419,7 @@ function arrancar() {
   chatEnMenu();
   vigilarConexion();
   montarHome({ aviso, abrirFuera });
+  montarPermisos({ aviso, abrirFuera });
   signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente
   $('#login-container').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.activeElement.blur(); window.login(); } });
