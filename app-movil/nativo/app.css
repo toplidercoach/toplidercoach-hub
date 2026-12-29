@@ -272,16 +272,6 @@
   .app-nativa .stats-tabla :is(td, th) { padding: 9px 7px; font-size: 13px; }
   .app-nativa .stats-tabla td:first-child * { font-size: 13px; }
 }
-/* Pizarra en vertical: botón para girar la pantalla sin mover el teléfono */
-#app-girar { display: none; }
-@media (max-width: 599px) and (orientation: portrait) {
-  .app-nativa body.app-ve-campo:not(.tlc-drawer-open) #app-girar {
-    display: block; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(112px + var(--app-abajo)); z-index: 930;
-    min-height: 50px; padding: 0 26px; border: 0; border-radius: 12px; background: #22c55e; color: #052e16; font: 700 17px/1 system-ui, sans-serif; white-space: nowrap;
-  }
-  .app-nativa #ej-tab-pizarra::before { padding-top: 7vh; }
-  .app-nativa #ej-tab-pizarra::after { content: "La pizarra se usa en horizontal"; }
-}
 /* Chat: en el móvil se abre desde el menú y ocupa la pantalla; en tableta grande sigue el botón flotante */
 @media (max-width: 900px) {
   .app-nativa #cm-chat-btn { display: none; }
@@ -299,3 +289,148 @@
 @media (max-width: 700px), (max-height: 500px) { .app-nativa #tlc-adm { width: 100vw; height: 100vh; margin: 0; border: 0; border-radius: 0; } }
 @media (max-width: 700px) { .app-nativa #tlc-adm > div:first-child { padding-top: calc(8px + var(--app-arriba)); } }
 @media (max-width: 420px) { .app-nativa .cmspon-kpi .v { font-size: 18px !important; white-space: nowrap; letter-spacing: -.02em; } }
+
+/* ---------- Pestañas que no caben: un botón con la actual, y todas juntas al tocarlo ---------- */
+.app-nativa [data-app-plegada] { height: 0 !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; border-top: 0 !important; border-bottom: 0 !important; overflow: hidden !important; visibility: hidden; }
+.app-sel { display: flex; gap: 6px; margin: 0 0 12px; font-family: system-ui, sans-serif; }
+.app-sel button { min-height: 44px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: #f1f5f9; cursor: pointer; }
+.app-sel .paso { flex: none; width: 44px; padding: 0 0 3px; font: 400 26px/1 system-ui, sans-serif; }
+.app-sel .paso:disabled { opacity: .35; }
+.app-sel .act { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; text-align: left; }
+.app-sel .act b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.2 system-ui, sans-serif; }
+.app-sel .act span { flex: none; color: #cbd5e1; font: 500 13px/1 system-ui, sans-serif; }
+.app-sel .act i { flex: none; width: 8px; height: 8px; margin: -4px 2px 0; border-right: 2px solid #f59e0b; border-bottom: 2px solid #f59e0b; transform: rotate(45deg); }
+/* En el móvil sustituye al título y se queda pegada arriba al bajar */
+.app-sel-principal { margin: 0 0 8px; }
+@media (max-width: 600px) {
+  .app-nativa body.app-con-sel #tlc-current { display: none; }
+  .app-sel-principal { position: sticky; top: var(--app-arriba); z-index: 890; margin: -10px -10px 10px; padding: 6px 10px; background: #0f172a; }
+  .app-sel-principal .act { flex-wrap: wrap; align-content: center; gap: 1px 8px; padding: 3px 12px; }
+  .app-sel-principal .act[data-mod]::before { content: attr(data-mod); flex: 0 0 100%; color: #94a3b8; font: 500 11px/1.1 system-ui, sans-serif; }
+}
+#app-pestanas { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9800; display: flex; align-items: flex-end; background: rgba(2,6,23,.6); }
+#app-pestanas > div { width: 100%; max-height: 80vh; overflow-y: auto; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 16px 12px calc(16px + var(--app-abajo)); border-radius: 16px 16px 0 0; background: #0f172a; }
+#app-pestanas button { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 8px 12px; border: 1px solid #334155; border-radius: 10px; background: #1e293b; color: #f1f5f9; font: 600 15px/1.2 system-ui, sans-serif; text-align: left; cursor: pointer; }
+#app-pestanas button svg { flex: none; width: 18px; height: 18px; }
+#app-pestanas button.on { border-color: #f59e0b; background: #f59e0b; color: #1c1917; }
+
+/* ---------- Listados: la primera columna no se mueve ---------- */
+.app-nativa table.app-fija > * > tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 2; background: var(--app-f) !important; }
+.app-nativa table.app-fija > * > tr > th:first-child:not([colspan]) { z-index: 3; background: var(--app-h) !important; }
+.app-nativa table.app-fija2 > * > tr > :nth-child(2):not([colspan]) { position: sticky; left: var(--app-x); z-index: 2; background: var(--app-f) !important; }
+.app-nativa table.app-fija2 > * > tr > th:nth-child(2):not([colspan]) { z-index: 3; background: var(--app-h) !important; }
+.app-nativa .app-movida table.app-fija:not(.app-fija2) > * > tr > :first-child:not([colspan]), .app-nativa .app-movida table.app-fija2 > * > tr > :nth-child(2):not([colspan]) { box-shadow: 6px 0 8px -4px rgba(0,0,0,.45); }
+@media (max-width: 600px) {
+  .app-nativa table.app-fija:not(.app-fija2) > * > tr > :first-child:not([colspan]) { max-width: 136px; white-space: normal !important; overflow-wrap: break-word; }
+  .app-nativa table.app-fija2 > * > tr > :nth-child(2):not([colspan]) { max-width: 120px; white-space: normal !important; overflow-wrap: break-word; }
+}
+
+/* ---------- Pizarra ---------- */
+#app-girar { display: none; }
+/* Móvil en vertical: dos filas finas arriba, el campo a todo el ancho y las herramientas debajo, sin desplazarse */
+@media (max-width: 599px) and (orientation: portrait) {
+  .app-nativa body.app-en-pizarra #tlc-current { display: none; }
+  .app-nativa body.app-en-pizarra .vista-modulo { padding: 0 !important; }
+  .app-nativa .ej-nav { padding: 6px 6px 0; gap: 4px; row-gap: 5px; align-items: center; }
+  .app-nativa .ej-nav .ej-nav-btn { height: 34px; padding: 0 11px !important; border-radius: 8px; border-bottom: 1px solid #374151; }
+  .app-nativa #eic-barra { order: 0; flex: 1 1 0; min-width: 0; width: auto; gap: 4px; margin: 0 0 0 4px; padding: 0; }
+  .app-nativa #eic-barra > button { height: 34px; padding: 0 9px; font-size: 13px; }
+  .app-nativa #eic-barra .lar { display: none; }
+  .app-nativa #ej-jugbar { height: 36px; box-sizing: border-box; padding: 0 0 4px; width: calc(100vw - 162px); flex: 0 0 calc(100vw - 162px); }
+  .app-nativa .ej-jb-btn, .app-nativa .ej-jb-sel { height: 32px; }
+  .app-nativa #ej-tab-pizarra { padding: 6px; }
+  .app-nativa #ej-pizarra-topbar { top: -43px; right: 0; padding: 0 !important; border: 0 !important; background: none !important; gap: 4px; }
+  .app-nativa #ej-pizarra-topbar .ej-tb-btn { width: 32px; height: 32px; padding: 0; justify-content: center; }
+  .app-nativa #ej-pizarra-topbar > div:last-child { gap: 4px !important; }
+  .app-nativa #ej-pizarra-wrap { gap: 6px; }
+  .app-nativa #ej-toolbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; padding: 6px; }
+  .app-nativa #ej-toolbar > div:has(> button[onclick="ejUndo()"]), .app-nativa #ej-toolbar > div:has(> button[onclick="ejExportPNG()"]) { display: contents !important; }
+  .app-nativa #ej-toolbar > .ej-btn-tool, .app-nativa #ej-toolbar > .ej-section-header, .app-nativa #ej-toolbar > .ej-anim-btn, .app-nativa #ej-toolbar > div:not(.ej-section-body) > button[onclick] { width: auto !important; height: 46px; gap: 3px; border-radius: 8px !important; }
+  .app-nativa #ej-toolbar > .ej-section-header::before, .app-nativa #ej-toolbar > .ej-anim-btn::before, .app-nativa #ej-toolbar > div:not(.ej-section-body) > button[onclick]::before { width: 19px; height: 19px; }
+  .app-nativa #ej-toolbar > .ej-btn-tool > svg { width: 17px; height: 17px; }
+  .app-nativa #ej-toolbar > .ej-btn-tool { --ej-t: "Mover"; }
+  .app-nativa #ej-toolbar > .ej-anim-btn.on { --ej-t: "Quitar"; }
+  .app-nativa #ej-toolbar > .ej-btn-tool::after, .app-nativa #ej-toolbar > .ej-section-header::after, .app-nativa #ej-toolbar > .ej-anim-btn::after, .app-nativa #ej-toolbar > div:not(.ej-section-body) > button[onclick]::after { font-size: 10px; }
+  /* Las opciones se abren encima de los botones, debajo del campo: el campo se ve entero */
+  .app-nativa #ej-pizarra-wrap #ej-toolbar > .ej-section-body { grid-column: 1 / -1; order: -1; max-height: 34vh; padding: 6px; }
+  .app-nativa #ej-toolbar > .ej-section-body .ej-equipment-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .app-nativa #ej-pizarra-wrap #ej-timeline-bar { padding: 5px; }
+  .app-nativa #ej-timeline-bar .ej-tl { gap: 5px; }
+  .app-nativa #ej-timeline-bar .ej-tl-btn { padding: 7px 8px; }
+  .app-nativa body.app-ve-campo:not(.tlc-drawer-open) #app-girar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 12px); height: 38px; margin: 0 6px 6px; border: 1px solid #334155; border-radius: 8px; background: #1e293b; color: #e2e8f0; font: 600 14px/1 system-ui, sans-serif; }
+}
+/* Móvil en horizontal: una sola columna a cada lado (herramientas a la izquierda, acciones a la derecha) */
+@media (min-width: 560px) and (max-height: 520px) and (orientation: landscape) {
+  .app-nativa .ej-nav { padding: 3px 150px 3px 4px; min-height: 36px; gap: 3px; border-bottom: 0; }
+  .app-nativa .ej-nav .ej-nav-btn { height: 30px; padding: 0 9px !important; border-radius: 7px; border-bottom: 1px solid #374151; }
+  .app-nativa #eic-barra { margin: 0 0 0 3px; gap: 3px; }
+  .app-nativa #eic-barra > button, .app-nativa #eic-barra .eic-cr button { height: 30px; padding: 0 8px; font-size: 12px; }
+  .app-nativa .ej-jb-btn, .app-nativa .ej-jb-sel { height: 28px; }
+  .app-nativa #ej-tab-pizarra { padding: 3px 4px; }
+  .app-nativa #ej-pizarra-topbar { top: -36px; right: 0; padding: 0 !important; border: 0 !important; background: none !important; }
+  .app-nativa #ej-pizarra-topbar > div:last-child { gap: 3px !important; }
+  .app-nativa #ej-pizarra-topbar .ej-tb-btn { width: 32px; height: 30px; padding: 0; justify-content: center; }
+  .app-nativa #ej-pizarra-wrap { gap: 0; }
+  .app-nativa #ej-pizarra-wrap > div:first-child { width: 40px; }
+  .app-nativa #ej-pizarra-wrap #ej-canvas-area { margin: 0 40px 0 4px !important; }
+  .app-nativa #ej-toolbar { position: static; width: 40px; min-width: 40px; height: calc(100vh - 42px); flex-wrap: nowrap; justify-content: space-between; gap: 2px; padding: 3px; border-radius: 9px; }
+  .app-nativa #ej-toolbar > .ej-btn-tool, .app-nativa #ej-toolbar > .ej-section-header, .app-nativa #ej-toolbar > .ej-anim-btn, .app-nativa #ej-toolbar > div:not(.ej-section-body) > button[onclick] { width: 32px !important; height: 32px; flex: 0 1 34px !important; border-radius: 8px !important; }
+  .app-nativa #ej-toolbar > .ej-section-header::before, .app-nativa #ej-toolbar > .ej-anim-btn::before, .app-nativa #ej-toolbar > div:not(.ej-section-body) > button[onclick]::before { width: 18px; height: 18px; }
+  .app-nativa #ej-toolbar > .ej-btn-tool > svg { width: 17px; height: 17px; }
+  .app-nativa #ej-toolbar > div:has(> button[onclick="ejExportPNG()"]) { position: absolute; right: 0; top: 0; width: 38px; height: calc(100vh - 42px); box-sizing: border-box; padding: 3px !important; margin: 0 !important; display: flex !important; flex-direction: column !important; align-items: center; justify-content: flex-start; gap: 6px !important; border: 1px solid #2b3a52; border-radius: 9px; background: #172033; z-index: 14; }
+  .app-nativa #ej-pizarra-wrap #ej-toolbar > .ej-section-body { left: 44px; width: 210px; max-height: calc(100vh - 46px); padding: 6px; }
+  .app-nativa #ej-canvas-area svg, .app-nativa body.app-en-pizarra #ej-canvas-area > svg { max-height: calc(100vh - 42px) !important; }
+}
+/* Panel de herramientas de dibujo y material: baldosas más pequeñas */
+@media (max-width: 950px) {
+  .app-nativa #ej-toolbar .ej-section-body .ej-btn-equipment { min-height: 0; padding: 5px 2px; font-size: 10px; }
+}
+/* Semana de cargas: los días sin sesión ocupan una línea */
+@media (max-width: 600px) {
+  .app-nativa .gpssem-dias { grid-template-columns: 1fr; gap: 6px; }
+  .app-nativa .gpssem-dia { min-height: 0; padding: 9px 12px; gap: 4px; }
+  .app-nativa .gpssem-dia > div:nth-child(2):last-child { margin-top: 0 !important; }
+  .app-nativa .gpssem-caja { padding: 12px; }
+  .app-nativa .gpssem-2 { grid-template-columns: minmax(0, 1fr); }
+  .app-nativa .gpssem-seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .app-nativa .gpssem-seg button { padding: 7px 4px; }
+}
+
+@media (max-width: 599px) and (orientation: portrait), (max-height: 520px) and (max-width: 950px) and (orientation: landscape) {
+  .app-nativa #eic-barra .eic-cr { display: none; } /* los créditos están en el menú */
+  .app-nativa .ej-fm-tabs { flex: none; }
+}
+@media (max-width: 599px) and (orientation: portrait) {
+  .app-nativa .ej-nav .ej-hub-btn { display: none; } /* el menú está en la barra de abajo */
+  .app-nativa #ej-tab-ficha { padding: 6px; }
+  .app-nativa #ej-tab-ficha .ej-ficha-form { padding: 10px 8px; }
+  .app-nativa #ej-tab-ficha div[style*="grid-template-columns:2fr"], .app-nativa #ej-tab-ficha div[style*="grid-template-columns:1fr 1fr 1fr"], .app-nativa #ej-tab-ficha div[style*="grid-template-columns:repeat"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+  .app-nativa #ej-tab-ficha div[style*="grid-template-columns:2fr"] > .ej-field:first-child { grid-column: 1 / -1; }
+  .app-nativa #ej-tab-ficha .ej-field { min-width: 0; }
+  .app-nativa #ej-tab-ficha .ej-field :is(input, select, textarea) { max-width: 100%; box-sizing: border-box; }
+  .app-nativa #ej-ficha-thumb, .app-nativa #ej-ficha-video { height: 110px !important; }
+}
+@media (max-width: 599px) and (orientation: portrait), (max-height: 520px) and (max-width: 950px) and (orientation: landscape) {
+  .app-nativa #eic-barra .lar2 { display: none; }
+}
+@media (max-width: 599px) and (orientation: portrait) {
+  .app-nativa #ej-banco-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+}
+@media (max-width: 599px) and (orientation: portrait) {
+  .app-nativa #eic-barra { flex: 1 0 190px; }
+  .app-nativa #ej-toolbar > .ej-section-header::after { font-size: 9.5px !important; }
+  /* Con un panel abierto los botones se quedan en su icono, para que quepa todo sin bajar */
+  .app-nativa #ej-toolbar:has(> .ej-section-body) > .ej-btn-tool, .app-nativa #ej-toolbar:has(> .ej-section-body) > .ej-section-header, .app-nativa #ej-toolbar:has(> .ej-section-body) > .ej-anim-btn, .app-nativa #ej-toolbar:has(> .ej-section-body) > div:not(.ej-section-body) > button[onclick] { height: 32px; }
+  .app-nativa #ej-toolbar:has(> .ej-section-body) > .ej-btn-tool::after, .app-nativa #ej-toolbar:has(> .ej-section-body) > .ej-section-header::after, .app-nativa #ej-toolbar:has(> .ej-section-body) > .ej-anim-btn::after, .app-nativa #ej-toolbar:has(> .ej-section-body) > div:not(.ej-section-body) > button[onclick]::after { display: none !important; }
+  .app-nativa #ej-pizarra-wrap #ej-toolbar > .ej-section-body { max-height: max(150px, calc(100vh - 62.5vw - 246px - var(--app-arriba) - var(--app-abajo))); }
+}
+@media (max-width: 950px) { .app-nativa .ej-btn-equipment span { font-size: 9px; } }
+@media (max-width: 599px) and (orientation: portrait) { .app-nativa #ej-jugbar { gap: 4px; } .app-nativa #ej-jugbar .ej-jb-btn { padding: 0 7px; gap: 3px; } }
+#app-pestanas button svg, #app-pestanas button svg * { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 600px) { .app-nativa table.app-fija:not(.app-fija2) > * > tr > :first-child:not([colspan]) { min-width: 104px; } }
+@media (max-width: 600px) {
+  .app-nativa .vista-contenido { padding-top: 6px; }
+  .app-sel .act b { font-size: 15px; }
+  .app-sel .paso { width: 40px; }
+  .app-sel .act { padding-left: 10px; padding-right: 10px; }
+}

@@ -80,7 +80,7 @@ export function estilosAntiguos() {
   suelto.textContent = '.eja-fit .eja-l canvas{width:auto;max-width:100%;max-height:100%}';
   document.head.appendChild(suelto);
   const leer = s => { if (!s.dataset.app && !s.dataset.appLeido) { s.dataset.appLeido = '1'; pon(s.textContent); } };
-  document.querySelectorAll('link[rel="stylesheet"][href^="css/"]').forEach(l => fetch(l.href).then(r => r.text()).then(t => { pon(t, capa); pedir(); }).catch(e => console.error('[App] Estilos', e)));
+  document.querySelectorAll('link[rel="stylesheet"][href^="css/"], link[href="app.css"]').forEach(l => fetch(l.href).then(r => r.text()).then(t => { pon(t, l === capa ? null : capa); pedir(); }).catch(e => console.error('[App] Estilos', e)));
   document.querySelectorAll('style').forEach(leer);
   new MutationObserver(ms => {
     ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeName === 'STYLE') leer(n); else if (n.nodeType === 1) n.querySelectorAll('style').forEach(leer); }));

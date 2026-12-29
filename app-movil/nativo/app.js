@@ -224,14 +224,92 @@ function signosAntiguos() {
 }
 
 /* ---------- Tablas anchas y pestañas ---------- */
-// Una tabla más ancha que el móvil se desliza dentro de su caja, sin mover la página
+const movil = matchMedia('(max-width: 900px)');
+const nombreDe = e => e.textContent.replace(/\s+/g, ' ').trim();
+const ACTIVA = /(^|[\s-])(active|activa|activo|on)(\s|$)/;
+const esActiva = e => ACTIVA.test(e.className) || e.getAttribute('aria-selected') === 'true';
+const opciones = tira => [...tira.children].filter(e => /^(BUTTON|A|DIV|SPAN)$/.test(e.tagName) && e.style.display !== 'none' && nombreDe(e));
+
+// Color de fondo que se ve detrás de una celda, para que la columna fija tape lo que pasa por debajo
+function fondoDe(e) {
+  for (; e; e = e.parentElement) {
+    const s = getComputedStyle(e), c = s.backgroundColor.match(/[\d.]+/g) || [];
+    if (c.length === 3 || +c[3] > .9) return s.backgroundColor;
+    const g = s.backgroundImage.match(/rgb\([^)]+\)/); if (g) return g[0];
+  }
+  return '#fff';
+}
+// Una tabla más ancha que el móvil se desliza dentro de su caja, con la primera columna siempre a la vista
+function fijarColumna(t, c) {
+  const ancha = c.scrollWidth > c.clientWidth + 8, celda = t.querySelector('tbody td:first-child:not([colspan])');
+  if (!ancha || !celda) { if (t.classList.contains('app-fija') && !ancha) t.classList.remove('app-fija', 'app-fija2'); return; }
+  const cab = t.querySelector('thead th:first-child, tr:first-child th:first-child'), estrecha = celda.offsetWidth < 58 && celda.nextElementSibling;
+  if (!t.classList.contains('app-fija')) {
+    const f = fondoDe(celda), h = cab ? fondoDe(cab) : f;
+    t.style.setProperty('--app-f', f); t.style.setProperty('--app-h', h);
+    t.classList.add('app-fija');
+  }
+  if (estrecha) { // la primera es solo un número o una foto: se fija también la del nombre
+    const x = celda.offsetWidth + 'px';
+    if (t.style.getPropertyValue('--app-x') !== x) t.style.setProperty('--app-x', x);
+  }
+  if (t.classList.contains('app-fija2') !== !!estrecha) t.classList.toggle('app-fija2', !!estrecha);
+}
+
+// Pestañas que no caben: un solo botón con la actual y cuántas hay, y todas juntas al tocarlo
+function ponerSelector(tira) {
+  const ops = opciones(tira), antes = tira.previousElementSibling, sel = antes && antes.classList.contains('app-sel') ? antes : null;
+  const cabe = !movil.matches || ops.length < 2 || tira.scrollWidth <= tira.clientWidth + 2;
+  if (cabe) { if (sel) sel.remove(); if (tira.dataset.appPlegada) delete tira.dataset.appPlegada; return; }
+  const i = ops.findIndex(esActiva); if (i < 0) return;
+  let s = sel;
+  if (!s) {
+    s = document.createElement('div'); s.className = 'app-sel' + (tira.classList.contains('sub-tabs') ? ' app-sel-principal' : '');
+    s.innerHTML = '<button type="button" class="paso" aria-label="Pestaña anterior">‹</button><button type="button" class="act" aria-haspopup="dialog"><b></b><span></span><i aria-hidden="true"></i></button><button type="button" class="paso" aria-label="Pestaña siguiente">›</button>';
+    const [ant, act, sig] = s.children, ir = d => { const o = opciones(tira), k = o.findIndex(esActiva) + d; if (o[k]) o[k].click(); };
+    ant.onclick = () => ir(-1); sig.onclick = () => ir(1); act.onclick = () => abrirPestanas(tira);
+    tira.before(s);
+  }
+  if (!tira.dataset.appPlegada) tira.dataset.appPlegada = '1'; // sin clase: la web busca estas filas por el final de su clase
+  const n = nombreDe(ops[i]), c = `${i + 1} de ${ops.length}`, [ant, act, sig] = s.children;
+  if (act.children[0].textContent !== n) act.children[0].textContent = n;
+  const mt = s.classList.contains('app-sel-principal') && document.querySelector('.main-tab.active:not(.cmmenu-btn)'), m = mt ? nombreDe(mt) : '';
+  if ((act.dataset.mod || '') !== m) act.dataset.mod = m;
+  if (act.children[1].textContent !== c) act.children[1].textContent = c;
+  if (ant.disabled !== (i === 0)) ant.disabled = i === 0;
+  if (sig.disabled !== (i === ops.length - 1)) sig.disabled = i === ops.length - 1;
+}
+let hojaPestanas = null;
+function abrirPestanas(tira) {
+  if (hojaPestanas) return;
+  const h = document.createElement('div'); h.id = 'app-pestanas'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Elegir pestaña');
+  const caja = document.createElement('div'); h.appendChild(caja);
+  const foco = document.activeElement, cerrar = hojaPestanas = () => { h.remove(); hojaPestanas = null; if (foco && foco.isConnected) foco.focus({ preventScroll: true }); };
+  for (const o of opciones(tira)) {
+    const b = document.createElement('button'); b.type = 'button'; b.innerHTML = o.innerHTML;
+    b.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    if (esActiva(o)) { b.className = 'on'; b.setAttribute('aria-current', 'page'); }
+    b.onclick = () => { cerrar(); o.click(); };
+    caja.appendChild(b);
+  }
+  h.onclick = ev => { if (ev.target === h) cerrar(); };
+  document.body.appendChild(h);
+  (caja.querySelector('.on') || caja.firstChild).focus({ preventScroll: true });
+}
+
 function vigilarTablas() {
-  const movil = matchMedia('(max-width: 900px)');
-  const marca = c => c.classList.toggle('app-sigue', c.scrollWidth - c.clientWidth - c.scrollLeft > 8);
+  const marca = c => {
+    const s = c.scrollWidth - c.clientWidth - c.scrollLeft > 8, m = c.scrollLeft > 4;
+    if (c.classList.contains('app-sigue') !== s) c.classList.toggle('app-sigue', s);
+    if (c.classList.contains('app-movida') !== m) c.classList.toggle('app-movida', m);
+  };
   const seDesliza = e => /auto|scroll/.test(getComputedStyle(e).overflowX);
   let espera = 0;
   const mirar = () => {
     espera = 0;
+    document.querySelectorAll('.app-sel').forEach(s => { const t = s.nextElementSibling; if (!t || !t.dataset.appPlegada) s.remove(); });
+    document.querySelectorAll('.vista-modulo.active .sub-tabs, .vista-modulo.active [class$="-tabs"], .vista-modulo.active .cm-tabs-nav').forEach(t => { if (t.offsetParent) ponerSelector(t); });
+    document.body.classList.toggle('app-con-sel', !!document.querySelector('.vista-modulo.active .app-sel-principal'));
     if (!movil.matches) return;
     document.querySelectorAll('.vista-modulo.active table').forEach(t => {
       if (!t.offsetParent) return;
@@ -239,30 +317,15 @@ function vigilarTablas() {
       while (c && !seDesliza(c) && !c.classList.contains('vista-modulo')) c = c.parentElement;
       if (!c || c.classList.contains('vista-modulo')) { c = t.parentElement; c.classList.add('app-desliza'); }
       if (!c.dataset.appTabla) { c.dataset.appTabla = '1'; c.addEventListener('scroll', () => marca(c), { passive: true }); }
-      marca(c);
-    });
-    document.querySelectorAll('.vista-modulo.active .sub-tabs').forEach(c => {
-      if (!c.dataset.appTabla) { c.dataset.appTabla = '1'; c.addEventListener('scroll', () => marca(c), { passive: true }); }
+      fijarColumna(t, c);
       marca(c);
     });
   };
-  const pedir = () => { if (!espera) espera = setTimeout(mirar, 120); };
-  new MutationObserver(pedir).observe($('#app-container'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  const pedir = () => { if (!espera) espera = setTimeout(mirar, 80); };
+  // En todo el documento: algunos despachos (Pagos, por ejemplo) se crean fuera de la caja principal
+  new MutationObserver(pedir).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
   addEventListener('resize', pedir);
   pedir();
-}
-// La pestaña elegida se ve entera y su nombre sale arriba
-function seguirPestana() {
-  document.addEventListener('click', ev => {
-    const b = ev.target.closest && ev.target.closest('.sub-tab, .vista-modulo [class$="-tabs"] > *');
-    if (!b) return;
-    setTimeout(() => {
-      const caja = b.parentElement;
-      if (caja && caja.scrollWidth > caja.clientWidth) caja.scrollTo({ left: b.offsetLeft - caja.offsetLeft - (caja.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-      const s = $('#tlc-current .lbl small');
-      if (s && b.classList.contains('sub-tab')) s.textContent = b.textContent.replace(/\s+/g, ' ').trim();
-    }, 60);
-  }, true);
 }
 
 /* ---------- Chat dentro del menú: el botón flotante tapaba otros botones ---------- */
@@ -292,15 +355,21 @@ function chatEnMenu() {
 
 /* ---------- Pizarra: poner la pantalla en horizontal ---------- */
 let girada = false;
+// Las tres rayas de la pizarra abren el menú de verdad (en la web solo enseñan la cabecera)
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('.ej-hub-btn'), m = $('#tlc-nav-btn');
+  if (b && m && movil.matches) { ev.preventDefault(); ev.stopImmediatePropagation(); m.click(); }
+}, true);
 function botonGirar() {
   const b = document.createElement('button');
-  b.id = 'app-girar'; b.type = 'button'; b.textContent = 'Poner en horizontal';
+  b.id = 'app-girar'; b.type = 'button'; b.textContent = '⟳ Poner en horizontal';
   b.onclick = () => ScreenOrientation.lock({ orientation: 'landscape' }).then(() => { girada = true; })
     .catch(e => { console.error('[App] Girar', e); aviso('No se pudo girar la pantalla. Gira el teléfono con el giro automático activado.'); });
   document.body.appendChild(b);
   const mirar = () => {
     const piz = document.body.classList.contains('app-en-pizarra'), caja = $('#ej-tab-pizarra');
     document.body.classList.toggle('app-ve-campo', piz && !!caja && caja.offsetHeight > 0);
+    if (caja && b.parentElement !== caja) caja.appendChild(b);
     if (girada && !piz) { // al salir de la pizarra vuelve a vertical y luego manda el teléfono
       girada = false;
       ScreenOrientation.lock({ orientation: 'portrait' }).then(() => setTimeout(() => { if (!girada) ScreenOrientation.unlock(); }, 1500)).catch(() => {});
@@ -324,6 +393,7 @@ function vigilarConexion() {
 
 /* ---------- Botón atrás de Android ---------- */
 function atras() {
+  if (hojaPestanas) { hojaPestanas(); return; }
   if (hojas.length) { hojas[hojas.length - 1](); return; }
   if (document.body.classList.contains('tlc-drawer-open')) { $('#tlc-drawer-veil').click(); return; }
   const adm = $('#tlc-adm[open]'), chat = $('#cm-chat-panel.open');
@@ -341,7 +411,6 @@ function arrancar() {
   estilosAntiguos();
   montarBarra();
   vigilarTablas();
-  seguirPestana();
   botonGirar();
   chatEnMenu();
   vigilarConexion();

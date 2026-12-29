@@ -49,6 +49,13 @@ const CAMBIOS = {
   'js/prueba-entrenador.js': [['Suscríbete desde 7,08 €/mes para seguir, con los +2500 ejercicios en vídeo abiertos.', 'Para seguir, tu cuenta necesita una suscripción activa.'], [' Lo que crees se conserva si te suscribes.', ''], ['Ya me he suscrito: volver a entrar', 'Volver a entrar']],
   'js/sesion-revalidar.js': [['en cuanto te suscribas vuelves a entrar con el mismo usuario y lo tienes todo igual', 'cuando tu cuenta vuelva a estar activa, entras con el mismo usuario y lo tienes todo igual']],
   'js/club-mode/cm-prueba.js': [[' Lo que cargues se conserva si contratas.', ''], ['Para contratar, habla con el administrador de tu club.', '']],
+  // La pizarra también se usa con el móvil en vertical: el campo arriba y las herramientas debajo, como en la tableta
+  'css/ejercicios.css': [['@media (min-width: 600px) and (max-width: 900px) and (orientation: portrait)', '@media (max-width: 900px) and (orientation: portrait)'],
+    ['@media (max-width: 599px) and (orientation: portrait) {\n  #ej-tab-pizarra > * { display: none !important; }', '@media (max-width: 1px) {\n  #ej-tab-pizarra > * { display: none !important; }'],
+    ['@media (min-width: 600px) {\n', '@media (min-width: 1px) {\n'],
+    ['@media (max-width: 599px) { #ej-jugbar { display: none; } }', '']],
+  // En un móvil las fichas pequeñas no se leen: se empieza con las medianas
+  'js/ejercicios.js': [["selectedSize: 'small',", "selectedSize: Math.min(screen.width, screen.height) < 600 ? 'medium' : 'small',"]],
   // El menú no aparecía nunca si se tardaba más de 20 segundos en entrar
   'js/responsive-nav.js': [['Date.now() - t0 < 20000', 'true'],
     [".replace(/\\s+/g, ' ').trim()", ".replace(/\\s+/g, ' ').trim().replace(/^([^\\p{L}\\p{N}\\s]+)(?=\\p{L})/u, '$1 ')"]],
