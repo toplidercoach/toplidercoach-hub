@@ -514,3 +514,16 @@ body.app-home #app-home { display: block; position: fixed; inset: 0; z-index: 97
 #app-dialogo :not(div):focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 #app-dialogo .pie { position: -webkit-sticky; position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 -18px; padding: 12px 18px 18px; background: #fff; }
 #app-dialogo .pie button:only-child { grid-column: 1 / -1; }
+/* Compra y alta */
+#app-home [hidden], #app-dialogo [hidden] { display: none !important; }
+#app-home .ho-si:disabled { background: #e3d3c4; color: #5b4a3a; }
+.ho-planes > .ho-estado:empty { display: none; }
+.ho-planes > .ho-estado { margin: 0 0 12px !important; font-weight: 600; }
+.app-pagando #app-home .ho-pagar, .app-pagando #app-home .ho-restaurar, .app-pagando #app-home .ho-terminar { opacity: .55; }
+#app-dialogo label.campo { display: block; margin: 0 0 10px; min-height: 0; }
+#app-dialogo label.campo input { display: block; width: 100%; height: 48px; box-sizing: border-box; margin: 4px 0 0; padding: 0 12px; border: 1px solid #64748b; border-radius: 8px; background: #fff; color: #0f172a; font: 400 17px/1.2 system-ui, sans-serif; }
+#app-dialogo label.campo input:read-only { background: #f1f5f9; }
+#app-dialogo form .enlace { display: inline-block; min-height: 44px; }
+#app-dialogo form .ver + .enlace { display: block; }
+#app-dialogo .fallo { color: #b91c1c; font-weight: 600; }
+#app-dialogo .fallo:empty { display: none; }

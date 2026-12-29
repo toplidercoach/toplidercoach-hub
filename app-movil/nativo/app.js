@@ -12,6 +12,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { estilosAntiguos } from './antiguos.js';
 import { atrasHome, montarHome } from './home.js';
+import { gestionar, TIENDA } from './pago.js';
 import { atrasDialogo, montarPermisos } from './permisos.js';
 
 const NATIVA = Capacitor.isNativePlatform();
@@ -419,7 +420,7 @@ function arrancar() {
   chatEnMenu();
   vigilarConexion();
   montarHome({ aviso, abrirFuera });
-  montarPermisos({ aviso, abrirFuera });
+  montarPermisos({ aviso, abrirFuera, gestionar, tienda: TIENDA });
   signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente
   $('#login-container').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.activeElement.blur(); window.login(); } });

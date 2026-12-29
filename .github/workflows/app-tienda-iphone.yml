@@ -1,0 +1,100 @@
+# Genera el archivo firmado para App Store. No publica nada: como mucho lo deja en TestFlight, y solo si se pide.
+# Se pone en marcha al cambiar app-movil/tienda-iphone.txt en la rama app-movil.
+# La firma la hace Apple en su nube con la clave del dueño: no usa, cambia ni retira los certificados que ya existen.
+name: App móvil (App Store)
+on:
+  push:
+    branches: [app-movil]
+    paths: [app-movil/tienda-iphone.txt]
+permissions:
+  contents: read
+concurrency: app-tienda-iphone
+defaults:
+  run:
+    working-directory: app-movil
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    outputs:
+      listo: ${{ steps.clave.outputs.listo }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: clave
+        run: node scripts/apple.mjs
+        env:
+          APPLE_CLAVE: ${{ secrets.APPLE_CLAVE }}
+          APPLE_CLAVE_ID: ${{ secrets.APPLE_CLAVE_ID }}
+          APPLE_EMISOR: ${{ secrets.APPLE_EMISOR }}
+  iphone:
+    needs: comprobar
+    runs-on: macos-26
+    env:
+      EQUIPO: CR2Z3353H5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run ios
+      # Sin firmar: así no se crea un certificado de desarrollo nuevo en cada vuelta. Se firma al exportar
+      - name: Compilar
+        working-directory: app-movil/ios/App
+        shell: bash
+        run: |
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$EQUIPO" CODE_SIGNING_ALLOWED=NO | tail -40
+          exit ${PIPESTATUS[0]}
+      - name: Firmar
+        if: needs.comprobar.outputs.listo == 'si'
+        shell: bash
+        env:
+          APPLE_CLAVE: ${{ secrets.APPLE_CLAVE }}
+          APPLE_CLAVE_ID: ${{ secrets.APPLE_CLAVE_ID }}
+          APPLE_EMISOR: ${{ secrets.APPLE_EMISOR }}
+        run: |
+          ID=$(printf %s "$APPLE_CLAVE_ID" | tr -d '[:space:]'); EMISOR=$(printf %s "$APPLE_EMISOR" | tr -d '[:space:]')
+          mkdir -p "$RUNNER_TEMP/claves"; chmod 700 "$RUNNER_TEMP/claves"
+          printf '%s\n' "$APPLE_CLAVE" > "$RUNNER_TEMP/claves/AuthKey_$ID.p8"; chmod 600 "$RUNNER_TEMP/claves/AuthKey_$ID.p8"
+          cat > "$RUNNER_TEMP/exportar.plist" <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$EQUIPO</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/salida" -exportOptionsPlist "$RUNNER_TEMP/exportar.plist" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/claves/AuthKey_$ID.p8" -authenticationKeyID "$ID" -authenticationKeyIssuerID "$EMISOR"
+      - name: Comprobar el archivo
+        if: needs.comprobar.outputs.listo == 'si'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/salida"; mv ./*.ipa TopLiderCoach.ipa; unzip -q TopLiderCoach.ipa -d dentro; A=$(ls -d dentro/Payload/*.app)
+          codesign --verify --deep --strict "$A"
+          F=$(codesign -dvv "$A" 2>&1); echo "$F" | grep -E 'Authority|TeamIdentifier|^Identifier'
+          echo "$F" | grep -q '^Identifier=com.toplidercoach$'; echo "$F" | grep -q "^TeamIdentifier=$EQUIPO$"; echo "$F" | grep -q 'Authority=.*Distribution'
+          echo "::notice::Firmada. Versión $(plutil -extract CFBundleShortVersionString raw "$A/Info.plist") ($(plutil -extract CFBundleVersion raw "$A/Info.plist"))"
+      - uses: actions/upload-artifact@v4
+        if: needs.comprobar.outputs.listo == 'si'
+        with:
+          name: app-app-store
+          path: ${{ runner.temp }}/salida/TopLiderCoach.ipa
+      - name: Enviar a TestFlight (solo si se pide)
+        if: needs.comprobar.outputs.listo == 'si'
+        shell: bash
+        env:
+          APPLE_CLAVE_ID: ${{ secrets.APPLE_CLAVE_ID }}
+          APPLE_EMISOR: ${{ secrets.APPLE_EMISOR }}
+        run: |
+          if ! grep -v '^[[:space:]]*$' tienda-iphone.txt | tail -1 | grep -Eq ' subir[[:space:]]*$'; then echo "::notice::No se ha enviado nada a Apple."; exit 0; fi
+          ID=$(printf %s "$APPLE_CLAVE_ID" | tr -d '[:space:]'); EMISOR=$(printf %s "$APPLE_EMISOR" | tr -d '[:space:]')
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/claves"
+          xcrun altool --upload-app -t ios -f "$RUNNER_TEMP/salida/TopLiderCoach.ipa" --apiKey "$ID" --apiIssuer "$EMISOR"
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/claves"
