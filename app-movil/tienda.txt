@@ -1,2 +1,3 @@
 Archivos firmados para Google Play (código de versión y para qué)
 2007 comprobar la clave de subida, 29-12-2026
+2007 segunda comprobación de la clave, 29-12-2026

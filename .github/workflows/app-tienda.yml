@@ -31,8 +31,13 @@ jobs:
           if [ -z "$CLAVE" ] || [ -z "$CLAVE_CONTRASENA" ]; then echo "Faltan ANDROID_CLAVE o ANDROID_CONTRASENA en los secretos de GitHub"; exit 1; fi
           trap 'rm -f "$CLAVE_ARCHIVO"' EXIT
           if ! printf '%s' "$CLAVE" | tr -d '[:space:]' | base64 -d > "$CLAVE_ARCHIVO" 2>/dev/null; then echo "::error::ANDROID_CLAVE no está bien pegada: no es el texto que da la página"; exit 1; fi
-          if ! openssl asn1parse -inform DER -in "$CLAVE_ARCHIVO" -noout 2>/dev/null; then echo "::error::ANDROID_CLAVE está incompleta o no es la clave"; exit 1; fi
-          if ! keytool -list -storetype PKCS12 -keystore "$CLAVE_ARCHIVO" -storepass:env CLAVE_CONTRASENA -alias subida >/dev/null 2>&1; then echo "::error::ANDROID_CONTRASENA no abre la clave"; exit 1; fi
+          # Los primeros bytes dicen cuánto debe medir la clave: así se sabe si se pegó entera
+          if ! python3 -c 'import sys;d=open(sys.argv[1],"rb").read();sys.exit(not(len(d)>4 and d[:2]==b"\x30\x82" and int.from_bytes(d[2:4],"big")+4==len(d)))' "$CLAVE_ARCHIVO"; then echo "::error::ANDROID_CLAVE está incompleta o no es la clave"; exit 1; fi
+          export CLAVE_CONTRASENA=$(printf '%s' "$CLAVE_CONTRASENA" | tr -d '[:space:]') # la contraseña no lleva espacios: sobran si se colaron al pegar
+          if ! keytool -list -storetype PKCS12 -keystore "$CLAVE_ARCHIVO" -storepass:env CLAVE_CONTRASENA >/dev/null 2>&1; then
+            [ "${#CLAVE_CONTRASENA}" -eq 24 ] && P="tiene la longitud correcta, pero es de otra clave o tiene algún carácter cambiado" || P="no tiene la longitud correcta: se pegó otra cosa"
+            echo "::error::La clave está entera, pero ANDROID_CONTRASENA no la abre. La contraseña $P"; exit 1
+          fi
           huella() { sed -n 's/.*SHA1: *//p' | head -1; }
           DE_LA_CLAVE=$(keytool -list -v -storetype PKCS12 -keystore "$CLAVE_ARCHIVO" -storepass:env CLAVE_CONTRASENA -alias subida | huella)
           ./gradlew bundleRelease --no-daemon
