@@ -4,6 +4,8 @@ name: App móvil (prueba)
 on:
   push:
     branches: [app-movil]
+    # Pedir el archivo de una tienda no gasta otra máquina en la prueba
+    paths-ignore: [app-movil/tienda.txt, app-movil/tienda-iphone.txt]
 permissions:
   contents: read
 defaults:
