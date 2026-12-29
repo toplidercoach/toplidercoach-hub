@@ -14,6 +14,7 @@ import { estilosAntiguos } from './antiguos.js';
 import { atrasHome, montarHome } from './home.js';
 import { cerrarLista, montarListas } from './listas.js';
 import { montarPulir } from './pulir.js';
+import { montarPantallas } from './pantallas.js';
 import { montarDenuncias } from './denuncias.js';
 import { gestionar, TIENDA } from './pago.js';
 import { atrasDialogo, montarPermisos } from './permisos.js';
@@ -430,6 +431,7 @@ function arrancar() {
   montarDenuncias({ aviso });
   montarListas();
   montarPulir();
+  montarPantallas();
   signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente
   $('#login-container').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.activeElement.blur(); window.login(); } });

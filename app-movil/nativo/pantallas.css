@@ -1,0 +1,265 @@
+/* ---------- Pantallas que en el móvil cambian de forma (las monta pantallas.js y tablas.js) ---------- */
+.app-tapada { display: none !important; }
+#app-semana, .app-temp, .app-fichas { display: none; }
+
+@media (max-width: 600px) {
+  .app-solo-ancho { display: none !important; }
+
+  /* Calendario: el mes en casillas bajas y la semana elegida debajo */
+  .app-nativa .calendario-container { padding: 0; border: 0; background: none; }
+  .app-nativa .calendario-container { box-shadow: none; }
+  .app-nativa .calendario-header h2, .app-nativa .calendario-header h3 { display: none; }
+  .app-nativa .calendario-nav button:not([onclick*="Mes"]) { border: 1px solid var(--raya) !important; background: #fff !important; color: var(--verde) !important; }
+  .app-nativa .calendario-header { margin: 0 0 6px; }
+  .app-nativa .calendario-leyenda-unificada { display: none; }
+  .app-nativa .calendario-nav { padding: 0; background: none; }
+  .app-nativa .calendario-grid { gap: 1px !important; padding: 0; overflow: hidden; border: 1px solid var(--raya) !important; border-radius: 10px; background: var(--raya) !important; }
+  .app-nativa .calendario-dia-header { padding: 5px 0; border: 0 !important; background: var(--cal) !important; color: var(--gris) !important; font-size: 11px !important; font-weight: 500; text-transform: none; }
+  .app-nativa .calendario-dia { min-height: 50px; padding: 3px 3px 4px; border: 0 !important; border-radius: 0; background: #fff !important; box-shadow: none !important; cursor: pointer; }
+  .app-nativa .calendario-dia.otro-mes { background: #f8faf6 !important; }
+  .app-nativa .calendario-dia.app-elegido { background: #e9f2e5 !important; }
+  .app-nativa .calendario-dia .numero { display: block; width: 20px; height: 20px; margin: 0 auto 2px; border-radius: 50%; background: none; color: var(--gris) !important; font-size: 12px !important; font-weight: 500; line-height: 20px; text-align: center; }
+  .app-nativa .calendario-dia.hoy .numero { background: var(--naranja) !important; color: #fff !important; font-weight: 600; }
+  .app-nativa .calendario-dia > [onclick^="calAbrirMenuMarcador"] { display: none !important; }
+  .app-nativa .calendario-dia .cal-evento { display: flex; align-items: center; justify-content: center; height: 17px; margin: 0 0 2px; padding: 0 1px; overflow: hidden; border: 0; border-radius: 4px; font-size: 0 !important; }
+  .app-nativa .calendario-dia .cal-evento > :not(img) { display: none; }
+  .app-nativa .calendario-dia .cal-evento::after { content: attr(data-c); overflow: hidden; white-space: nowrap; font-size: 11px; font-weight: 600; font-stretch: 76%; line-height: 17px; }
+  .app-nativa .calendario-dia .cal-sesion { background: #dcebd8 !important; color: var(--cesped) !important; }
+  .app-nativa .calendario-dia .cal-partido { gap: 2px; background: var(--cesped) !important; color: #fff !important; }
+  .app-nativa .calendario-dia .cal-partido.derrota { background: #b3372c !important; }
+  .app-nativa .calendario-dia .cal-partido.empate { background: #8a6a12 !important; }
+  .app-nativa .calendario-dia .cal-partido.pendiente { background: #ffe3cc !important; color: #8a3a00 !important; }
+  .app-nativa .calendario-dia .cal-escudo { flex: none; width: 12px; height: 12px; margin: 0; }
+  .app-nativa .calendario-dia .app-marca { background: none !important; }
+  .app-nativa #app-semana { display: block; margin: 12px 0; }
+  .app-nativa #app-semana h3 { margin: 0 0 6px; color: var(--tinta); font-size: 15px; font-weight: 600; }
+  .app-nativa #app-semana .dia { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-top: 1px solid var(--raya); }
+  .app-nativa #app-semana .q { flex: 0 0 34px; padding-top: 3px; color: var(--tinta); font-size: 18px; font-weight: 600; font-stretch: 70%; line-height: 1; text-align: center; }
+  .app-nativa #app-semana .q small { display: block; margin-bottom: 2px; color: var(--gris); font-size: 11px; font-weight: 400; font-stretch: 100%; }
+  .app-nativa #app-semana .hoy .q { color: #c2500a; }
+  .app-nativa #app-semana .cosas { flex: 1; min-width: 0; }
+  .app-nativa #app-semana .nada { display: block; padding: 9px 0; color: var(--gris); font-size: 12.5px; }
+  .app-nativa #app-semana .cal-evento { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 0 4px; padding: 5px 10px; box-sizing: border-box; border: 1px solid var(--raya); border-left: 3px solid var(--verde); border-radius: 7px; background: #fff; color: var(--tinta); font-size: 13px; font-weight: 500; text-align: left; }
+  .app-nativa #app-semana .cal-partido { border-left-color: var(--naranja); }
+  .app-nativa #app-semana .app-marca { border-left-color: #8d998f; }
+  .app-nativa #app-semana .cal-evento-nombre { display: block; flex: 1; min-width: 0; overflow: visible; color: inherit; font-size: 13px; font-weight: 500; line-height: 1.3; }
+  .app-nativa #app-semana .cal-evento-hora, .app-nativa #app-semana .cal-partido-resultado { display: block; flex: none; color: var(--gris); font-size: 13px; font-weight: 600; }
+  .app-nativa #app-semana .cal-escudo { width: 22px; height: 22px; margin: 0; }
+  .app-nativa #app-semana .mas { flex: none; width: 36px; height: 36px; padding: 0; border: 1px solid var(--raya); border-radius: 7px; background: #fff; color: var(--verde); font-size: 18px; }
+  .app-nativa #calendario-resumen { display: flex; gap: 0; margin: 0 0 12px; padding: 0; overflow: hidden; border: 1px solid var(--raya); border-radius: 8px; background: #fff; }
+  .app-nativa #calendario-resumen .resumen-item { flex: 1 1 0; min-width: 0; padding: 6px 1px; border-radius: 0; background: none; text-align: center; }
+  .app-nativa #calendario-resumen .resumen-item + .resumen-item { border-left: 1px solid var(--raya); }
+  .app-nativa #calendario-resumen .resumen-num { display: block; font-size: 17px; font-weight: 600; font-stretch: 70%; line-height: 1.1; }
+  .app-nativa #calendario-resumen .resumen-label { display: block; font-size: 11px; font-stretch: 80%; }
+
+  /* Periodización */
+  .app-nativa #periodizacion-root h2 { font-size: 17px !important; }
+  .app-nativa #periodizacion-root > div > div:first-child { gap: 8px !important; margin-bottom: 10px !important; }
+  .app-nativa #periodizacion-root > div > div:first-child > div { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px !important; width: 100%; }
+  .app-nativa #periodizacion-root button[onclick^="pdzMostrarFormulario('m"]:not([onclick*=","]) { min-height: 34px; padding: 0 4px !important; border: 1px solid var(--raya) !important; border-radius: 7px !important; background: #fff !important; color: var(--verde) !important; font-size: 13px !important; font-weight: 600 !important; }
+  .app-temp { display: block; }
+  .app-nativa .app-temp button { font: inherit; }
+  .app-temp .tira { position: relative; height: 12px; overflow: hidden; border-radius: 4px; background: #dfe6d9; }
+  .app-temp .tira i { position: absolute; top: 0; bottom: 0; border-right: 1px solid #fff; }
+  .app-temp .tira b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--tinta); box-shadow: 0 0 0 1px #fff; }
+  .app-temp .pie { display: flex; justify-content: space-between; margin: 4px 0 10px; color: var(--gris); font-size: 12px; }
+  .app-temp .avisos { margin: 0 0 10px; padding: 0 10px; border: 1px solid #ecd9ab; border-radius: 8px; background: #fdf6e4; color: #6b4a05; font-size: 12.5px; }
+  .app-temp .avisos summary { padding: 8px 0; font-weight: 600; }
+  .app-temp .avisos p { margin: 0 0 8px; }
+  .app-temp .cab { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: var(--tinta); text-align: left; }
+  .app-temp .cab i { flex: none; width: 4px; height: 18px; border-radius: 2px; }
+  .app-temp .cab b { flex: 1; min-width: 0; font-size: 14px !important; font-weight: 600; line-height: 1.25; }
+  .app-temp .cab span { flex: none; color: var(--gris); font-size: 12px !important; }
+  .app-temp .ma b { font-size: 16px !important; }
+  .app-temp .meso { margin: 0 0 8px; padding: 2px 10px 10px; border: 1px solid var(--raya); border-radius: 10px; background: #fff; }
+  .app-temp .meso.ahora { border-color: var(--verde); }
+  .app-temp .suelto { margin: 0; padding: 8px 0; font-size: 14px; font-weight: 600; }
+  .app-temp .sem { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .app-temp .mic { min-height: 40px; padding: 3px 0; border: 1px solid var(--raya); border-bottom: 3px solid var(--c, var(--raya)); border-radius: 6px; background: #fff; color: var(--tinta); text-align: center; }
+  .app-temp .mic b { display: block; font-size: 15px !important; font-weight: 600; font-stretch: 72%; line-height: 1.1; }
+  .app-temp .mic small { display: block; color: var(--gris); font-size: 11px !important; font-stretch: 85%; line-height: 1.2; }
+  .app-temp .mic.ya { background: #f6f8f3; }
+  .app-temp .mic.ahora { background: #fff0e4; border-color: var(--naranja); }
+  .app-temp .mic.nuevo { grid-column: span 3; font-size: 12.5px !important; font-weight: 500; border: 1px dashed #b9c5b3; background: none; color: var(--verde); }
+  .app-temp .on, .app-temp .mic.on { outline: 2px solid var(--verde); outline-offset: 1px; border-radius: 6px; }
+  .app-nativa #pdz-detalle-area > div, .app-nativa #pdz-form-area > div { padding: 12px !important; }
+  .app-nativa #pdz-detalle-area .app-cab { display: block !important; }
+  .app-nativa .app-acc { display: flex !important; flex-wrap: nowrap !important; gap: 6px !important; margin-top: 8px; }
+  .app-nativa .app-acc button { flex: 1 1 auto; min-width: 0; min-height: 34px; padding: 0 6px !important; border: 1px solid var(--raya) !important; border-radius: 7px !important; background: #fff !important; color: var(--tinta) !important; font-size: 12.5px !important; font-weight: 500 !important; white-space: nowrap; }
+  .app-nativa .app-acc button[onclick^="pdzEliminar"] { color: #b3372c !important; }
+  .app-nativa .app-metricas { width: 100%; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px !important; }
+  .app-nativa .app-metricas select { grid-column: 1 / -1; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--raya); border-radius: 7px; background-color: #fff; color: var(--tinta); font-size: 13px; }
+  .app-nativa .app-metricas button { min-height: 32px; margin: 0 !important; padding: 0 2px !important; }
+  .app-nativa #pdz-sesiones-periodo div[onclick^="cargarSesionEnEditor"] { flex-wrap: wrap !important; gap: 2px 8px !important; padding: 8px 10px !important; }
+  .app-nativa #pdz-sesiones-periodo div[onclick^="cargarSesionEnEditor"] > [style*="flex:1"] { order: -1; flex: 1 0 100% !important; font-weight: 600; white-space: normal !important; }
+
+  .app-nativa .app-acc .app-x { order: 9; flex: 0 0 34px; }
+  .app-nativa #pdz-detalle-area div[style*="minmax(90px"] { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px !important; }
+
+  /* Listas que sustituyen a las tablas */
+  .app-fichas { display: block; margin-top: 8px; color: var(--tinta); }
+  .app-nativa .app-fichas .arriba { display: flex; gap: 6px; margin-bottom: 6px; }
+  .app-nativa .app-fichas select { flex: 1; min-width: 0; height: 36px; padding: 0 28px 0 10px; border: 1px solid var(--raya); border-radius: 7px; background-color: #fff; color: var(--tinta); font-size: 13px; font-weight: 600; }
+  .app-nativa .app-fichas .giro { flex: none; height: 36px; padding: 0 10px; border: 1px solid var(--raya); border-radius: 7px; background: #fff; color: var(--verde); font-size: 12.5px; font-weight: 500; }
+  .app-nativa .app-fichas .tira { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 6px; padding: 7px 10px; border-radius: 7px; background: #e6eee1; font-size: 13px; font-weight: 600; }
+  .app-nativa .app-fichas .tira small { color: var(--gris); font-size: 12px; font-weight: 400; }
+  .app-nativa .app-fichas .cuerpo { overflow: hidden; border: 1px solid var(--raya); border-radius: 9px; background: #fff; }
+  .app-nativa .app-fichas .cuerpo .tira { margin: 0; border-radius: 0; }
+  .app-nativa .app-fichas details { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  .app-nativa .app-fichas .fila + .fila { border-top: 1px solid #eaefe6; }
+  .app-nativa .app-fichas details > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: center; min-height: 0; padding: 7px 10px 8px; list-style: none; cursor: pointer; }
+  .app-nativa .app-fichas summary::-webkit-details-marker { display: none; }
+  .app-nativa .app-fichas .nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinta); font-size: 13px; font-weight: 500; }
+  .app-nativa .app-fichas .nom small, .app-nativa .app-fichas .nom span { margin-left: 6px; color: var(--gris); font-size: 12px; font-weight: 400; }
+  .app-nativa .app-fichas .v { color: var(--tinta); font-size: 14px; font-weight: 600; font-stretch: 78%; text-align: right; }
+  .app-nativa .app-fichas summary .v > div, .app-nativa .app-fichas summary .v > .cmpfses2-delta { display: inline; margin-left: 6px; font-size: 12px !important; }
+  .app-nativa .app-fichas .barra { grid-column: 1 / -1; height: 4px; margin-top: 5px; overflow: hidden; border-radius: 2px; background: #e6ebe2; }
+  .app-nativa .app-fichas .barra i { display: block; height: 100%; border-radius: 2px; background: var(--verde); }
+  .app-nativa .app-fichas details[open] > summary { background: #f3f7f0; }
+  .app-nativa .app-fichas .datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; padding: 8px 10px 10px; background: #f3f7f0; }
+  .app-nativa .app-fichas .datos > div { min-width: 0; }
+  .app-nativa .app-fichas .datos small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gris); font-size: 11px; font-weight: 400; text-transform: none; }
+  .app-nativa .app-fichas .datos .v { display: block; text-align: left; overflow-wrap: anywhere; }
+  .app-nativa .app-fichas .datos .v > * { font-size: 11px !important; font-weight: 400; }
+  .app-nativa .app-fichas .vacia { padding: 10px; color: var(--gris); font-size: 13px; }
+  .app-nativa .app-fichas .datos .ver { grid-column: 1 / -1; min-height: 34px; border: 1px solid var(--verde); border-radius: 7px; background: #fff; color: var(--verde); font-size: 13px; font-weight: 600; }
+  .app-nativa .app-fichas div.fila > .nom { padding: 8px 10px 0; font-weight: 600; }
+  .app-nativa .app-fichas > div.fila { border: 1px solid var(--raya); border-radius: 9px; background: #fff; overflow: hidden; }
+  .app-nativa .app-fichas > div.fila + .fila { margin-top: 6px; border-top: 1px solid var(--raya); }
+  .app-nativa .app-fichas > div.fila .datos { background: none; }
+  .app-nativa .app-fichas .sin { border-top: 1px solid var(--raya); }
+  .app-nativa .app-fichas .sin > summary { display: block; color: var(--gris); font-size: 12.5px; }
+  .app-nativa .app-fichas .sin p { margin: 0; padding: 0 10px 10px; color: var(--gris); font-size: 12.5px; line-height: 1.5; }
+
+  /* Preparación física */
+  .app-nativa .cmpf-wrap { background: var(--cal); }
+  .app-nativa .cmpf-header h2 { font-size: 17px; }
+  .app-nativa .cmpf-vista-toggle { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-bottom: 12px; border-color: var(--raya); background: var(--raya); }
+  .app-nativa .cmpf-vista-btn { min-height: 36px; padding: 0 2px; background: #fff; color: var(--tinta); font-size: 12.5px; font-weight: 500; line-height: 1.15; }
+  .app-nativa .cmpf-vista-btn.active { background: var(--cesped); color: #fff; font-weight: 600; }
+  .app-nativa .cmpf-stats-bar { flex-wrap: nowrap; gap: 0; margin-bottom: 12px; overflow: hidden; border: 1px solid var(--raya); border-radius: 9px; background: #fff; }
+  .app-nativa .cmpf-stat { min-width: 0; padding: 7px 4px; border: 0; border-radius: 0; background: none; }
+  .app-nativa .cmpf-stat + .cmpf-stat { border-left: 1px solid var(--raya); }
+  .app-nativa .cmpf-stat .num { font-size: 19px; font-weight: 600; font-stretch: 70%; }
+  .app-nativa .cmpf-stat .label { font-size: 12px; }
+  .app-nativa .cmpf-ses-filtros { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .app-nativa .cmpf-ses-filtros > * { grid-column: span 3; min-width: 0; max-width: 100%; width: auto; box-sizing: border-box; }
+  .app-nativa .cmpf-ses-semana { margin: 14px 0 6px; padding: 0; border: 0; }
+  .app-nativa .cmpf-ses-semana .tit { font-size: 14px; font-weight: 600; }
+  .app-nativa .cmpf-ses-row { position: relative; padding: 9px 10px; margin-bottom: 6px; border-radius: 9px; }
+  .app-nativa .cmpf-ses-top { gap: 4px 8px; padding-right: 30px; }
+  .app-nativa .cmpf-ses-tit { flex: 1 0 100%; order: 3; }
+  .app-nativa .cmpf-ses-info { order: 4; margin: 0; justify-content: flex-start; }
+  .app-nativa .cmpf-ses-menu { position: absolute; top: 4px; right: 4px; }
+  .app-nativa .cmpf-ses-menu-btn { min-width: 34px; min-height: 34px; }
+  .app-nativa .cmpf-ses-datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .app-nativa .cmpf-ses-dato .v { font-size: 16px; font-weight: 600; font-stretch: 76%; }
+  .app-nativa .cmpf-ficha-overlay { padding: 0 !important; }
+  .app-nativa .cmpf-ficha { max-width: none; width: 100%; min-height: 100%; max-height: 100%; border: 0; border-radius: 0; box-sizing: border-box; }
+  .app-nativa .cmpf-ficha-header { padding: 8px 12px; border-radius: 0; background: #fff; }
+  .app-nativa .cmpf-ficha-header h3 { min-width: 0; font-size: 15px; flex-wrap: wrap; }
+  .app-nativa .cmpf-tab-content { padding: 12px; }
+
+  /* Sesión de GPS, a pantalla completa */
+  .app-nativa #cmpfses2-overlay { padding: 0 !important; }
+  .app-nativa .cmpfses2-modal { max-width: none; width: 100%; max-height: 100%; height: 100%; padding: 12px; border: 0; border-radius: 0; box-sizing: border-box; background: var(--cal); }
+  .app-nativa .cmpfses2-modal h3 { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .app-nativa .cmpfses2-vistas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .app-nativa .cmpfses2-vistas > * { width: 100%; min-width: 0; margin: 0 !important; box-sizing: border-box; }
+  .app-nativa .cmpfses2-vbtn, .app-nativa .cmpfses2-hbtn { min-height: 34px; padding: 0 6px; border-color: var(--raya); border-radius: 7px; background: #fff; color: var(--tinta); font-size: 12.5px; font-weight: 500; line-height: 1.15; }
+  .app-nativa .cmpfses2-vbtn.act { background: var(--cesped); border-color: var(--cesped); color: #fff; font-weight: 600; }
+  .app-nativa .cmpfses2-vistas:not(.app-mas) > :not(.cmpfses2-vbtn[onclick*="Vista"]):not(.app-mas-op) { display: none !important; }
+  .app-nativa .cmpfses2-vistas.app-mas > div { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); order: 9; }
+  .app-nativa .cmpfses2-vistas.app-mas > .cmpfses2-hbtn { grid-column: 1 / -1; order: 8; }
+  .app-nativa .cmpfses2-vistas > div .cmpfses2-vbtn.act { background: #fff; border-color: var(--verde); color: var(--verde); }
+  .app-nativa .app-mas-op { color: var(--verde); }
+  .app-nativa .cmpfses2-modal { position: relative; border-radius: 0 !important; }
+  .app-nativa .cmpfses2-modal > div:first-child { padding-right: 40px; gap: 4px !important; }
+  .app-nativa .app-cierra { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; padding: 0; font-size: 16px !important; }
+  .app-nativa .app-sel:not(.app-sel-principal) .act i { border-color: var(--verde); }
+  .app-nativa .app-fichas .puestos { border-top: 1px solid #d6e1cf; background: #e6eee1; }
+  .app-nativa .app-fichas .puestos > summary { display: block; padding: 6px 10px; color: var(--cesped); font-size: 12.5px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .app-nativa .cmpf-ses-filtros > select:nth-of-type(3) { grid-column: 1 / -1; }
+  .app-nativa .cmpf-ses-filtros > select { padding-left: 10px; padding-right: 24px; font-size: 13px; text-overflow: ellipsis; }
+  .app-nativa .cmpf-ses-filtros > button { grid-column: span 3; border: 1px solid var(--verde); background: #fff; color: var(--verde); width: 100%; min-height: 36px; margin: 0; }
+
+}
+
+/* ---------- Para cualquier ancho ---------- */
+.app-nativa .app-claro, .app-nativa .app-claro *:not(text):not(tspan) { font-family: 'Archivo App', system-ui, sans-serif !important; }
+.app-nativa .eja-p, .app-nativa .eja .eja-fase { background: var(--cesped0); }
+.app-nativa .eja:not(.eja-fit) .eja-fase { min-height: 48px; font-size: 13.5px; font-weight: 500; }
+.app-nativa .app-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 10px 0 8px; overflow: hidden; border-radius: 9px; background: var(--cesped); color: #fff; }
+.app-nativa .app-top > div { min-width: 0; padding: 8px 9px 9px; }
+.app-nativa .app-top > div + div { border-left: 1px solid rgba(255,255,255,.2); }
+.app-nativa .app-top small { display: block; color: #cfe0d3; font-size: 12px; font-stretch: 85%; }
+.app-nativa .app-top b { display: block; margin: 1px 0; font-size: 18px; font-weight: 600; font-stretch: 68%; white-space: nowrap; }
+.app-nativa .app-top span { display: block; font-size: 12px; line-height: 1.25; }
+.app-nativa .app-avisos { overflow: hidden; border: 1px solid var(--raya); border-radius: 9px; background: #fff; color: var(--tinta); }
+.app-nativa .app-avisos details + details { border-top: 1px solid #eaefe6; }
+.app-nativa .app-avisos summary { display: flex; align-items: center; gap: 9px; padding: 7px 10px; font-size: 13px; list-style: none; cursor: pointer; }
+.app-nativa .app-avisos summary::-webkit-details-marker { display: none; }
+.app-nativa .app-avisos summary::after { content: ""; width: 7px; height: 7px; margin: 0 4px 3px auto; border: solid var(--gris); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.app-nativa .app-avisos summary b { min-width: 24px; padding: 2px 4px; box-sizing: border-box; border-radius: 5px; background: #e6eee1; color: var(--cesped); font-size: 13px; font-weight: 600; text-align: center; }
+.app-nativa .app-avisos .rojo summary b { background: #fbe0dc; color: #9f2a20; }
+.app-nativa .app-avisos .ambar summary b { background: #fdecc8; color: #7a4a03; }
+.app-nativa .app-avisos .quienes { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 5px 12px; padding: 2px 10px 10px; font-size: 12.5px; font-stretch: 88%; }
+.app-nativa .app-avisos .quienes b { font-weight: 600; }
+
+/* Biblioteca */
+.app-nativa #planificador-biblioteca :focus-visible { outline-color: var(--verde); }
+.app-nativa .ejb-f { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; padding: 0; background: none; }
+.app-nativa .ejb-f input[type=search], .app-nativa .ejb-f select { min-height: 36px; height: 36px; padding: 0 10px; border-color: var(--raya); font-size: 13px; }
+.app-nativa .ejb-f:not(.app-abierto) > select, .app-nativa .ejb-f:not(.app-abierto) > .ejb-limpiar { display: none; }
+.app-nativa .ejb-f > .ejb-limpiar { grid-column: 1 / -1; min-height: 34px; font-size: 13px; font-weight: 500; color: var(--verde); border-color: var(--raya); }
+.app-nativa .app-bib { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.app-nativa .app-bib .filtros { min-height: 34px; padding: 0 14px; border: 1px solid var(--raya); border-radius: 7px; background: #fff; color: var(--tinta); font-size: 13px; font-weight: 500; }
+.app-nativa .app-bib .filtros.on { border-color: var(--verde); background: #e6efe2; color: var(--cesped); font-weight: 600; }
+.app-nativa .app-bib label { min-height: 34px; gap: 6px; font-size: 13px; }
+.app-nativa .app-bib label input { accent-color: var(--verde); }
+.app-nativa .app-bib .ejb-n { margin: 0 0 0 auto; color: var(--gris); font-size: 12.5px; }
+.app-nativa .ejb-g { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.app-nativa .ejb-c { position: relative; border-color: var(--raya); border-radius: 9px; background: #fff; }
+.app-nativa .ejb-c img { aspect-ratio: 16 / 11; background: var(--cesped); }
+.app-nativa .ejb-c > span { display: flex; flex: 1; flex-direction: column; gap: 3px; padding: 7px 8px 8px; }
+.app-nativa .ejb-c b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--tinta); font-size: 13px; font-weight: 600; font-stretch: 88%; line-height: 1.22; overflow-wrap: anywhere; }
+.app-nativa .ejb-c small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; order: 2; color: var(--gris); font-size: 12px; line-height: 1.25; }
+.app-nativa .ejb-c .pie { order: 3; display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 3px; color: var(--gris); font-size: 12px; }
+.app-nativa .ejb-c .quien { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--verde); font-weight: 500; }
+.app-nativa .ejb-c .jug { flex: none; color: var(--tinta); font-weight: 600; font-stretch: 76%; }
+.app-nativa .ejb-c .jug::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%; background: var(--naranja); vertical-align: 1px; }
+.app-nativa .ejb-c .dif { display: flex; align-items: flex-end; gap: 1.5px; flex: none; }
+.app-nativa .ejb-c .dif i { display: block; width: 3px; height: 9px; border-radius: 1px; background: #d5ddcf; }
+.app-nativa .ejb-c .dif i.on { background: var(--verde); }
+.app-nativa .ejb-c > span > i { position: absolute; top: 6px; left: 6px; line-height: 1; }
+.app-nativa .ejb-c .eja-tag { padding: 3px 6px; border-radius: 5px; background: rgba(11,42,26,.86); color: #fff; font-size: 11px; font-weight: 500; font-style: normal; }
+.app-nativa .ejb-c .eja-tag.ani { background: var(--lima); color: var(--cesped0); font-weight: 600; }
+.app-nativa .ejb-ficha { margin-top: 8px; padding: 12px; }
+.app-nativa .ejb-ficha h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; font-stretch: 88%; }
+.app-nativa .ejb-dat { gap: 3px 12px; font-size: 13px; }
+.app-nativa .ejb-txt { font-size: 13.5px; }
+.app-nativa .ejb-b { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.app-nativa .ejb-b.on { background: var(--verde); border-color: var(--verde); }
+
+/* Pizarra, 3D, 3D de cerca y pantalla completa: siempre en una fila */
+.app-nativa .eja:not(.eja-fit) .eja-vista { display: grid; grid-template-columns: 1fr .6fr 1.25fr 1.25fr; gap: 0; overflow: hidden; border: 1px solid var(--raya); border-radius: 8px; background: #fff; }
+.app-nativa .eja:not(.eja-fit) .eja-vista button { min-width: 0; min-height: 36px; padding: 0 2px; border: 0; border-radius: 0; background: none; color: var(--tinta); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.app-nativa .eja:not(.eja-fit) .eja-vista button + button { border-left: 1px solid var(--raya); }
+.app-nativa .eja:not(.eja-fit) .eja-vista [aria-pressed=true] { background: var(--cesped); color: #fff; font-weight: 600; }
+.app-nativa .eja:not(.eja-fit) .eja-pc { font-size: 0 !important; }
+.app-nativa .eja:not(.eja-fit) .eja-pc::after { content: "Completa"; font-size: 12.5px; }
+.app-nativa .eja-fit .eja-vista { flex-wrap: nowrap; }
+.app-nativa .eja-fit .eja-vista button { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+.app-nativa .eja:not(.eja-fit) .eja-m { flex-wrap: nowrap; gap: 6px; }
+.app-nativa .eja:not(.eja-fit) .eja-m button, .app-nativa .eja:not(.eja-fit) .eja-m select { min-height: 36px; padding: 0 8px; font-size: 13px; }
+.app-nativa .eja-play { min-width: 74px; }
+.app-nativa .eja-m input { flex: 1 1 60px; accent-color: var(--verde); }
+.app-nativa .eja .eja-play, .app-nativa .eja-fit [aria-pressed=true] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.app-nativa .eja li [aria-current=true] { background: #e6efe2; border-color: var(--verde); }
+.app-nativa .eja-video { min-height: 42px; background: var(--verde); font-size: 14px; font-weight: 600; }
+@media (min-width: 601px) {
+  .app-nativa .app-mas-op { display: none; }
+  .app-nativa .ejb-g { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .app-nativa .ejb-f { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app-nativa .ejb-f input[type=search] { grid-column: 1 / -1; }
+}

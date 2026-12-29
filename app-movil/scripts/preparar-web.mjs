@@ -1,9 +1,10 @@
 // Copia el planificador (la web) dentro de la app, en la carpeta www.
 // El código de la web no se cambia: aquí solo se añade lo que necesita un móvil.
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { aclarar } from './claro.mjs';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(APP, '..');
@@ -33,8 +34,8 @@ for (const [url, origen, nombre] of LIBS) {
 }
 
 await build({ entryPoints: [join(APP, 'nativo/app.js')], bundle: true, minify: true, target: ['es2020', 'safari15'], outfile: join(WWW, 'app.js') });
-// app.css: arreglos de maquetación; portada.css: la primera pantalla; estilo.css: letra, colores y tamaños de toda la app
-await writeFile(join(WWW, 'app.css'), (await Promise.all(['app', 'portada', 'estilo'].map(n => readFile(join(APP, `nativo/${n}.css`), 'utf8')))).join('\n'));
+// app.css: arreglos de maquetación; portada.css: la primera pantalla; estilo.css: letra, colores y tamaños de toda la app; pantallas.css: las que cambian de forma
+await writeFile(join(WWW, 'app.css'), (await Promise.all(['app', 'portada', 'estilo', 'pantallas'].map(n => readFile(join(APP, `nativo/${n}.css`), 'utf8')))).join('\n'));
 // Portada: la animación, el balón y la letra van dentro de la app
 await mkdir(join(WWW, 'home'));
 for (const [de, a] of [['web/media/ejercicio-1-pizarra.mp4', 'ejercicio.mp4'], ['app-movil/nativo/home/balon.svg', 'balon.svg'], ['web/textos-en.js', 'textos-en.js']]) await cp(join(WEB, de), join(WWW, 'home', a));
@@ -51,7 +52,10 @@ const CAMBIOS = {
   // Enlaces que se mandan a jugadores y animaciones que se piden a la web
   'js/wellness-enlaces.js': [["new URL('wellness/', window.location.href)", `new URL('wellness/', '${HUB}')`], ["new URL('rpe.html', window.location.href)", `new URL('rpe.html', '${HUB}')`]],
   'js/sesion-cierre.js': [["new URL('sesion.html', window.location.href)", `new URL('sesion.html', '${HUB}')`]],
-  'js/ej-animados.js': [["location.href.split(/[?#]/)[0]", `'${HUB}'`]],
+  // En el móvil no hay ratón; y en la gráfica, lo que está en su media va en un verde apagado
+  'js/club-mode/cm-pf-hoy.js': [['Pasa el ratón por «Tareas vinculadas» o «Esfuerzo (RPE)» para ver qué falta. ', '']],
+  'js/club-mode/cm-prepfisica-sesion.js': [["s.sd === 0) return '#3b82f6'", "s.sd === 0) return '#93b59f'"], ["'#f87171' : '#3b82f6')", "'#f87171' : '#93b59f')"]],
+  'js/ej-animados.js': [["location.href.split(/[?#]/)[0]", `'${HUB}'`], ["'Salir de pantalla completa'", "'Salir'"]],
   'js/ej-revision.js': [["location.href.split(/[?#]/)[0]", `'${HUB}'`]],
   // Sin precios ni invitaciones a pagar fuera (norma 3.1.1 de Apple y pagos de Google Play)
   'js/core.js': [["location.href = 'demo/prueba-terminada.html", "const _fin = 'demo/prueba-terminada.html"], ["Entra en club.toplidercoach.com/registro/?' + (prueba ? 'prueba&' : '') + 'cuenta para volver a suscribirte.'", "'"]],
@@ -79,6 +83,10 @@ for (const [archivo, pares] of Object.entries(CAMBIOS)) {
   }
   await writeFile(join(WWW, archivo), t);
 }
+
+// Periodización y preparación física, en claro como el resto de la app
+for (const f of ['js/periodizacion.js', ...(await readdir(join(WWW, 'js'))).filter(n => /^pdz-/.test(n)).map(n => 'js/' + n), ...(await readdir(join(WWW, 'js/club-mode'))).filter(n => /^cm-(prepfisica|pf-)[\w-]*\.js$/.test(n) && !/informe/.test(n)).map(n => 'js/club-mode/' + n)])
+  await writeFile(join(WWW, f), aclarar(await readFile(join(WWW, f), 'utf8')));
 
 cambia('content="width=device-width, initial-scale=1.0"', 'content="width=device-width, initial-scale=1, viewport-fit=cover"');
 // Detrás de jsPDF (lo adapta) y delante de los módulos del planificador

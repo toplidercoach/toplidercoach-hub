@@ -6,6 +6,7 @@ lo que se cambia en la web entra en la app al preparar una versión nueva.
 - `scripts/preparar-web.mjs`: copia la web dentro de la app y adapta lo que un móvil necesita. Si la web cambia un texto que la app adapta, se para y dice cuál.
 - `nativo/`: lo propio de la app (barra inferior, guardar y compartir PDF, imprimir, botón atrás, aviso sin conexión).
 - `nativo/estilo.css`, `nativo/portada.css`, `nativo/listas.js`, `nativo/pulir.js`: el estilo de la app (colores de la web, letra Archivo de 13 px, bordes finos), la portada, los desplegables propios y los nombres cortos de botones y pestañas.
+- `nativo/pantallas.js`, `nativo/tablas.js`, `nativo/pantallas.css`: las pantallas que en el móvil cambian de forma (calendario con la semana debajo, periodización de arriba abajo, biblioteca en dos columnas, sesión de GPS). `tablas.js` convierte las tablas anchas en listas de jugadores. `scripts/claro.mjs` pasa a claro los módulos de periodización y preparación física al preparar la app.
 - `android/` e `ios/`: los proyectos que se compilan para cada tienda.
 - `recursos/`: icono y pantalla de carga (provisionales, falta el logo en grande).
 
