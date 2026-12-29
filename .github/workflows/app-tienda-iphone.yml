@@ -29,7 +29,8 @@ jobs:
           APPLE_EMISOR: ${{ secrets.APPLE_EMISOR }}
   iphone:
     needs: comprobar
-    runs-on: macos-26
+    # Los Mac con procesador Intel son otro grupo: los de «macos-26» a menudo no tienen sitio libre
+    runs-on: macos-26-intel
     env:
       EQUIPO: CR2Z3353H5
     steps:
