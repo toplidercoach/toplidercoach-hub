@@ -9,6 +9,7 @@ import { Printer } from '@capgo/capacitor-printer';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { estilosAntiguos } from './antiguos.js';
 
 const NATIVA = Capacitor.isNativePlatform();
 const $ = (s, r = document) => r.querySelector(s);
@@ -169,6 +170,8 @@ function montarBarra() {
     const app = $('#app-container'), dentro = !!app && app.style.display !== 'none';
     document.body.classList.toggle('app-dentro', dentro);
     document.body.classList.toggle('app-con-equipos', !!$('#cm-team-selector'));
+    const piz = pestana('pizarra');
+    document.body.classList.toggle('app-en-pizarra', !!piz && piz.classList.contains('active'));
     let alguna = false;
     for (const b of barra.children) {
       if (b.dataset.id === 'menu') continue;
@@ -219,6 +222,48 @@ function signosAntiguos() {
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(cambiarSignos))).observe(document.body, { childList: true, subtree: true });
 }
 
+/* ---------- Tablas anchas y pestañas ---------- */
+// Una tabla más ancha que el móvil se desliza dentro de su caja, sin mover la página
+function vigilarTablas() {
+  const movil = matchMedia('(max-width: 900px)');
+  const marca = c => c.classList.toggle('app-sigue', c.scrollWidth - c.clientWidth - c.scrollLeft > 8);
+  const seDesliza = e => /auto|scroll/.test(getComputedStyle(e).overflowX);
+  let espera = 0;
+  const mirar = () => {
+    espera = 0;
+    if (!movil.matches) return;
+    document.querySelectorAll('.vista-modulo.active table').forEach(t => {
+      if (!t.offsetParent) return;
+      let c = t.parentElement;
+      while (c && !seDesliza(c) && !c.classList.contains('vista-modulo')) c = c.parentElement;
+      if (!c || c.classList.contains('vista-modulo')) { c = t.parentElement; c.classList.add('app-desliza'); }
+      if (!c.dataset.appTabla) { c.dataset.appTabla = '1'; c.addEventListener('scroll', () => marca(c), { passive: true }); }
+      marca(c);
+    });
+    document.querySelectorAll('.vista-modulo.active .sub-tabs').forEach(c => {
+      if (!c.dataset.appTabla) { c.dataset.appTabla = '1'; c.addEventListener('scroll', () => marca(c), { passive: true }); }
+      marca(c);
+    });
+  };
+  const pedir = () => { if (!espera) espera = setTimeout(mirar, 120); };
+  new MutationObserver(pedir).observe($('#app-container'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  addEventListener('resize', pedir);
+  pedir();
+}
+// La pestaña elegida se ve entera y su nombre sale arriba
+function seguirPestana() {
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('.sub-tab, .vista-modulo [class$="-tabs"] > *');
+    if (!b) return;
+    setTimeout(() => {
+      const caja = b.parentElement;
+      if (caja && caja.scrollWidth > caja.clientWidth) caja.scrollTo({ left: b.offsetLeft - caja.offsetLeft - (caja.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+      const s = $('#tlc-current .lbl small');
+      if (s && b.classList.contains('sub-tab')) s.textContent = b.textContent.replace(/\s+/g, ' ').trim();
+    }, 60);
+  }, true);
+}
+
 /* ---------- Sin conexión ---------- */
 function vigilarConexion() {
   const c = document.createElement('div');
@@ -243,7 +288,10 @@ function atras() {
 }
 
 function arrancar() {
+  estilosAntiguos();
   montarBarra();
+  vigilarTablas();
+  seguirPestana();
   vigilarConexion();
   signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente

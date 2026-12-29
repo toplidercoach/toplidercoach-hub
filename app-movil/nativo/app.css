@@ -114,3 +114,161 @@
   .app-nativa #cm-team-selector select { width: 100%; }
 }
 @media (max-width: 480px) { .app-nativa body.app-con-equipos .club-badge { display: none !important; } }
+
+/* ---------- Cada sección en pantalla de móvil ---------- */
+.app-nativa .app-desliza { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+/* Se nota que la tabla sigue hacia la derecha */
+.app-nativa .app-sigue { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), rgba(0,0,0,.15)); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), rgba(0,0,0,.15)); }
+@media (max-width: 900px) {
+  .app-nativa body.app-dentro { overflow-x: hidden; }
+  .app-nativa .vista-modulo table:not([class*="cal"]) { min-width: 100%; max-width: none; width: max-content; }
+  .app-nativa .vista-modulo table:not([class*="cal"]) :is(td, th) { max-width: 230px; }
+  .app-nativa .vista-modulo table:not([class*="cal"]) :is(td, th):first-child { max-width: 170px; }
+  /* Rejillas de los despachos: que ninguna columna empuje a las demás */
+  .app-nativa .cmdd-section-row > *, .app-nativa [class$="-player-grid"] > *, .app-nativa [class$="-section"] { min-width: 0; }
+  .app-nativa #cmeco-resumen-kpis { display: block !important; }
+  .app-nativa .cmmed-header h2 { color: #1e293b; }
+  .app-nativa [class$="-vista-toggle"] { overflow-x: auto; }
+}
+@media (max-width: 600px) {
+  .app-nativa .vista-contenido { padding-left: 0 !important; padding-right: 0 !important; }
+  .app-nativa .section-header { flex-wrap: wrap; gap: 10px; }
+  .app-nativa .section-header h2 { font-size: 20px; }
+  .app-nativa .section-header > div { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .app-nativa .section-header select { min-height: 40px; max-width: 100%; padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; }
+
+  /* Filtros: fechas a la par y botones debajo */
+  .app-nativa .filtros-bar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .app-nativa .filtros-bar > * { grid-column: span 3; margin: 0 !important; min-width: 0; }
+  .app-nativa .filtros-bar > .filtro-btn { grid-column: span 2; padding-left: 4px; padding-right: 4px; }
+  .app-nativa .filtros-bar > div:not(.filtro-grupo) { display: none; }
+  .app-nativa .filtro-grupo { display: block; }
+  .app-nativa .filtro-grupo label { display: block; margin-bottom: 4px; }
+  .app-nativa .filtro-grupo input, .app-nativa .filtro-grupo select { width: 100%; min-width: 0; box-sizing: border-box; }
+  .app-nativa .asistencia-controles { width: 100%; align-items: stretch; }
+  .app-nativa .asistencia-fechas { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; box-sizing: border-box; }
+  .app-nativa .asistencia-fechas .fecha-separador { display: none; }
+  .app-nativa .asistencia-fechas input, .app-nativa .asistencia-fechas select { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+  .app-nativa .asistencia-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .app-nativa .asistencia-tabla img { flex: none; object-fit: cover; }
+
+  /* Sesiones y partidos: una tarjeta por fila */
+  .app-nativa .vista-modulo .grid-cards { display: grid; grid-template-columns: minmax(0, 1fr) !important; }
+
+  /* Calendario: los siete días caben a lo ancho */
+  .app-nativa .calendario-container { padding: 12px 8px; }
+  .app-nativa .calendario-header { gap: 8px; justify-content: center; }
+  .app-nativa .calendario-nav { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .app-nativa .calendario-nav button { flex: none; }
+  .app-nativa .calendario-nav .mes-actual { min-width: 0; font-size: 17px; }
+  .app-nativa .calendario-grid { min-width: 0 !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
+  .app-nativa .calendario-dia-header { padding: 8px 0; font-size: 10px; letter-spacing: 0; overflow: hidden; }
+  .app-nativa .calendario-dia { min-width: 0; padding: 2px; min-height: 62px; }
+  .app-nativa .cal-evento { display: block; padding: 3px; font-size: 9px; line-height: 1.2; text-align: center; }
+  .app-nativa .cal-evento-nombre { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; overflow-wrap: anywhere; }
+  .app-nativa .cal-evento-hora { display: none; }
+  .app-nativa .cal-escudo { display: block; margin: 0 auto 2px; width: 16px; height: 16px; }
+
+  /* Comparador de cargas */
+  .app-nativa .gpscmp-caja { padding: 12px; }
+  .app-nativa .gpscmp-caja > div { min-width: 0; max-width: 100%; }
+  .app-nativa .gpscmp-caja > div > .gpscmp-lab { flex: 0 0 78px; }
+  .app-nativa .gpscmp-seg { flex-wrap: wrap; min-width: 0; }
+  .app-nativa .gpscmp-fila { grid-template-columns: 24px 46px minmax(0, 1fr) auto; }
+
+  /* Modelo de juego: el nombre arriba y los botones debajo */
+  .app-nativa .mj-fila { flex-wrap: wrap; }
+  .app-nativa .mj-fila .nombre { flex: 1 1 100%; }
+  .app-nativa .mj-fila .acc { margin-left: auto; }
+
+  .app-nativa .eqv-escenario, .app-nativa .eqv-bloque { padding-left: 12px; padding-right: 12px; }
+  .app-nativa .eqv-etiqueta { padding: 6px; gap: 6px; }
+  .app-nativa .eqv-etiqueta b { font-size: 12px; }
+  .app-nativa .eqv-etiqueta i { width: 18px; height: 18px; }
+  .app-nativa .eqv-puntos button { width: 16px; }
+  .app-nativa [id$="-player-grid"], .app-nativa .cmmed-player-grid, .app-nativa .cmfisio-player-grid, .app-nativa .cmpf-player-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 900px) {
+  .app-nativa .cmdd-wrap table td:first-child > :not(input) { min-width: 104px; }
+  .app-nativa .vista-modulo table :is(td, th):first-child:not([colspan]) { max-width: 230px; }
+  .app-nativa .asistencia-tabla td:first-child, .app-nativa .stats-tabla td:first-child { max-width: none !important; white-space: nowrap; }
+  .app-nativa .asistencia-tabla td:first-child div, .app-nativa .stats-tabla td:first-child div { flex-shrink: 0; }
+  .app-nativa .cmfisio-header > div, .app-nativa .cmmed-header > div { flex-wrap: wrap; }
+  .app-nativa .cmpf-wrap, .app-nativa .cmutil-wrap { margin-left: -10px; margin-right: -10px; }
+  .app-nativa .cmdd-wrap div[style*="repeat(7,1fr)"], .app-nativa .cmdd-wrap div[style*="repeat(7, 1fr)"] { grid-template-columns: repeat(7, 128px) !important; overflow-x: auto; }
+  .app-nativa .cmdd-list-name { white-space: normal; }
+  .app-nativa .mj-fila .acc { opacity: 1; } /* solo salían al pasar el ratón */
+  .app-nativa .sub-tabs:not(.app-sigue) { -webkit-mask-image: none !important; mask-image: none !important; }
+}
+@media (max-width: 600px) {
+  .app-nativa .cmdd-wrap div[style*="width:122px"] { width: 76px !important; }
+  .app-nativa .cmdd-wrap div[style*="width:122px"] > div { padding: 4px !important; }
+  .app-nativa .cmdd-wrap div[style*="width:122px"] div { white-space: normal !important; }
+  .app-nativa .cmfisio-panel, .app-nativa .cmmed-panel, .app-nativa .cmpf-panel, .app-nativa .cmutil-panel { padding-left: 10px; padding-right: 10px; }
+  .app-nativa .match-team .team-name { white-space: normal; line-height: 1.2; max-width: 84px; }
+  .app-nativa .cmfisio-panel, .app-nativa .cmmed-panel { padding-left: 0; padding-right: 0; }
+  .app-nativa .cmfisio-header .cmfisio-btn { padding: 8px 10px; }
+  .app-nativa .mc-actions { gap: 4px; }
+  .app-nativa #lista-partidos .mc-btn { flex: 1 1 auto; padding: 8px 5px; font-size: 11px; gap: 3px; }
+  .app-nativa .cal-evento-nombre { hyphens: auto; }
+}
+
+/* ---------- Ventanas y formularios en móvil ---------- */
+@media (max-width: 600px) {
+  /* La cruz de cerrar, siempre en su esquina */
+  .app-nativa [class$="modal-header"], .app-nativa [class$="-ficha-header"], .app-nativa [class$="modal-head"] { flex-wrap: nowrap !important; align-items: flex-start; }
+  .app-nativa [class$="modal-header"] > :first-child, .app-nativa [class$="-ficha-header"] > :first-child { flex: 1 1 auto; min-width: 0; }
+  .app-nativa [class$="modal-header"] > button:last-child, .app-nativa [class$="-ficha-header"] > button:last-child { flex: none; }
+  .app-nativa .mjf-ov, .app-nativa .mj-modal-ov, .app-nativa .cme-bg { padding: 0 !important; }
+  .app-nativa .detalle-asistencia-historial { max-height: none !important; }
+  .app-nativa .cmfisio-semaforo-selector { flex-wrap: wrap; }
+  .app-nativa .cmfisio-semaforo-selector > * { flex: 1 1 auto; }
+  .app-nativa .temporada-card { flex-wrap: wrap; }
+  /* Clasificación */
+  .app-nativa #clasif-modal { padding: 0 !important; align-items: flex-end !important; }
+  .app-nativa #clasif-modal > div { max-height: calc(100vh - var(--app-arriba) - 24px) !important; border-radius: 16px 16px 0 0 !important; }
+  .app-nativa #clasif-body { display: block !important; padding: 14px 12px calc(20px + var(--app-abajo)) !important; }
+  .app-nativa #clasif-body > div { min-width: 0 !important; max-width: none !important; }
+  .app-nativa #clasif-body > div + div { margin-top: 18px; overflow-x: auto; }
+  .app-nativa #clasif-body input[type="number"] { width: 38px !important; box-sizing: border-box; }
+  .app-nativa #clasif-body table { width: 100%; }
+  .app-nativa #clasif-body table :is(td, th) { padding-left: 5px !important; padding-right: 5px !important; }
+  /* Montajes de campo */
+  .app-nativa #ms-modal > div > div:first-child, .app-nativa #ms-modal > div > div:first-child > div { flex-wrap: wrap; gap: 8px; }
+  /* Asiento contable */
+  .app-nativa #cmeco-modal-asiento div[style*="140px 1fr 150px"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+  .app-nativa #cmeco-modal-asiento div[style*="140px 1fr 150px"] > :nth-child(2) { grid-column: 1 / -1; order: 3; }
+  .app-nativa .cmeco-as-head { display: none; }
+  .app-nativa .cmeco-as-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; padding-bottom: 10px; border-bottom: 1px solid #1e293b; }
+  .app-nativa .cmeco-as-row > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  /* Estadísticas por jugador de un partido: el nombre arriba y los cinco números debajo */
+  .app-nativa .stats-labels { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px; padding: 0 10px; }
+  .app-nativa .stats-labels span:first-child { display: none; }
+  .app-nativa .stats-jugadores-grid { display: block; }
+  .app-nativa .stats-jugadores-grid .jugador-stats-row { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px; padding: 10px; }
+  .app-nativa .jugador-stats-row .nombre { grid-column: 1 / -1; }
+  .app-nativa .jugador-stats-row input { min-width: 0; padding: 8px 2px; box-sizing: border-box; }
+}
+/* Pizarra con el móvil en horizontal: todo el alto para el campo. El menú sale con el primer botón (las tres rayas) */
+@media (max-width: 950px) and (max-height: 500px) and (orientation: landscape) {
+  .app-nativa body.app-en-pizarra:not(.tlc-hub-abierto) #tlc-current { display: none; }
+  .app-nativa body.app-en-pizarra .vista-modulo { padding: 0 !important; }
+}
+.app-nativa #ej-tab-banco input[type="text"], .app-nativa #ej-tab-banco input[type="search"] { box-sizing: border-box; min-height: 34px; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: #e2e8f0; }
+/* Nombres completos en vez de cortados, en cualquier tamaño */
+.app-nativa .sc-title, .app-nativa .mc-team-name, .app-nativa #modulo-planificador span.nombre, .app-nativa .cmdd-wrap [style*="text-overflow:ellipsis"] { white-space: normal !important; overflow-wrap: break-word; }
+.app-nativa .calendario-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (min-width: 901px) {
+  .app-nativa .sub-tabs { overflow-x: auto; scrollbar-width: none; }
+  .app-nativa .sub-tabs::-webkit-scrollbar { display: none; }
+  .app-nativa .sub-tab { flex-shrink: 0; }
+  .app-nativa .cmpf-wrap, .app-nativa .cmutil-wrap { margin: 0; }
+}
+@media (max-width: 600px) {
+  .app-nativa .match-row { padding: 12px 0; }
+  .app-nativa .match-team .team-name { overflow: visible; }
+  .app-nativa .stats-tabla :is(td, th) { padding: 9px 7px; font-size: 13px; }
+  .app-nativa .stats-tabla td:first-child * { font-size: 13px; }
+}
