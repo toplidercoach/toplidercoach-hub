@@ -435,61 +435,6 @@
   .app-sel .act { padding-left: 10px; padding-right: 10px; }
 }
 
-/* ---------- Portada (sin sesión) ---------- */
-@font-face { font-family: 'Archivo App'; src: url('home/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-#app-home { display: none; }
-body.app-home { overflow: hidden; }
-body.app-home #app-home { display: block; position: fixed; inset: 0; z-index: 9700; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #12502c; color: #fff; font: 400 17px/1.45 'Archivo App', system-ui, sans-serif; }
-#app-home * { box-sizing: border-box; }
-.ho-dentro { max-width: 620px; margin: 0 auto; }
-.ho-dentro > * { padding: 0 20px; }
-#app-home h1, #app-home h2 { margin: 0; color: inherit; font-weight: 900; font-stretch: 62%; line-height: .95; letter-spacing: 0; }
-#app-home h1 { font-size: clamp(40px, 13vw, 64px); }
-#app-home h2 { font-size: clamp(32px, 9.5vw, 46px); }
-#app-home p { margin: 0; color: inherit; }
-#app-home button { font-family: inherit; cursor: pointer; }
-#app-home :focus-visible { outline: 3px solid #f4e84a; outline-offset: 2px; }
-.ho-marca { display: flex; align-items: center; gap: 10px; padding-top: calc(12px + var(--app-arriba)) !important; font-size: 22px; font-weight: 900; font-stretch: 62%; }
-.ho-cerrar { display: none; margin-left: auto; width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 20px; }
-.ho-inicio { display: flex; flex-direction: column; gap: 12px; padding-top: 16px !important; }
-.ho-campo { border: 2px solid #fff; background: #197a3f; aspect-ratio: 960 / 600; max-height: 38vh; overflow: hidden; }
-.ho-campo video { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ho-botones { display: flex; flex-direction: column; gap: 10px; }
-#app-home .ho-si, #app-home .ho-entrar { width: 100%; min-height: 52px; padding: 0 18px; border-radius: 6px; font-size: 18px; font-weight: 700; }
-#app-home .ho-si { border: 0; background: #ff7a1a; color: #16110a; }
-#app-home .ho-si:active { background: #ff9440; }
-#app-home .ho-entrar { border: 2px solid #fff; background: none; color: #fff; }
-#app-home .ho-entrar:active { background: rgba(255, 255, 255, .16); }
-.ho-incluye { padding-top: 40px !important; padding-bottom: 36px !important; }
-.ho-incluye ul { list-style: none; margin: 14px 0 0; padding: 0; }
-.ho-incluye li { padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .35); }
-.ho-incluye li b { display: block; font-size: 19px; font-weight: 700; }
-.ho-incluye li span { font-size: 16px; }
-.ho-planes { background: #f4f6ee; color: #12301b; padding-top: 30px !important; padding-bottom: 26px !important; }
-.ho-planes > p { margin-top: 8px !important; }
-.ho-planes > div { display: grid; gap: 8px; margin: 16px 0; }
-.ho-plan { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px 8px 12px; border: 2px solid #b9c4b4; border-radius: 6px; cursor: pointer; }
-.ho-plan.on { border-color: #12301b; background: #fff; }
-.ho-plan input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #12301b; }
-.ho-plan > span { flex: 1 1 auto; min-width: 0; }
-.ho-plan b { display: block; font-size: 18px; font-weight: 700; }
-.ho-plan small { display: block; font-size: 14px; }
-.ho-plan .ho-precio { flex: none; text-align: right; }
-.ho-plan .ho-precio b { font-size: 24px; font-weight: 900; font-stretch: 62%; line-height: 1.1; }
-.ho-plan em { font-style: normal; font-weight: 700; color: #a33d00; }
-.ho-planes .ho-letra { font-size: 14px; margin-top: 12px !important; }
-#app-home .ho-restaurar { width: 100%; min-height: 48px; margin-top: 8px; border: 0; background: none; color: #12301b; font-size: 16px; font-weight: 600; text-decoration: underline; }
-.ho-pie { display: grid; gap: 14px; padding-top: 26px !important; padding-bottom: calc(18px + var(--app-abajo)) !important; }
-.ho-legal { display: flex; justify-content: center; gap: 12px; }
-.ho-legal button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: #fff; font-size: 15px; text-decoration: underline; }
-/* Abierta desde el Menú por quien ya es cliente: sin planes ni botones de acceso */
-.ho-socio .ho-cerrar { display: block; }
-.ho-socio .ho-botones, .ho-socio .ho-planes, .ho-socio .ho-web, .ho-socio .ho-pie .ho-entrar { display: none; }
-@media (orientation: landscape) and (max-height: 500px) {
-  .ho-dentro { max-width: 860px; }
-  .ho-inicio { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
-  .ho-inicio .ho-campo { grid-column: 2; grid-row: 1 / span 3; max-height: none; }
-}
 /* Pantalla de acceso */
 .app-nativa .login-box .ho-volver, .app-nativa .login-box .ho-olvido { width: auto; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; transform: none; color: #475569; font: 600 15px system-ui, sans-serif; }
 .app-nativa .login-box .ho-volver { display: block; margin: -8px 0 8px; }

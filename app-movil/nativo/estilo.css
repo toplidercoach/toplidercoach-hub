@@ -1,0 +1,271 @@
+/* ---------- El estilo de la app: el campo de la web, con letra fina y todo a baja altura ----------
+   Césped oscuro #0B2A1A · césped #14572F · cal #F0F3EC · tinta #17251B · naranja #FF7A1A · lima #F4E84A
+   Letra Archivo: 13px para leer, 12px para lo secundario; los números y los títulos, en su versión estrecha */
+.app-nativa { --cesped0: #0b2a1a; --cesped: #14572f; --verde: #17693a; --cal: #f0f3ec; --papel: #fff; --tinta: #17251b; --gris: #5c6b60; --raya: #d9e0d3; --naranja: #ff7a1a; --lima: #f4e84a; }
+.app-nativa body { background: var(--cal); }
+.app-nativa #login-container, .app-nativa #app-container, .app-nativa #app-container *:not(text):not(tspan):not(textPath), .app-nativa #tlc-drawer, .app-nativa #tlc-drawer *, .app-nativa #app-barra button, #app-lista, #app-lista *, #app-pestanas button, #app-dialogo, #app-dialogo *, #app-aviso { font-family: 'Archivo App', system-ui, sans-serif !important; }
+.app-nativa body.app-dentro::before { background: var(--cesped0); }
+
+@media (max-width: 900px) {
+  /* Cabecera */
+  .app-nativa .app-header { min-height: 44px; padding: 4px 10px !important; background: var(--cesped0) !important; border: 0 !important; box-shadow: none !important; }
+  .app-nativa .app-header select { height: 32px; background-color: transparent !important; border-color: rgba(255,255,255,.28) !important; color: #fff !important; font-size: 13px !important; font-weight: 500 !important; }
+  .app-nativa .app-header .btn-logout, .app-nativa .app-header #tlc-adm-btn { height: 32px; padding: 0 10px !important; border: 1px solid rgba(255,255,255,.28) !important; border-radius: 7px; background: none !important; color: #fff !important; font-size: 12.5px !important; font-weight: 500 !important; }
+  .app-nativa .app-header .bell-icon { display: block; width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 9a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9M10 20a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E") center / 21px no-repeat; font-size: 0 !important; }
+  .app-nativa #cm-pres-count { color: #fff; font-size: 12.5px; font-weight: 500; }
+  .app-nativa #tlc-current { min-height: 36px; box-sizing: border-box; padding: 4px 12px; background: var(--cesped); border-bottom: 0; color: #fff; font-size: 14px; font-weight: 600; }
+  .app-nativa #tlc-cred button { height: 28px !important; font-size: 13px !important; }
+  .app-nativa #tlc-cred b { font-weight: 600; }
+  .app-sel-principal { padding: 4px 8px !important; background: var(--cesped) !important; }
+  .app-sel button { min-height: 36px; border: 0; background: rgba(255,255,255,.14); color: #fff; }
+  .app-sel .paso { width: 36px; font-size: 22px; }
+  .app-sel:not(.app-sel-principal) button { background: var(--papel); border: 1px solid var(--raya); color: var(--tinta); }
+  .app-sel:not(.app-sel-principal) .act span { color: var(--gris); }
+  .app-sel .act b { font-size: 14px; font-weight: 600; }
+  .app-sel .act span { font-size: 12px; color: rgba(255,255,255,.85); }
+  .app-sel-principal .act { padding: 2px 10px; }
+  .app-sel-principal .act[data-mod]::before { display: none; } /* la barra de abajo ya dice en qué parte estás */
+  .app-sel-principal .act { flex-wrap: nowrap; align-items: center; }
+  .app-sel .act i { border-color: var(--lima); }
+
+  /* Barra de abajo */
+  .app-nativa body.app-dentro { padding-bottom: calc(54px + var(--app-abajo)); }
+  .app-nativa body.app-dentro #app-barra { background: var(--cesped0); border-top: 0; }
+  #app-barra button { height: 50px; gap: 3px; color: #b5c6ba; font-size: 11px; font-weight: 500; }
+  #app-barra svg { width: 21px; height: 21px; stroke-width: 1.6; }
+  #app-barra button.on { color: #fff; box-shadow: inset 0 3px 0 var(--naranja); }
+  #app-barra button:active { background: var(--cesped); }
+  #tlc-drawer { background: var(--cesped0) !important; }
+
+  .app-nativa .vista-modulo { font-size: 13px; }
+}
+
+/* Hojas para elegir */
+#app-lista { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100002; display: flex; align-items: flex-end; justify-content: center; background: rgba(6, 22, 13, .55); }
+#app-lista > div { display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 76vh; border-radius: 14px 14px 0 0; background: #fff; color: #17251b; }
+#app-lista .cab { display: flex; align-items: center; min-height: 42px; padding: 0 4px 0 16px; border-bottom: 1px solid #d9e0d3; }
+#app-lista .cab b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+#app-lista .x { width: 42px; height: 42px; border: 0; background: none; color: #5c6b60; font-size: 15px; }
+#app-lista input { flex: none; height: 36px; margin: 8px 12px 4px; padding: 0 12px; border: 1px solid #c6d0c0; border-radius: 8px; background: #fff; color: #17251b; font-size: 16px; }
+#app-lista .lista { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 0 calc(10px + var(--app-abajo)); }
+#app-lista p { margin: 0; padding: 10px 16px 4px; color: #5c6b60; font-size: 12px; font-weight: 600; }
+#app-lista .lista button { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 38px; padding: 9px 16px; border: 0; border-bottom: 1px solid #eef1ea; background: none; color: #17251b; font-size: 13.5px; font-weight: 400; line-height: 1.3; text-align: left; }
+#app-lista .lista button[hidden] { display: none; }
+#app-lista .lista button:disabled { color: #8b988e; }
+#app-lista .lista span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#app-lista .lista small { flex: 0 0 auto; max-width: 60%; color: #5c6b60; font-size: 12px; text-align: right; }
+#app-lista .lista button.on { background: #e6efe2; font-weight: 600; box-shadow: inset 3px 0 0 #ff7a1a; }
+#app-lista :focus-visible { outline: 2px solid #17693a; outline-offset: -2px; }
+#app-pestanas > div { background: #fff; gap: 6px; }
+#app-pestanas button { min-height: 40px; padding: 6px 12px; border-color: #d9e0d3; background: #fff; color: #17251b; font-size: 13.5px; font-weight: 500; }
+#app-pestanas button.on { border-color: #14572f; background: #14572f; color: #fff; }
+
+@media (max-width: 600px) {
+  /* Títulos, botones y campos: una sola medida */
+  .app-nativa .vista-modulo { padding-left: 10px !important; padding-right: 10px !important; }
+  .app-nativa .vista-modulo h2 { color: var(--tinta); font-size: 17px !important; font-weight: 600 !important; letter-spacing: 0; }
+  .app-nativa .vista-modulo h3 { font-weight: 600; }
+  .app-nativa .section-header { gap: 6px 8px; margin-bottom: 8px; padding-bottom: 0; border-bottom: 0; }
+  .app-nativa .vista-modulo .btn-primary, .app-nativa .vista-modulo .btn-secondary, .app-nativa .vista-modulo .filtro-btn { min-height: 34px; padding: 0 12px !important; border-radius: 8px; box-shadow: none; font-size: 13px !important; font-weight: 600; }
+  .app-nativa .vista-modulo .btn-primary { background: var(--verde); }
+  .app-nativa .vista-modulo .btn-secondary, .app-nativa .vista-modulo .filtro-btn { border: 1px solid var(--raya); background: var(--papel); color: var(--tinta); font-weight: 500; }
+  .app-nativa .vista-modulo select, .app-nativa .vista-modulo input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) { min-height: 34px; height: 34px; padding-top: 4px; padding-bottom: 4px; border-width: 1px; border-radius: 8px; font-size: 13px !important; font-weight: 400; }
+  .app-nativa .vista-modulo textarea { border-width: 1px; border-radius: 8px; font-size: 13px !important; }
+
+  /* ---------- Inicio ---------- */
+  .app-nativa #modulo-dashboard { padding: 8px 10px !important; }
+  .app-nativa .dashboard-container { background: none; }
+  .app-nativa .dash-hero { display: block; padding: 10px 10px 8px; border-radius: 10px; background: var(--cesped); }
+  .app-nativa .dash-hero::before { top: 44px; right: 0; bottom: 0; left: 0; width: auto; height: auto; border-radius: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 12.5%, transparent 12.5% 25%); }
+  .app-nativa .dash-hero::after { display: none; }
+  .app-nativa .dash-hero-club, .app-nativa .dash-hero-club > div:last-child { display: flex; flex-direction: row; align-items: center; gap: 8px; text-align: left; }
+  .app-nativa .dash-hero-club > div:last-child { flex: 1; min-width: 0; }
+  .app-nativa .dash-hero-logo { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; font-size: 20px; }
+  .app-nativa .dash-hero-logo img { padding: 0; }
+  .app-nativa .vista-modulo .dash-hero h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 16px !important; }
+  .app-nativa .dash-hero-season { display: flex; flex: none; align-items: center; gap: 6px; }
+  .app-nativa .dash-hero-season select { min-height: 30px; height: 30px; padding: 2px 8px; border-color: rgba(255,255,255,.35); color: #fff; font-size: 12.5px !important; }
+  .app-nativa .dash-hero-season button { height: 30px; margin: 0 !important; padding: 0 9px !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; color: #fff !important; font-size: 0 !important; }
+  .app-nativa .dash-hero-season button svg { display: none; }
+  .app-nativa .dash-hero-season button::after { content: "PDF"; font-size: 12.5px; font-weight: 500; }
+  .app-nativa .dash-hero #dash-hero-stats { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 1.35fr !important; gap: 0 !important; margin-top: 8px; }
+  .app-nativa .dash-hs { min-width: 0; padding: 4px 0 2px; border: 0; border-radius: 0; background: none; }
+  .app-nativa .dash-hs + .dash-hs { border-left: 1px solid rgba(255,255,255,.22); }
+  .app-nativa .dash-hs .dash-hs-val { color: #fff !important; font-size: 21px; font-weight: 700; font-stretch: 72%; }
+  .app-nativa .dash-hs.pct .dash-hs-val { color: var(--lima) !important; }
+  .app-nativa .dash-hs-lbl { margin-top: 3px; color: rgba(255,255,255,.85); font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .app-nativa .dash-hs.pct .dash-hs-lbl { font-size: 0; }
+  .app-nativa .dash-hs.pct .dash-hs-lbl::after { content: "ganados"; font-size: 10px; }
+
+  .app-nativa .dash-performers { margin-top: 8px; padding: 0; border: 0; background: none; }
+  .app-nativa .dash-perf-title { margin: 0 2px 6px; color: var(--tinta); font-size: 13px; font-weight: 600; }
+  .app-nativa .dash-perf-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .app-nativa .dash-perf-card { gap: 8px; min-width: 0; height: 46px; padding: 0 8px; border: 1px solid var(--raya); border-radius: 8px; background: var(--papel); }
+  .app-nativa .dash-perf-card::after { display: none; }
+  .app-nativa .dash-perf-foto { width: 28px; height: 28px; border: 0; }
+  .app-nativa .dash-perf-nofoto { background: var(--cesped); font-size: 13px; font-weight: 600; }
+  .app-nativa .dash-perf-info { padding-top: 13px; }
+  .app-nativa .dash-perf-name { font-size: 12.5px; font-weight: 600; text-transform: capitalize; }
+  .app-nativa .dash-perf-pos { display: none; }
+  .app-nativa .dash-perf-label { top: 6px; right: auto; left: 44px; color: var(--gris); font-size: 10.5px; font-weight: 400; }
+  .app-nativa .dash-perf-val { color: var(--verde); font-size: 21px; font-weight: 700; font-stretch: 72%; }
+  .app-nativa .dash-perf-unit { display: none; }
+
+  .app-nativa #dash-ins-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; margin: 6px 0 0 !important; padding: 0 !important; }
+  .app-nativa .dash-ins { min-width: 0; margin: 0 !important; padding: 7px 10px 8px !important; border: 1px solid var(--raya) !important; border-radius: 10px; box-shadow: none !important; }
+  .app-nativa .dash-ins-t { margin: 0 0 5px !important; color: var(--gris) !important; font-size: 11.5px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+  .app-nativa .dash-ins:nth-child(1) { order: 1; } .app-nativa .dash-ins:nth-child(3) { order: 2; } .app-nativa .dash-ins:nth-child(2) { order: 3; grid-column: 1 / -1; } .app-nativa .dash-ins:nth-child(n+4) { order: 4; grid-column: 1 / -1; }
+  .app-nativa .dash-ins-big { color: var(--tinta); font-size: 21px; font-weight: 700; font-stretch: 76%; }
+  .app-nativa .dash-ins-sub { display: inline; }
+  .app-nativa .dash-ins-link { float: right; margin: 0; color: var(--verde); font-size: 12px; font-weight: 500; }
+  .app-nativa .dash-ins button { border: 1px solid var(--raya) !important; background: none !important; color: var(--tinta) !important; font-weight: 500 !important; }
+  .app-nativa .dash-cumple { padding: 2px 0; font-size: 12.5px; } .app-nativa .dash-cumple b { color: var(--tinta); font-weight: 600; }
+  .app-nativa .dash-racha { gap: 4px !important; }
+  .app-nativa .dash-racha span { width: 23px !important; height: 23px !important; border-radius: 5px !important; font-size: 12px !important; font-weight: 600 !important; line-height: 23px !important; }
+  .app-nativa .dash-main-grid, .app-nativa .dash-bottom-grid { display: block; margin: 0; padding: 0; }
+  .app-nativa .dash-col { display: block; }
+  .app-nativa .dash-card, .app-nativa .dash-bottom-grid > * { margin: 8px 0 0 !important; border: 1px solid var(--raya); border-radius: 10px; box-shadow: none; background: var(--papel); }
+  .app-nativa .dash-card-head { padding: 9px 12px 0; border: 0; }
+  .app-nativa .dash-card-head h3 { color: var(--tinta); font-size: 13px; font-weight: 600; }
+  .app-nativa .dash-card-body { padding: 6px 12px 10px; }
+  .app-nativa .ultimos-partidos { max-height: none; }
+  .app-nativa .match-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; padding: 6px 0 6px 10px; border-bottom: 1px solid #edf1e9; }
+  .app-nativa .match-badge { top: 7px; bottom: 7px; left: 0; width: 3px; height: auto; transform: none; }
+  .app-nativa .match-teams { grid-column: 1 / -1; order: 3; }
+  .app-nativa .match-date { order: 2; margin: 0; color: var(--gris); font-size: 10.5px; }
+  .app-nativa .match-badge { position: absolute; }
+  .app-nativa .match-competition { order: 1; text-align: left; margin: 0; font-size: 10.5px; color: var(--gris); }
+  .app-nativa .match-team { gap: 6px; }
+  .app-nativa .match-team .team-name { max-width: none; font-size: 12.5px; font-weight: 500; }
+  .app-nativa .match-team img { width: 20px; height: 20px; }
+  .app-nativa .resultados-multi { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; align-items: start; }
+  .app-nativa .resultados-competiciones { display: contents; }
+  .app-nativa .resultado-donut { width: auto !important; max-width: 104px; min-width: 0; margin: 0 auto; padding: 0; }
+  .app-nativa .resultado-donut.principal canvas, .app-nativa .resultado-donut.mini canvas { width: 72px !important; height: 72px !important; }
+  .app-nativa .match-team:first-child .team-name { text-align: right; }
+  .app-nativa .donut-label { margin-top: 3px; font-size: 11.5px !important; font-weight: 600; }
+  .app-nativa .donut-stat-line { font-size: 10px !important; }
+  .app-nativa .escudo-placeholder { width: 20px; height: 20px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23eef1ea' stroke='%238b988e' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 3l7.5 2.5v6c0 4.6-3.1 7.9-7.5 9.5-4.4-1.6-7.5-4.9-7.5-9.5v-6z'/%3E%3C/svg%3E") center / contain no-repeat; font-size: 0 !important; }
+  .app-nativa .evento-item { gap: 10px; padding: 4px 8px 4px 6px; border-radius: 6px; background: none; }
+  .app-nativa .proximos-eventos { gap: 2px; }
+  .app-nativa .evento-fecha { flex-direction: row; align-items: baseline; gap: 3px; min-width: 46px; padding: 0; background: none; box-shadow: none; }
+  .app-nativa .evento-fecha .dia { font-size: 17px; font-weight: 700; font-stretch: 76%; }
+  .app-nativa .evento-fecha .mes { color: var(--gris); font-size: 11px; text-transform: lowercase; }
+  .app-nativa .evento-info .titulo { color: var(--tinta); font-size: 13px; font-weight: 500; }
+  .app-nativa .evento-info .subtitulo { margin: 0; font-size: 11px; }
+  .app-nativa .evento-tipo { display: none; }
+  .app-nativa .match-score { font-size: 17px; font-weight: 700; font-stretch: 76%; }
+
+  /* ---------- Partidos ---------- */
+  .app-nativa #matchstats-partidos .section-header { flex-wrap: nowrap; justify-content: space-between; }
+  .app-nativa .pv-conmutador { display: none; } /* en el móvil hay una sola forma de verlos, la baja */
+  .app-nativa #matchstats-partidos .filtros-bar { display: grid; grid-template-columns: 1fr 1fr 58px 58px; gap: 6px; margin-bottom: 8px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .app-nativa #matchstats-partidos .filtros-bar > * { grid-column: auto; min-width: 0; }
+  .app-nativa #matchstats-partidos .filtros-bar > .filtro-btn { order: -1; grid-row: 1; margin: 0; padding: 0 !important; }
+  .app-nativa #matchstats-partidos .filtros-bar > .filtro-btn:nth-of-type(5) { grid-column: 3 / 5; }
+  .app-nativa .vista-modulo .filtro-btn.active { border-color: var(--cesped); background: var(--cesped); color: #fff; font-weight: 600; }
+  .app-nativa #matchstats-partidos .filtros-bar > .btn-primary, .app-nativa #matchstats-partidos .filtros-bar > .btn-secondary { align-self: end; padding: 0 !important; font-size: 12.5px !important; }
+  .app-nativa #matchstats-partidos .filtro-grupo label { margin: 0 0 2px; color: var(--gris); font-size: 11px; font-weight: 400; }
+  .app-nativa #matchstats-partidos .filtro-grupo input { padding: 0 6px; font-size: 12px !important; border: 1px solid var(--raya); background: var(--papel); }
+  .app-nativa #lista-partidos { gap: 6px !important; }
+  .app-nativa #lista-partidos .mc-card { border: 1px solid var(--raya); border-radius: 10px; box-shadow: none; }
+  .app-nativa #lista-partidos .mc-result-strip { width: 4px; }
+  .app-nativa #lista-partidos .mc-card.pendiente .mc-result-strip { background: var(--raya); }
+  .app-nativa #lista-partidos .mc-content { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 7px 10px 0 !important; }
+  .app-nativa #lista-partidos .mc-header { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .app-nativa #lista-partidos .mc-date-info { flex: none; gap: 6px; }
+  .app-nativa #lista-partidos .mc-date { color: var(--gris); font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: capitalize; }
+  .app-nativa #lista-partidos .mc-time { font-size: 11.5px; }
+  .app-nativa #lista-partidos .mc-badges { flex: 1 1 auto; justify-content: flex-end; flex-wrap: nowrap; gap: 6px; min-width: 0; margin: 0 !important; }
+  .app-nativa #lista-partidos .mc-comp-badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; background: none; color: var(--gris); font-size: 11.5px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .app-nativa #lista-partidos .mc-result-badge { flex: none; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: lowercase; }
+  .app-nativa #lista-partidos .mc-result-badge::first-letter { text-transform: uppercase; }
+  .app-nativa #lista-partidos .mc-card.pendiente .mc-result-badge { display: none; }
+  .app-nativa #lista-partidos .mc-matchup { order: 0; flex: none; gap: 8px; padding: 5px 0 6px; }
+  .app-nativa #lista-partidos .mc-team { flex: 1 1 0; flex-direction: row; gap: 7px; min-width: 0; }
+  .app-nativa #lista-partidos .mc-matchup .mc-team:first-child { flex-direction: row-reverse; }
+  .app-nativa #lista-partidos .mc-matchup .mc-team:first-child .mc-team-name { text-align: right; }
+  .app-nativa #lista-partidos .mc-team-name { flex: 1 1 0; min-width: 0; max-width: none; color: var(--tinta); font-size: 13.5px; font-weight: 600; line-height: 1.15; text-align: left; }
+  .app-nativa #lista-partidos .mc-team-side { display: none; }
+  .app-nativa #lista-partidos .mc-escudo, .app-nativa #lista-partidos .mc-escudo-placeholder { flex: none; width: 24px; height: 24px; }
+  .app-nativa #lista-partidos .mc-escudo-placeholder svg { width: 22px; height: 22px; }
+  .app-nativa #lista-partidos .mc-score { flex: none; min-width: 52px; justify-content: center; gap: 4px; padding: 0; background: none; }
+  .app-nativa #lista-partidos .mc-score-num { min-width: 0; font-size: 22px; font-weight: 700; font-stretch: 74%; line-height: 1; }
+  .app-nativa #lista-partidos .mc-score-sep { font-size: 14px; }
+  .app-nativa #lista-partidos .mc-score-time { color: var(--tinta); font-size: 16px; font-weight: 600; font-stretch: 80%; }
+  .app-nativa #lista-partidos .mc-meta { display: none; }
+  .app-nativa #lista-partidos .mc-actions { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 0; margin: 0 -4px; padding: 0; border-top: 1px solid #edf1e9; }
+  .app-nativa #lista-partidos .mc-btn, .app-nativa #lista-partidos .mc-btn.pv-ico { flex: 0 1 auto; width: auto; max-width: none; height: 32px; padding: 0 5px; border: 0; border-radius: 6px; background: none; color: var(--verde); font-size: 12.5px; font-weight: 500; }
+  .app-nativa #lista-partidos .mc-btn svg { display: none; }
+  .app-nativa #lista-partidos .mc-btn .pv-txt { display: inline; }
+  .app-nativa #lista-partidos .mc-btn.pv-borrar { width: 32px; flex: none; color: #8b988e; }
+  .app-nativa #lista-partidos .mc-btn.pv-borrar svg { display: block; width: 16px; height: 16px; }
+
+  .app-nativa #matchstats-partidos button[onclick^="clasifAbrir"], .app-nativa #matchstats-partidos button[onclick^="impCalAbrir"] { height: 32px; margin: 0 !important; padding: 0 12px !important; border: 1px solid var(--raya) !important; border-radius: 8px !important; background: var(--papel) !important; color: var(--verde) !important; font-size: 12.5px !important; font-weight: 500 !important; flex: 1; }
+  .app-nativa #matchstats-partidos .app-par { display: flex !important; gap: 6px; margin: 0 0 8px !important; }
+
+  /* ---------- Plan de partido ---------- */
+  #planpartido-root > div { padding: 0 !important; }
+  #planpartido-root > div > div { margin-bottom: 8px !important; }
+  #planpartido-root > div > div:first-child { flex-wrap: nowrap !important; gap: 6px !important; }
+  #planpartido-root > div > div:first-child h2 { display: none; }
+  #planpartido-root > div > div:first-child > div { flex: 1; flex-wrap: nowrap !important; min-width: 0; }
+  #planpartido-root #pp-status-badge { flex: 1; min-width: 0; }
+  #planpartido-root #pp-status-badge > div { flex-wrap: nowrap !important; justify-content: flex-end; }
+  #planpartido-root #pp-status-badge span { display: none !important; }
+  #planpartido-root > div > div:first-child button { height: 32px; padding: 0 10px !important; border: 1px solid var(--raya) !important; border-radius: 8px !important; background: var(--papel) !important; color: var(--tinta) !important; font-size: 12.5px !important; font-weight: 500 !important; white-space: nowrap; }
+  #planpartido-root > div > div:nth-child(2) { padding: 0 !important; border: 0 !important; background: none !important; }
+  #planpartido-root > div > div:nth-child(2) label { display: none !important; }
+  #planpartido-root > div > div:not(#pp-contenido) select { width: 100%; padding: 0 10px !important; border: 1px solid #c6d0c0 !important; background: #fff !important; color: var(--tinta) !important; font-size: 13px !important; }
+  #planpartido-root #pp-status-badge select { width: auto; }
+  #pp-contenido > div:first-child { padding: 8px 10px !important; border: 0 !important; background: var(--cesped) !important; }
+  #pp-contenido > div:first-child > div { flex-wrap: nowrap !important; gap: 8px !important; }
+  #pp-contenido > div:first-child > div > div { flex: 1 1 0; min-width: 0; padding: 0 !important; }
+  #pp-contenido > div:first-child > div > div:nth-child(2) { flex: 0 0 auto; max-width: 40%; }
+  #pp-contenido > div:first-child > div > div:nth-child(2) > div { color: #fff !important; font-size: 11.5px !important; letter-spacing: 0 !important; text-transform: none !important; }
+  #pp-contenido > div:first-child > div > div:nth-child(2) > div:nth-child(2) { display: none; }
+  #pp-contenido > div:first-child img, #pp-contenido > div:first-child > div > div:not(:nth-child(2)) > div:first-child { width: 28px !important; height: 28px !important; margin: 0 auto; background: none !important; font-size: 20px !important; }
+  #pp-contenido > div:first-child > div > div:not(:nth-child(2)) > div:last-child { margin-top: 3px !important; color: #fff !important; font-size: 13px !important; font-weight: 600 !important; line-height: 1.15; }
+  #pp-tabs { display: flex !important; flex-wrap: wrap; gap: 5px !important; margin: 8px 0 !important; }
+  #pp-tabs button { flex: 1 1 auto; height: 32px; padding: 0 9px !important; border: 1px solid var(--raya) !important; border-radius: 8px !important; background: var(--papel) !important; color: var(--tinta) !important; font-size: 12.5px !important; font-weight: 500 !important; }
+  #pp-tabs button[style*="rgb(30, 58, 95)"], #pp-tabs button[style*="background:#1e3a5f"] { border-color: var(--cesped) !important; background: var(--cesped) !important; color: #fff !important; }
+  #pp-tab-content > div { padding: 10px !important; border: 1px solid var(--raya) !important; border-radius: 10px !important; background: var(--papel) !important; }
+  #pp-tab-content h3 { color: var(--tinta) !important; font-size: 14px !important; }
+  #pp-tab-content > div > p { margin-bottom: 8px !important; color: var(--gris) !important; font-size: 12px !important; }
+  /* Ellos y nosotros: uno debajo del otro, a todo el ancho y unidos */
+  #pp-tab-content .app-confront div[style*="1fr 1fr"] { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; margin-bottom: 10px !important; border: 1px solid var(--raya); border-radius: 8px; overflow: hidden; }
+  #pp-tab-content .app-confront div[style*="1fr 1fr"] > div { padding: 8px 10px !important; border-radius: 0 !important; background: #fff !important; }
+  #pp-tab-content .app-confront div[style*="1fr 1fr"] > div + div { border-top: 1px solid var(--raya) !important; }
+  #pp-tab-content .app-confront div[style*="1fr 1fr"] > div:empty { display: none; }
+  #pp-tab-content .app-confront div.app-quien { display: flex !important; justify-content: space-between; border: 0; margin: 12px 0 6px !important; }
+  #pp-tab-content .app-confront div.app-quien > div { padding: 0 !important; border: 0 !important; font-size: 12.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+  #pp-tab-content .app-confront > div { text-transform: none !important; letter-spacing: 0 !important; }
+  #pp-tab-content .app-repe { display: none; }
+  #pp-tab-content .app-confront div[style*="1fr 1fr"] select { height: 32px; min-height: 32px; font-weight: 600 !important; flex: 1; }
+  #pp-tab-content .app-confront textarea { min-height: 46px; height: 46px; padding: 6px 8px !important; }
+  #pp-tab-content .app-confront div[style*="flex"][style*="wrap"] { border-color: var(--raya) !important; }
+  #pp-tab-content .app-guia { display: block !important; margin: 8px 0 10px !important; padding: 0 !important; border: 0 !important; background: none !important; font-size: 0 !important; }
+  #pp-tab-content .app-guia > * { font-size: 12.5px !important; }
+  #pp-tab-content .app-guia > :not(#ch-conf-n):not(button):not(div):not(select) { display: none !important; }
+  #pp-tab-content .app-guia button { float: right; height: 32px; margin: 0 0 6px 8px; padding: 0 12px !important; }
+  #pp-tab-content .app-guia #ch-conf-n { line-height: 32px; }
+  #pp-tab-content .ch-acc { display: flex; flex-wrap: nowrap; gap: 14px; margin-top: 4px; }
+  #pp-tab-content .ch-acc button { height: 30px; padding: 0; border: 0; background: none; color: var(--verde); font-size: 12.5px; font-weight: 500; }
+  .app-sin-carpeta #pp-tab-content .ch-acc button[onclick*="Vid"] { display: none; }
+  #pp-tab-content .ch-en { padding: 0; border: 0; background: none !important; color: var(--gris) !important; font-size: 12px; font-weight: 400; }
+  #pp-tab-content .ch-en input { width: 15px; height: 15px; accent-color: var(--verde); }
+}
+
+/* El plan de partido venía en azul noche: aquí se lee en claro, como el resto */
+@media (max-width: 900px) {
+  #planpartido-root #pp-tab-content [style*="background:#0f172a"], #planpartido-root #pp-tab-content [style*="background: rgb(15, 23, 42)"], #planpartido-root #pp-tab-content [style*="background:#111c33"], #planpartido-root #pp-tab-content [style*="background: rgb(17, 28, 51)"], #planpartido-root #pp-tab-content [style*="background:#0b1220"], #planpartido-root #pp-tab-content [style*="background: rgb(11, 18, 32)"] { background: #fff !important; }
+  #planpartido-root #pp-tab-content [style*="background:#1e293b"], #planpartido-root #pp-tab-content [style*="background: rgb(30, 41, 59)"] { background: #f4f7f1 !important; }
+  #planpartido-root #pp-tab-content [style*="background:#1e3a5f"], #planpartido-root #pp-tab-content [style*="background: rgb(30, 58, 95)"], #planpartido-root #pp-tab-content [style*="background:#172554"], #planpartido-root #pp-tab-content [style*="background: rgb(23, 37, 84)"] { background: #e6efe2 !important; }
+  #planpartido-root #pp-tab-content [style*=";color:#e2e8f0"], #planpartido-root #pp-tab-content [style^="color:#e2e8f0"], #planpartido-root #pp-tab-content [style*="color: rgb(226, 232, 240)"], #planpartido-root #pp-tab-content [style*=";color:#cbd5e1"], #planpartido-root #pp-tab-content [style^="color:#cbd5e1"], #planpartido-root #pp-tab-content [style*="color: rgb(203, 213, 225)"], #planpartido-root #pp-tab-content [style*=";color:#f1f5f9"], #planpartido-root #pp-tab-content [style^="color:#f1f5f9"], #planpartido-root #pp-tab-content [style*="color: rgb(241, 245, 249)"], #planpartido-root #pp-tab-content [style*=";color:#ffffff"], #planpartido-root #pp-tab-content [style^="color:#ffffff"], #planpartido-root #pp-tab-content [style*="color: rgb(255, 255, 255)"] { color: #17251b !important; }
+  #planpartido-root #pp-tab-content [style*=";color:#64748b"], #planpartido-root #pp-tab-content [style^="color:#64748b"], #planpartido-root #pp-tab-content [style*="color: rgb(100, 116, 139)"], #planpartido-root #pp-tab-content [style*=";color:#94a3b8"], #planpartido-root #pp-tab-content [style^="color:#94a3b8"], #planpartido-root #pp-tab-content [style*="color: rgb(148, 163, 184)"], #planpartido-root #pp-tab-content [style*=";color:#9ca3af"], #planpartido-root #pp-tab-content [style^="color:#9ca3af"], #planpartido-root #pp-tab-content [style*="color: rgb(156, 163, 175)"], #planpartido-root #pp-tab-content [style*=";color:#475569"], #planpartido-root #pp-tab-content [style^="color:#475569"], #planpartido-root #pp-tab-content [style*="color: rgb(71, 85, 105)"], #planpartido-root #pp-tab-content [style*=";color:#6b7280"], #planpartido-root #pp-tab-content [style^="color:#6b7280"], #planpartido-root #pp-tab-content [style*="color: rgb(107, 114, 128)"] { color: #5c6b60 !important; }
+  #planpartido-root #pp-tab-content [style*=";color:#c4b5fd"], #planpartido-root #pp-tab-content [style^="color:#c4b5fd"], #planpartido-root #pp-tab-content [style*="color: rgb(196, 181, 253)"], #planpartido-root #pp-tab-content [style*=";color:#a78bfa"], #planpartido-root #pp-tab-content [style^="color:#a78bfa"], #planpartido-root #pp-tab-content [style*="color: rgb(167, 139, 250)"], #planpartido-root #pp-tab-content [style*=";color:#93c5fd"], #planpartido-root #pp-tab-content [style^="color:#93c5fd"], #planpartido-root #pp-tab-content [style*="color: rgb(147, 197, 253)"], #planpartido-root #pp-tab-content [style*=";color:#60a5fa"], #planpartido-root #pp-tab-content [style^="color:#60a5fa"], #planpartido-root #pp-tab-content [style*="color: rgb(96, 165, 250)"], #planpartido-root #pp-tab-content [style*=";color:#86efac"], #planpartido-root #pp-tab-content [style^="color:#86efac"], #planpartido-root #pp-tab-content [style*="color: rgb(134, 239, 172)"], #planpartido-root #pp-tab-content [style*=";color:#4ade80"], #planpartido-root #pp-tab-content [style^="color:#4ade80"], #planpartido-root #pp-tab-content [style*="color: rgb(74, 222, 128)"] { color: #17693a !important; }
+  #planpartido-root #pp-tab-content [style*=";color:#fbbf24"], #planpartido-root #pp-tab-content [style^="color:#fbbf24"], #planpartido-root #pp-tab-content [style*="color: rgb(251, 191, 36)"], #planpartido-root #pp-tab-content [style*=";color:#fcd34d"], #planpartido-root #pp-tab-content [style^="color:#fcd34d"], #planpartido-root #pp-tab-content [style*="color: rgb(252, 211, 77)"], #planpartido-root #pp-tab-content [style*=";color:#f59e0b"], #planpartido-root #pp-tab-content [style^="color:#f59e0b"], #planpartido-root #pp-tab-content [style*="color: rgb(245, 158, 11)"] { color: #92500a !important; }
+  #planpartido-root #pp-tab-content [style*=";color:#f87171"], #planpartido-root #pp-tab-content [style^="color:#f87171"], #planpartido-root #pp-tab-content [style*="color: rgb(248, 113, 113)"], #planpartido-root #pp-tab-content [style*=";color:#fca5a5"], #planpartido-root #pp-tab-content [style^="color:#fca5a5"], #planpartido-root #pp-tab-content [style*="color: rgb(252, 165, 165)"] { color: #b42318 !important; }
+  #planpartido-root #pp-tab-content [style*="solid #334155"], #planpartido-root #pp-tab-content [style*="solid rgb(51, 65, 85)"], #planpartido-root #pp-tab-content [style*="dashed #334155"], #planpartido-root #pp-tab-content [style*="solid #1e3a5f"], #planpartido-root #pp-tab-content [style*="solid rgb(30, 58, 95)"], #planpartido-root #pp-tab-content [style*="dashed #1e3a5f"], #planpartido-root #pp-tab-content [style*="solid #1e293b"], #planpartido-root #pp-tab-content [style*="solid rgb(30, 41, 59)"], #planpartido-root #pp-tab-content [style*="dashed #1e293b"], #planpartido-root #pp-tab-content [style*="solid #475569"], #planpartido-root #pp-tab-content [style*="solid rgb(71, 85, 105)"], #planpartido-root #pp-tab-content [style*="dashed #475569"] { border-color: #d9e0d3 !important; }
+  #planpartido-root #pp-tab-content :is(input, select, textarea) { background: #fff !important; border-color: #c6d0c0 !important; color: #17251b !important; }
+}

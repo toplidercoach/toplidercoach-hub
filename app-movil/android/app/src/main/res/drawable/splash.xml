@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de arranque: césped, línea de medio campo y balón. Todo vectorial, sin imágenes que se vean borrosas -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item><color android:color="#14572F"/></item>
+  <item android:gravity="center_vertical|fill_horizontal" android:height="2dp"><color android:color="#FFFFFF"/></item>
+  <item android:gravity="center" android:width="280dp" android:height="340dp" android:drawable="@drawable/arranque_logo"/>
+</layer-list>

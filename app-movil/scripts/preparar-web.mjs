@@ -33,16 +33,23 @@ for (const [url, origen, nombre] of LIBS) {
 }
 
 await build({ entryPoints: [join(APP, 'nativo/app.js')], bundle: true, minify: true, target: ['es2020', 'safari15'], outfile: join(WWW, 'app.js') });
-await cp(join(APP, 'nativo/app.css'), join(WWW, 'app.css'));
-// Portada: la animación, el escudo y la letra van dentro de la app
+// app.css: arreglos de maquetación; portada.css: la primera pantalla; estilo.css: letra, colores y tamaños de toda la app
+await writeFile(join(WWW, 'app.css'), (await Promise.all(['app', 'portada', 'estilo'].map(n => readFile(join(APP, `nativo/${n}.css`), 'utf8')))).join('\n'));
+// Portada: la animación, el balón y la letra van dentro de la app
 await mkdir(join(WWW, 'home'));
-for (const [de, a] of [['web/media/ejercicio-1-pizarra.mp4', 'ejercicio.mp4'], ['web/media/ejercicio-1-pizarra.jpg', 'ejercicio.jpg'], ['web/media/logo.png', 'logo.png']]) await cp(join(WEB, de), join(WWW, 'home', a));
+for (const [de, a] of [['web/media/ejercicio-1-pizarra.mp4', 'ejercicio.mp4'], ['app-movil/nativo/home/balon.svg', 'balon.svg'], ['web/textos-en.js', 'textos-en.js']]) await cp(join(WEB, de), join(WWW, 'home', a));
+// Las fotos de los vídeos van dentro; los vídeos se piden a la web cuando se ven
+await cp(join(WEB, 'web/media'), join(WWW, 'home/m'), { recursive: true, filter: f => !/\.\w+$/.test(f) || /\/((entrenos|jugadores|carga|partidos|rivales|pizarra|documentos|ia|asistente)-\d|ejercicio-\d-pizarra)\.jpg$/.test(f) });
 await cp(join(NM, '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2'), join(WWW, 'home/archivo.woff2'));
 await cp(join(APP, 'recursos/icon.png'), join(WWW, 'icon.png'));
 
 // Cambios en los módulos. Si la web cambia uno de estos textos, se para aquí para revisarlo.
 const HUB = 'https://club.toplidercoach.com/';
 const CAMBIOS = {
+  // Los cuatro anillos de resultados van en una fila: el del total lleva la misma letra que los demás
+  'js/dashboard.js': [["const big=chart.canvas.parentElement.classList.contains('principal');", 'const big=false;']],
+  // Calendarios de federaciones guardados con la codificación antigua de Windows: se leían como UTF-8 y se perdían las tildes («Federaci?n»)
+  'js/matchstats.js': [["var charset = 'utf-8';", "var charset = ''; try { new TextDecoder('utf-8', { fatal: true }).decode(buf); charset = 'utf-8'; } catch (e) { charset = 'windows-1252'; }"], ["if (m) charset = m[1];", "if (m && charset !== 'utf-8' && !/utf-?8/.test(m[1])) charset = m[1];"]],
   // Enlaces que se mandan a jugadores y animaciones que se piden a la web
   'js/wellness-enlaces.js': [["new URL('wellness/', window.location.href)", `new URL('wellness/', '${HUB}')`], ["new URL('rpe.html', window.location.href)", `new URL('rpe.html', '${HUB}')`]],
   'js/sesion-cierre.js': [["new URL('sesion.html', window.location.href)", `new URL('sesion.html', '${HUB}')`]],

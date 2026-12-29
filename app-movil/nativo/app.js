@@ -12,6 +12,8 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { estilosAntiguos } from './antiguos.js';
 import { atrasHome, montarHome } from './home.js';
+import { cerrarLista, montarListas } from './listas.js';
+import { montarPulir } from './pulir.js';
 import { montarDenuncias } from './denuncias.js';
 import { gestionar, TIENDA } from './pago.js';
 import { atrasDialogo, montarPermisos } from './permisos.js';
@@ -399,6 +401,7 @@ function vigilarConexion() {
 
 /* ---------- Botón atrás de Android ---------- */
 function atras() {
+  if (cerrarLista()) return;
   if (atrasDialogo()) return;
   if (hojaPestanas) { hojaPestanas(); return; }
   if (hojas.length) { hojas[hojas.length - 1](); return; }
@@ -425,6 +428,8 @@ function arrancar() {
   montarHome({ aviso, abrirFuera });
   montarPermisos({ aviso, abrirFuera, gestionar, tienda: TIENDA });
   montarDenuncias({ aviso });
+  montarListas();
+  montarPulir();
   signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente
   $('#login-container').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.activeElement.blur(); window.login(); } });

@@ -1,0 +1,113 @@
+/* ---------- Portada (sin sesión): el campo de la home de la web, en el móvil ---------- */
+@font-face { font-family: 'Archivo App'; src: url('home/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+#app-home { display: none; --cal: #fff; --tinta: #12301b; --naranja: #ff7a1a; --lima: #f4e84a; }
+body.app-home { overflow: hidden; }
+body.app-home #app-home {
+  display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9700; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: #14572f; color: #fff; font: 400 15px/1.45 'Archivo App', system-ui, sans-serif;
+}
+#app-home *, #app-home { box-sizing: border-box; }
+#app-home h1, #app-home h2, #app-home h3 { margin: 0; color: inherit; font-weight: 800; font-stretch: 66%; line-height: .98; letter-spacing: 0; text-wrap: balance; }
+#app-home h1 { font-size: clamp(40px, 12.4vw, 62px); }
+#app-home h2 { font-size: clamp(27px, 8vw, 42px); }
+#app-home h3 { font-size: 22px; }
+#app-home p { margin: 0; color: inherit; }
+#app-home button { font-family: inherit; cursor: pointer; }
+#app-home [hidden] { display: none !important; }
+#app-home :focus-visible { outline: 3px solid var(--lima); outline-offset: 2px; }
+
+.ho-marca { position: sticky; top: 0; z-index: 3; padding-top: var(--app-arriba); background: #0b2a1a; }
+.ho-marca > div { display: flex; align-items: center; gap: 8px; max-width: 620px; height: 50px; margin: 0 auto; padding: 0 12px; }
+.ho-marca img { width: 30px; height: 30px; }
+.ho-marca span { flex: 1 1 auto; min-width: 0; font-size: 20px; font-weight: 800; font-stretch: 66%; }
+.ho-idioma { display: flex; flex: none; padding: 2px; border-radius: 6px; background: rgba(255, 255, 255, .14); }
+.ho-idioma button { min-width: 34px; height: 30px; border: 0; border-radius: 5px; background: none; color: #fff; font-size: 13px; font-weight: 600; }
+.ho-idioma button[aria-pressed="true"] { background: #fff; color: var(--tinta); }
+#app-home .ho-entrar.ho-entrar-arriba { flex: none; width: auto; min-height: 34px; height: 34px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 6px; font-size: 13px; font-weight: 600; }
+.ho-cerrar { display: none; flex: none; width: 40px; height: 40px; border: 0; background: none; color: #fff; font-size: 18px; }
+
+/* Las bandas del césped y la línea de cal que rodea el campo */
+.ho-dentro { position: relative; max-width: 620px; margin: 0 auto; background: repeating-linear-gradient(180deg, #14572f 0 110px, #1a6236 110px 220px); }
+.ho-dentro::before { content: ""; position: absolute; top: 8px; right: 8px; bottom: 8px; left: 8px; border: 2px solid rgba(255, 255, 255, .85); pointer-events: none; }
+.ho-dentro > section, .ho-dentro > footer { position: relative; padding: 26px 22px; }
+.ho-inicio { display: flex; flex-direction: column; gap: 12px; padding-top: 24px !important; padding-bottom: 22px !important; }
+.ho-inicio::after { content: ""; position: absolute; right: 8px; bottom: 0; left: 8px; height: 2px; background: rgba(255, 255, 255, .85); }
+.ho-area { position: relative; display: block; width: 130px; height: 34px; margin: 0 auto; border: 2px solid rgba(255, 255, 255, .85); border-top: 0; border-radius: 0 0 65px 65px / 0 0 34px 34px; }
+.ho-prueba { font-weight: 600; color: var(--lima) !important; }
+.ho-video { display: block; width: 100%; aspect-ratio: 960 / 538; object-fit: cover; margin-top: 12px; border-radius: 8px; background: #0e1a2b; box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); }
+.ho-inicio .ho-video { aspect-ratio: 960 / 600; margin-top: 0; }
+.ho-dentro section > h2 + p { margin-top: 6px; }
+
+/* Las ocho partes, con su dorsal */
+.ho-partes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin: 12px 0 14px; }
+.ho-partes button { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 46px; padding: 4px 2px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; font-size: 14px; font-weight: 500; line-height: 1.15; text-align: left; }
+.ho-partes i { flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--c); color: var(--tinta); font: 800 16px/27px 'Archivo App', sans-serif; font-stretch: 66%; text-align: center; }
+.ho-partes button[aria-pressed="true"] { border-bottom-color: var(--c); box-shadow: inset 0 -2px 0 var(--c); font-weight: 700; }
+.ho-detalle { padding: 14px; border-radius: 10px; background: #0b2a1a; border-top: 4px solid var(--c); }
+.ho-detalle p { margin-top: 5px; font-size: 14px; }
+.ho-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ho-chips button { min-height: 32px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, .4); border-radius: 6px; background: none; color: #fff; font-size: 13px; font-weight: 500; }
+.ho-chips button[aria-pressed="true"] { border-color: #fff; background: #fff; color: var(--tinta); font-weight: 600; }
+
+.ho-lista { margin-top: 10px; border-top: 1px solid rgba(255, 255, 255, .45); }
+.ho-lista button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 5px 8px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; font-size: 14px; text-align: left; }
+.ho-lista b { font-size: 15px; font-weight: 500; }
+.ho-lista span { flex: none; font-size: 13px; opacity: .85; }
+.ho-lista button[aria-pressed="true"] { background: rgba(255, 255, 255, .16); }
+.ho-lista button[aria-pressed="true"] b { font-weight: 700; }
+.ho-letra { margin-top: 10px !important; font-size: 13px; }
+
+/* El círculo central con los entrenadores que ya la usan */
+.ho-confianza { display: flex; flex-direction: column; align-items: center; gap: 14px; overflow: hidden; }
+.ho-confianza > div { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 200px; height: 200px; padding: 0 24px; border: 2px solid rgba(255, 255, 255, .85); border-radius: 50%; text-align: center; font-weight: 500; line-height: 1.2; }
+.ho-confianza > div::before, .ho-confianza > div::after { content: ""; position: absolute; top: 50%; width: 400px; height: 2px; background: rgba(255, 255, 255, .85); }
+.ho-confianza > div::before { right: 100%; } .ho-confianza > div::after { left: 100%; }
+.ho-confianza > div b { color: var(--lima); font-size: 66px; font-weight: 800; font-stretch: 66%; line-height: 1; }
+.ho-confianza ul { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; margin: 0; padding: 0; list-style: none; text-align: center; font-size: 13px; }
+.ho-confianza li b { display: block; font-size: 25px; font-weight: 800; font-stretch: 66%; line-height: 1.1; }
+
+/* Planes: la cartulina clara de la web */
+.ho-planes { margin: 0 8px; padding: 24px 16px !important; background: #f5f7f1; color: var(--tinta); }
+.ho-planes ul { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.3; }
+.ho-planes li { position: relative; padding-left: 14px; }
+.ho-planes li::before { content: ""; position: absolute; top: 5px; left: 0; border: 4px solid transparent; border-top-width: 0; border-bottom: 8px solid var(--naranja); }
+.ho-planes > div { display: grid; gap: 6px; margin: 16px 0 12px; }
+.ho-plan { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 5px 12px 5px 10px; border: 1px solid #b9c4b4; border-radius: 8px; cursor: pointer; }
+.ho-plan.on { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); background: #fff; }
+.ho-plan input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--tinta); }
+.ho-plan > span { flex: 1 1 auto; min-width: 0; line-height: 1.2; }
+.ho-plan b { display: block; font-size: 16px; font-weight: 600; }
+.ho-plan small { display: block; font-size: 13px; }
+.ho-plan .ho-precio { flex: none; text-align: right; }
+.ho-plan .ho-precio b { font-size: 23px; font-weight: 800; font-stretch: 66%; line-height: 1.05; }
+.ho-plan em { font-style: normal; font-weight: 700; color: #a33d00; }
+.ho-planes > .ho-estado:empty { display: none; }
+.ho-planes > .ho-estado { margin: 0 0 8px; font-size: 13px; }
+#app-home .ho-si, #app-home .ho-entrar { min-height: 46px; padding: 0 14px; border-radius: 8px; font-size: 16px; font-weight: 700; }
+#app-home .ho-si { border: 0; background: var(--naranja); color: #16110a; }
+#app-home .ho-si:active { background: #ff9440; }
+#app-home .ho-si:disabled { background: #e3d3c4; color: #5b4a3a; }
+#app-home .ho-entrar { border: 1px solid rgba(255, 255, 255, .8); background: none; color: #fff; }
+#app-home .ho-entrar:active { background: rgba(255, 255, 255, .16); }
+.ho-planes .ho-pagar { width: 100%; }
+#app-home .ho-planes .ho-otra { min-height: 40px; border: 1px solid var(--tinta); background: none; color: var(--tinta); font-size: 14px; font-weight: 600; }
+#app-home .ho-restaurar { width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: none; color: var(--tinta); font-size: 14px; font-weight: 600; text-decoration: underline; }
+.ho-pie { padding-bottom: 24px !important; font-size: 14px; }
+.ho-legal { display: flex; gap: 20px; }
+.ho-legal button { min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font-size: 14px; text-decoration: underline; }
+
+/* Las dos puertas, siempre a mano */
+.ho-botones { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 620px; margin: 0 auto; padding: 8px 12px calc(8px + var(--app-abajo)); background: #0b2a1a; }
+.ho-en-planes .ho-ir { visibility: hidden; }
+.app-pagando #app-home .ho-pagar, .app-pagando #app-home .ho-restaurar, .app-pagando #app-home .ho-terminar { opacity: .55; }
+
+/* Abierta desde el Menú por quien ya es cliente: sin planes ni botones de acceso */
+.ho-socio .ho-cerrar { display: block; }
+.ho-socio .ho-botones, .ho-socio .ho-planes, .ho-socio .ho-web, .ho-socio .ho-entrar-arriba { display: none !important; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .ho-marca > div, .ho-dentro, .ho-botones { max-width: 860px; }
+  .ho-inicio { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
+  .ho-inicio .ho-video { grid-column: 2; grid-row: 1 / span 3; }
+  #app-home .ho-si, #app-home .ho-entrar { min-height: 40px; }
+}
+@media (min-width: 700px) { .ho-partes button { font-size: 16px; } .ho-dentro > section, .ho-dentro > footer { padding-right: 40px; padding-left: 40px; } }
