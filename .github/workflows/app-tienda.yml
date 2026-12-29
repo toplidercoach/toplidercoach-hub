@@ -1,9 +1,10 @@
 # Genera el archivo firmado para Google Play. No lo publica: se sube a mano en Play Console.
-# Solo se pone en marcha con una etiqueta que empiece por «tienda-» (por ejemplo, tienda-2005).
+# Solo se pone en marcha al cambiar app-movil/tienda.txt en la rama app-movil (una línea por cada archivo pedido).
 name: App móvil (Google Play)
 on:
   push:
-    tags: ['tienda-*']
+    branches: [app-movil]
+    paths: [app-movil/tienda.txt]
 permissions:
   contents: read
 defaults:
