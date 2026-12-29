@@ -1,5 +1,5 @@
 -- Avisos en el móvil (notificaciones) y «Uso de la app» para la Administración.
--- SIN ACTIVAR en la base de datos real: hace falta el sí del dueño. Va con la función app-avisos.
+-- ACTIVADO en la base de datos real el 29-12-2026. Va con la función app-avisos.
 
 /* ---------- Móviles que tienen la app ---------- */
 create table public.app_dispositivos (

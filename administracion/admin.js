@@ -185,7 +185,7 @@ function registro(c) {
 }
 
 /* ---------- Vistas ---------- */
-var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['uso', 'Uso de la app'], ['avisos', 'Notificaciones'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran'], ['registro', 'Registro nuevo']];
+var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['uso', 'Uso de la web y la app'], ['avisos', 'Notificaciones'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran'], ['registro', 'Registro nuevo']];
 function pintar() {
   var c = D.config || {}, cuerpo = el('main');
   // En el móvil, las secciones van en un desplegable: en fila no caben
@@ -403,12 +403,14 @@ function fichas(cab, filas) { filas.forEach(function (f) { cab.forEach(function 
 function avisoClaro(t) { return el('p', { class: 'nota' }, t); }
 function uso(T) {
   var U = usoDatos[usoDias];
-  T.append(el('h1', {}, 'Uso de la app'), el('div', { class: 'filtros opciones', role: 'group', 'aria-label': 'Periodo' }, [7, 30, 90].map(function (n) { return el('button', { type: 'button', class: 'op', 'aria-pressed': String(n === usoDias), onclick: function () { usoDias = n; pintar(); } }, n + ' días'); })));
+  T.append(el('h1', {}, 'Uso de la web y la app'), el('div', { class: 'filtros opciones', role: 'group', 'aria-label': 'Periodo' }, [7, 30, 90].map(function (n) { return el('button', { type: 'button', class: 'op', 'aria-pressed': String(n === usoDias), onclick: function () { usoDias = n; pintar(); } }, n + ' días'); })));
   if (!U) {
     var esp = el('p', { class: 'espera' }, 'Calculando…'), n = usoDias; T.append(esp);
-    pedir({ para: 'app-avisos', accion: 'uso', dias: n }).then(function (j) { usoDatos[n] = j; if (vista === 'uso' && usoDias === n) pintar(); }).catch(function () { esp.textContent = 'No se ha podido calcular. Vuelve a pulsar «Uso de la app».'; });
+    pedir({ para: 'app-avisos', accion: 'uso', dias: n }).then(function (j) { usoDatos[n] = j; if (vista === 'uso' && usoDias === n) pintar(); }).catch(function () { esp.textContent = 'No se ha podido calcular. Vuelve a pulsar «Uso de la web y la app».'; });
     return;
   }
+  var app = (U.sitios || []).some(function (x) { return /^app/.test(x.sitio); });
+  if (!app) T.append(avisoClaro('De momento, todos estos datos son de la web. La app nueva de iPhone y Android saldrá aquí, por separado, cuando la usen los clientes. La app actual de GoodBarber no se cuenta.'));
   var A = U.ahora, B = U.antes, hoy = new Date(U.dias[U.dias.length - 1].dia + 'T12:00:00Z'), desde = U.desde ? new Date(U.desde) : null;
   var llevamos = desde ? Math.floor((hoy - desde) / 86400000) + 1 : 0, comparable = llevamos >= usoDias * 2, corto = llevamos < usoDias;
   if (!A.personas) { T.append(el('p', { class: 'gris' }, 'No hay nada apuntado en estos días.')); return; }
@@ -416,7 +418,7 @@ function uso(T) {
   function antes(k) { return comparable && B[k] ? el('span', {}, [cambio(A[k], B[k]), ' que los ' + usoDias + ' días anteriores']) : null; }
   T.append(el('div', { class: 'cifras' }, [cifra('Personas distintas', num.format(A.personas), antes('personas')), cifra('Han entrado hoy', num.format(U.hoy)), cifra('Veces que han entrado', num.format(A.visitas), antes('visitas')), cifra('Tiempo de cada vez', tiempo(A.segundos / A.visitas), 'De media')]));
 
-  var app = (U.sitios || []).filter(function (x) { return /^app/.test(x.sitio); }).length, dias = U.dias.slice(0, -1).filter(function (d) { return !desde || new Date(d.dia + 'T23:59:59Z') >= desde; });
+  var dias = U.dias.slice(0, -1).filter(function (d) { return !desde || new Date(d.dia + 'T23:59:59Z') >= desde; });
   var fecha = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
   var series = [{ n: 'Web', v: dias.map(function (d) { return d.web; }) }]; if (app) series.push({ n: 'App', v: dias.map(function (d) { return d.app; }) });
   T.append(el('div', { class: 'graficos' }, [grafico('Personas por día, hasta ayer', dias.map(function (d) { return fecha(d.dia); }), series, function (v) { return num.format(v); }, dias.length > 31 || innerWidth <= 700 && dias.length > 14),
@@ -425,7 +427,7 @@ function uso(T) {
   T.append(el('p', { class: 'gris' }, 'La hora con más gente es de ' + mejor + ' a ' + (mejor + 1) + '. Es buen momento para mandar una notificación.'));
 
   T.append(el('h2', {}, 'Desde dónde entran'), fichas([['Dónde'], ['Personas', 'n'], ['Veces', 'n'], ['Tiempo total', 'n']], (U.sitios || []).map(function (x) { return fila([SITIO[x.sitio], conBarra(x.personas, U.sitios[0].personas, num.format(x.personas)), cl('n', num.format(x.visitas)), cl('n', tiempo(x.segundos))]); })),
-    el('p', { class: 'gris' }, 'Una persona que usa el ordenador y el móvil cuenta en las dos filas.' + (app ? '' : ' La app nueva saldrá aquí en cuanto la usen los clientes.')));
+    el('p', { class: 'gris' }, 'Una persona que usa el ordenador y el móvil cuenta en las dos filas.'));
 
   // Dos nombres internos pueden ser la misma sección
   var junto = {}, orden = []; (U.secciones || []).forEach(function (x) { var k = seccion(x.modulo, x.subtab), y = junto[k]; if (!y) { junto[k] = y = { n: k, p: 0, s: 0 }; orden.push(y); } y.p = Math.max(y.p, x.personas); y.s += x.segundos; });
