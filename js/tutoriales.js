@@ -68,7 +68,7 @@
             ['SuJRjCVuI8c', 'Informe de tu jugador', 'El informe GPS de tu jugador, en cinco pasos', '1:16', 'Sus datos, su puesto en el equipo, cómo fue su partido y qué trabajar esta semana.']
         ] }
     ];
-    var CANAL = 'https://www.youtube.com/@toplidercoach?sub_confirmation=1', CLAVE = 'tlc_tutoriales_vistos';
+    var CANAL = 'https://www.youtube.com/channel/UCT5i14IWCM4uOmpNnvGYdkw?sub_confirmation=1', CLAVE = 'tlc_tutoriales_vistos';
     var T = [], sel = 0, caja, vistos = {};
     GRUPOS.forEach(function (g, i) { g.v.forEach(function (v) { T.push({ id: v[0], corto: v[1], titulo: v[2], dur: v[3], frase: v[4], g: i }); }); });
     try { JSON.parse(localStorage.getItem(CLAVE) || '[]').forEach(function (id) { vistos[id] = 1; }); } catch (e) { /* sin almacenamiento */ }
