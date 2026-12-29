@@ -12,7 +12,7 @@ const NM = join(APP, 'node_modules');
 
 await rm(WWW, { recursive: true, force: true });
 await mkdir(join(WWW, 'lib'), { recursive: true });
-for (const d of ['js', 'css']) await cp(join(WEB, d), join(WWW, d), { recursive: true, filter: f => !/\bold\.js$/.test(f) });
+for (const d of ['js', 'css', 'administracion']) await cp(join(WEB, d), join(WWW, d), { recursive: true, filter: f => !/\bold\.js$/.test(f) });
 
 // Librerías que la web carga de internet: en la app van dentro
 const LIBS = [
@@ -49,6 +49,11 @@ const CAMBIOS = {
   'js/prueba-entrenador.js': [['Suscríbete desde 7,08 €/mes para seguir, con los +2500 ejercicios en vídeo abiertos.', 'Para seguir, tu cuenta necesita una suscripción activa.'], [' Lo que crees se conserva si te suscribes.', ''], ['Ya me he suscrito: volver a entrar', 'Volver a entrar']],
   'js/sesion-revalidar.js': [['en cuanto te suscribas vuelves a entrar con el mismo usuario y lo tienes todo igual', 'cuando tu cuenta vuelva a estar activa, entras con el mismo usuario y lo tienes todo igual']],
   'js/club-mode/cm-prueba.js': [[' Lo que cargues se conserva si contratas.', ''], ['Para contratar, habla con el administrador de tu club.', '']],
+  // El menú no aparecía nunca si se tardaba más de 20 segundos en entrar
+  'js/responsive-nav.js': [['Date.now() - t0 < 20000', 'true'],
+    [".replace(/\\s+/g, ' ').trim()", ".replace(/\\s+/g, ' ').trim().replace(/^([^\\p{L}\\p{N}\\s]+)(?=\\p{L})/u, '$1 ')"]],
+  'administracion/admin.js': [["'../registro/'", "'https://club.toplidercoach.com/registro/'"], ["'../registro/?prueba'", "'https://club.toplidercoach.com/registro/?prueba'"]],
+  'js/administracion-hub.js': [["marco.src = 'administracion/'", "marco.src = 'administracion/index.html'"]],
   'js/ej-animar-ia.js': [['S => S.comprar ?', "S => true ? '' : S.comprar ?"]]
 };
 for (const [archivo, pares] of Object.entries(CAMBIOS)) {

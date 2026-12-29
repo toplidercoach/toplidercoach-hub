@@ -272,3 +272,30 @@
   .app-nativa .stats-tabla :is(td, th) { padding: 9px 7px; font-size: 13px; }
   .app-nativa .stats-tabla td:first-child * { font-size: 13px; }
 }
+/* Pizarra en vertical: botón para girar la pantalla sin mover el teléfono */
+#app-girar { display: none; }
+@media (max-width: 599px) and (orientation: portrait) {
+  .app-nativa body.app-ve-campo:not(.tlc-drawer-open) #app-girar {
+    display: block; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(112px + var(--app-abajo)); z-index: 930;
+    min-height: 50px; padding: 0 26px; border: 0; border-radius: 12px; background: #22c55e; color: #052e16; font: 700 17px/1 system-ui, sans-serif; white-space: nowrap;
+  }
+  .app-nativa #ej-tab-pizarra::before { padding-top: 7vh; }
+  .app-nativa #ej-tab-pizarra::after { content: "La pizarra se usa en horizontal"; }
+}
+/* Chat: en el móvil se abre desde el menú y ocupa la pantalla; en tableta grande sigue el botón flotante */
+@media (max-width: 900px) {
+  .app-nativa #cm-chat-btn { display: none; }
+  .app-nativa #cm-chat-panel { position: fixed; top: calc(8px + var(--app-arriba)); bottom: calc(8px + var(--app-abajo)); left: 8px; right: 8px; width: auto; height: auto; max-height: none; }
+  .app-nativa #cm-chat-widget { z-index: 9650; }
+  .app-nativa .cm-chat-header button { min-width: 40px; min-height: 40px; font-size: 20px; }
+  .app-nativa .cm-chat-input-area textarea { font-size: 16px; }
+  #tlc-drawer .app-chat { margin-bottom: 8px; background: #172554; }
+  #tlc-drawer .app-chat span, #app-barra [data-avisos]::after { min-width: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #ef4444; color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; }
+  #tlc-drawer .app-chat span { margin-left: auto; }
+  #app-barra button { position: relative; }
+  #app-barra [data-avisos]::after { content: attr(data-avisos); position: absolute; top: 3px; left: 54%; }
+}
+/* Ventana de administración: a pantalla completa y por debajo de la barra de estado */
+@media (max-width: 700px), (max-height: 500px) { .app-nativa #tlc-adm { width: 100vw; height: 100vh; margin: 0; border: 0; border-radius: 0; } }
+@media (max-width: 700px) { .app-nativa #tlc-adm > div:first-child { padding-top: calc(8px + var(--app-arriba)); } }
+@media (max-width: 420px) { .app-nativa .cmspon-kpi .v { font-size: 18px !important; white-space: nowrap; letter-spacing: -.02em; } }

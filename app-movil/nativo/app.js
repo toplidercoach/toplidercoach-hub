@@ -6,6 +6,7 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Printer } from '@capgo/capacitor-printer';
+import { ScreenOrientation } from '@capacitor/screen-orientation';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -264,6 +265,52 @@ function seguirPestana() {
   }, true);
 }
 
+/* ---------- Chat dentro del menú: el botón flotante tapaba otros botones ---------- */
+function chatEnMenu() {
+  const poner = () => {
+    const cajon = $('#tlc-drawer'), btn = $('#cm-chat-btn'), mb = $('#app-barra [data-id="menu"]');
+    const aviso = $('#cm-chat-badge'), n = aviso && !aviso.classList.contains('hidden') ? aviso.textContent : '';
+    if (mb && (mb.dataset.avisos || '') !== n) { if (n) mb.dataset.avisos = n; else delete mb.dataset.avisos; }
+    if (!cajon || !btn || !cajon.querySelector('.hd') || cajon.querySelector('.app-chat')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'it app-chat'; b.textContent = '💬 Mensajes del club';
+    if (n) { const s = document.createElement('span'); s.textContent = n; b.appendChild(s); }
+    b.onclick = () => { cajon.querySelector('.hd button').click(); if (!$('#cm-chat-panel').classList.contains('open')) btn.click(); };
+    cajon.querySelector('.hd').after(b);
+  };
+  // El cajón se vuelve a pintar cada vez que se abre, y el aviso de mensajes cambia solo
+  let visto = null, conta = null;
+  const mira = new MutationObserver(poner);
+  const buscar = () => {
+    const c = $('#tlc-drawer'), a = $('#cm-chat-badge');
+    if (c && c !== visto) { visto = c; mira.observe(c, { childList: true }); poner(); }
+    if (a && a !== conta) { conta = a; mira.observe(a, { attributes: true, childList: true }); poner(); }
+  };
+  new MutationObserver(buscar).observe(document.body, { childList: true });
+  buscar();
+}
+
+/* ---------- Pizarra: poner la pantalla en horizontal ---------- */
+let girada = false;
+function botonGirar() {
+  const b = document.createElement('button');
+  b.id = 'app-girar'; b.type = 'button'; b.textContent = 'Poner en horizontal';
+  b.onclick = () => ScreenOrientation.lock({ orientation: 'landscape' }).then(() => { girada = true; })
+    .catch(e => { console.error('[App] Girar', e); aviso('No se pudo girar la pantalla. Gira el teléfono con el giro automático activado.'); });
+  document.body.appendChild(b);
+  const mirar = () => {
+    const piz = document.body.classList.contains('app-en-pizarra'), caja = $('#ej-tab-pizarra');
+    document.body.classList.toggle('app-ve-campo', piz && !!caja && caja.offsetHeight > 0);
+    if (girada && !piz) { // al salir de la pizarra vuelve a vertical y luego manda el teléfono
+      girada = false;
+      ScreenOrientation.lock({ orientation: 'portrait' }).then(() => setTimeout(() => { if (!girada) ScreenOrientation.unlock(); }, 1500)).catch(() => {});
+    }
+  };
+  let espera = 0;
+  new MutationObserver(() => { if (!espera) espera = setTimeout(() => { espera = 0; mirar(); }, 100); })
+    .observe($('#app-container'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+}
+
 /* ---------- Sin conexión ---------- */
 function vigilarConexion() {
   const c = document.createElement('div');
@@ -279,6 +326,9 @@ function vigilarConexion() {
 function atras() {
   if (hojas.length) { hojas[hojas.length - 1](); return; }
   if (document.body.classList.contains('tlc-drawer-open')) { $('#tlc-drawer-veil').click(); return; }
+  const adm = $('#tlc-adm[open]'), chat = $('#cm-chat-panel.open');
+  if (adm) { adm.close(); return; }
+  if (chat) { chat.querySelector('.cm-chat-header button[title="Cerrar"], .cm-chat-header button:last-child').click(); return; }
   const antes = document.body.innerHTML.length;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   if (document.body.innerHTML.length !== antes) return; // Escape ha cerrado una ventana
@@ -292,6 +342,8 @@ function arrancar() {
   montarBarra();
   vigilarTablas();
   seguirPestana();
+  botonGirar();
+  chatEnMenu();
   vigilarConexion();
   signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente
