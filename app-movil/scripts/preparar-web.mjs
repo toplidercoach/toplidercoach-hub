@@ -60,6 +60,11 @@ const CAMBIOS = {
     ['@media (max-width: 599px) { #ej-jugbar { display: none; } }', '']],
   // En un móvil las fichas pequeñas no se leen: se empieza con las medianas
   'js/ejercicios.js': [["selectedSize: 'small',", "selectedSize: Math.min(screen.width, screen.height) < 600 ? 'medium' : 'small',"]],
+  // Los nombres y mensajes del chat se pintan como texto, nunca como código
+  'js/club-mode/cm-chat.js': [['function cmChatFormatTime(', "function cmChatTexto(t) { return String(t == null ? '' : t).replace(/[&<>\"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }\nfunction cmChatFormatTime("],
+    ["                m.message +\n", "                cmChatTexto(m.message) +\n"], ["+ m.related_label +", "+ cmChatTexto(m.related_label) +"], ["' + preview + '", "' + cmChatTexto(preview) + '"],
+    ["\">' + c.name + '<", "\">' + cmChatTexto(c.name) + '<"], ["c.name.replace(/'/g, \"\\\\'\")", "cmChatTexto(c.name.replace(/[\\\\']/g, '\\\\$&'))"], ["+ initials.toUpperCase() +", "+ cmChatTexto(initials.toUpperCase()) +"],
+    ['+ targetUser.display_name +', '+ cmChatTexto(targetUser.display_name) +'], ['+ targetUser.role_name +', '+ cmChatTexto(targetUser.role_name) +']],
   // Un espacio entre el dibujo y el nombre de cada sección
   'js/responsive-nav.js': [[".replace(/\\s+/g, ' ').trim()", ".replace(/\\s+/g, ' ').trim().replace(/^([^\\p{L}\\p{N}\\s]+)(?=\\p{L})/u, '$1 ')"]],
   'administracion/admin.js': [["'../registro/'", "'https://club.toplidercoach.com/registro/'"], ["'../registro/?prueba'", "'https://club.toplidercoach.com/registro/?prueba'"]],

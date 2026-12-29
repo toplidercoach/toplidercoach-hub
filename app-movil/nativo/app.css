@@ -527,3 +527,13 @@ body.app-home #app-home { display: block; position: fixed; inset: 0; z-index: 97
 #app-dialogo form .ver + .enlace { display: block; }
 #app-dialogo .fallo { color: #b91c1c; font-weight: 600; }
 #app-dialogo .fallo:empty { display: none; }
+/* Denunciar y bloquear */
+#app-dialogo textarea { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 10px 12px; border: 1px solid #64748b; border-radius: 8px; background: #fff; color: #0f172a; font: 400 16px/1.35 system-ui, sans-serif; resize: none; }
+#app-dialogo label input[type="radio"] { accent-color: #166534; }
+#app-dialogo .lista { display: grid; gap: 10px; padding-bottom: 18px; }
+#cm-chat-header .app-mas { width: 40px; height: 40px; font-size: 22px; line-height: 1; }
+#ej-comunidad-modal .app-denunciar { margin-right: auto; padding: 9px 4px; border: 0; background: none; color: #fca5a5; font: 600 13px system-ui, sans-serif; text-decoration: underline; }
+.app-nativa #cm-chat-header { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; }
+.app-nativa #cm-chat-header > div { flex: 1 1 0 !important; width: auto !important; min-width: 0; overflow-wrap: anywhere; }
+.app-nativa #cm-chat-header > button { flex: none !important; width: 40px !important; }
+#app-dialogo h2 { overflow-wrap: anywhere; }
