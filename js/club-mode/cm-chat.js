@@ -191,11 +191,11 @@ async function cmChatMostrarLista() {
         var preview = c.lastMessage.length > 35 ? c.lastMessage.substring(0, 35) + '...' : c.lastMessage;
 
         html +=
-            '<div class="cm-chat-conv' + (c.unread > 0 ? ' has-unread' : '') + '" onclick="cmChatIniciar(\'' + c.userId + '\',\'' + c.name.replace(/'/g, "\\'") + '\',\'\')">' +
-                '<div class="cm-chat-conv-avatar">' + initials.toUpperCase() + '</div>' +
+            '<div class="cm-chat-conv' + (c.unread > 0 ? ' has-unread' : '') + '" onclick="cmChatIniciar(\'' + c.userId + '\',\'' + cmTextoClic(c.name) + '\',\'\')">' +
+                '<div class="cm-chat-conv-avatar">' + cmTexto(initials.toUpperCase()) + '</div>' +
                 '<div class="cm-chat-conv-info">' +
-                    '<div class="cm-chat-conv-name">' + c.name + '</div>' +
-                    '<div class="cm-chat-conv-preview">' + preview + '</div>' +
+                    '<div class="cm-chat-conv-name">' + cmTexto(c.name) + '</div>' +
+                    '<div class="cm-chat-conv-preview">' + cmTexto(preview) + '</div>' +
                 '</div>' +
                 '<div style="text-align:right">' +
                     '<div class="cm-chat-conv-time">' + timeStr + '</div>' +
@@ -216,8 +216,8 @@ async function cmChatAbrirConversacion(targetUser) {
     var header = document.getElementById('cm-chat-header');
     header.innerHTML =
         '<button onclick="cmChatMostrarLista()" style="font-size:18px" title="Volver">←</button>' +
-        '<div style="flex:1"><div style="color:#e2e8f0;font-size:14px;font-weight:600">' + targetUser.display_name + '</div>' +
-        (targetUser.role_name ? '<div style="color:#94a3b8;font-size:11px">' + targetUser.role_name + '</div>' : '') +
+        '<div style="flex:1"><div style="color:#e2e8f0;font-size:14px;font-weight:600">' + cmTexto(targetUser.display_name) + '</div>' +
+        (targetUser.role_name ? '<div style="color:#94a3b8;font-size:11px">' + cmTexto(targetUser.role_name) + '</div>' : '') +
         '</div>' +
         '<button onclick="cmChatToggle()" title="Cerrar">✕</button>';
 
@@ -292,13 +292,13 @@ async function cmChatCargarMensajes(otherUserId, scrollToBottom) {
         // Contexto vinculado
         var contextHtml = '';
         if (m.related_label) {
-            contextHtml = '<div class="cm-chat-msg-context">' + m.related_label + '</div>';
+            contextHtml = '<div class="cm-chat-msg-context">' + cmTexto(m.related_label) + '</div>';
         }
 
         html +=
             '<div class="cm-chat-msg ' + (isSent ? 'sent' : 'received') + '">' +
                 contextHtml +
-                m.message +
+                cmTexto(m.message) +
                 '<div class="cm-chat-msg-time">' + time + '</div>' +
             '</div>';
     });
@@ -364,6 +364,10 @@ async function cmChatContarNoLeidos() {
 
 
 // ========== HELPERS ==========
+// Lo que escribe una persona se pinta como texto. cmTextoClic: el mismo texto dentro de un onclick
+function cmTexto(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function(c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function cmTextoClic(t) { return cmTexto(String(t == null ? '' : t).replace(/[\\']/g, '\\$&').replace(/[\r\n\u2028\u2029]+/g, ' ')); }
+
 function cmChatFormatTime(dateStr) {
     var now = new Date();
     var date = new Date(dateStr);
