@@ -16,8 +16,7 @@ var cmScMiembros = [];
 var cmScEditandoPartido = null;
 
 // --- API-Football ---
-var CMSC_API_KEY = '0bc5ef5776a4f9f1d0eb225b901874ed';
-var CMSC_API_BASE = 'https://v3.football.api-sports.io';
+// La clave está en el servidor (servidor/funcion-servidor.ts)
 var CMSC_API_PLAN = 'free'; // 'free' = temporadas 2022-2024, sin parametro last | 'paid' = temporada actual, todos los parametros
 
 var CMSC_FORMACIONES = ['1-4-3-3','1-4-4-2','1-3-5-2','1-4-2-3-1','1-3-4-3','1-4-1-4-1','1-5-3-2','1-4-3-2-1','1-3-1-5-1'];
@@ -2638,12 +2637,7 @@ async function cmScCambiarEstadoGasto(reportId, nuevoEstado) {
 // ============================================================
 
 async function cmScApiFetch(endpoint) {
-    var res = await fetch(CMSC_API_BASE + endpoint, {
-        method: 'GET',
-        headers: { 'x-apisports-key': CMSC_API_KEY }
-    });
-    if (!res.ok) throw new Error('API-Football error: ' + res.status);
-    var data = await res.json();
+    var data = await tlcServidorDatos('futbol', { ruta: endpoint });
     if (data.errors && Object.keys(data.errors).length > 0) {
         throw new Error(Object.values(data.errors).join(', '));
     }

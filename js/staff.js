@@ -2,7 +2,6 @@
 // Asistentes IA: Johan, Valeri, Arrigo. Integración Groq API
 
  // ========== TU CUERPO TÉCNICO (IA) ==========
-const GROQ_API_KEY = CONFIG.GROQ_API_KEY;
 
 const staffConfig = {
     johan: {
@@ -613,7 +612,7 @@ contextoEjercicios += `\n`;
         messagesDiv.innerHTML += `
             <div class="chat-message assistant">
                 <div class="avatar" style="background: #ef4444;">⚠️</div>
-                <div class="contenido" style="color: #dc2626;">Lo siento, ha ocurrido un error. Inténtalo de nuevo.</div>
+                <div class="contenido" style="color: #dc2626;">${/sesión|límite|saturado/.test(error.message) ? error.message : 'Lo siento, ha ocurrido un error. Inténtalo de nuevo.'}</div>
             </div>
         `;
         console.error('Error Groq:', error);
@@ -622,29 +621,13 @@ contextoEjercicios += `\n`;
     messagesDiv.scrollTop = messagesDiv.scrollHeight;
 }
 async function llamarGroq(systemPrompt, messages) {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${GROQ_API_KEY}`,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            model: 'openai/gpt-oss-120b',
-            messages: [
-                { role: 'system', content: systemPrompt },
-                ...messages
-            ],
-            temperature: 0.7,
-            max_tokens: 2500
-        })
+    // La clave de la IA está en el servidor (servidor/funcion-servidor.ts)
+    const data = await tlcServidorDatos('ia', {
+        messages: [{ role: 'system', content: systemPrompt }, ...messages],
+        temperature: 0.7,
+        max_tokens: 2500
     });
-    
-    if (!response.ok) {
-        throw new Error('Error en la API de Groq');
-    }
-    
-    const data = await response.json();
-    return data.choices[0].message.content;
+    return data.texto;
 }
 
 function formatearRespuesta(texto) {

@@ -3615,15 +3615,7 @@ async function ejSubirThumbnail(ejercicioId) {
     if (!svgEl) return null;
     try {
         const svgData = new XMLSerializer().serializeToString(svgEl);
-        const res = await fetch('https://toplidercoach.com/wp-content/uploads/ejercicios/upload-thumbnail.php', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer toplider_thumb_2026'
-            },
-            body: JSON.stringify({ svg: svgData, id: String(ejercicioId) })
-        });
-        const data = await res.json();
+        const data = await tlcServidorDatos('miniatura', { svg: svgData, id: String(ejercicioId) });
         return data.ok ? data.url : null;
     } catch (e) {
         console.warn('Error subiendo thumbnail:', e);
@@ -5898,15 +5890,13 @@ async function ejVideoSubir(blob, id) {
         rd.readAsDataURL(blob);
     });
     var cuerpo = JSON.stringify({ video: base64, id: String(id) });
-    var cab = { 'Content-Type': 'application/json', 'Authorization': 'Bearer toplider_thumb_2026' };
-    var res;
+    var data;
     try {
-        res = await fetch('https://gpu.toplidercoach.com/upload-video', { method: 'POST', headers: cab, body: cuerpo });
-        if (!res.ok) throw new Error('GPU HTTP ' + res.status);
+        data = await tlcServidorDatos('video', cuerpo);
+        if (!data.ok) throw new Error(data.error);
     } catch (e) {
-        res = await fetch('https://toplidercoach.com/wp-content/uploads/ejercicios/upload-video.php', { method: 'POST', headers: cab, body: cuerpo });
+        data = await tlcServidorDatos('video-web', cuerpo);
     }
-    var data = await res.json();
     if (!data.ok) throw new Error(data.error || 'El servidor no ha admitido el vídeo');
     return data.url;
 }
@@ -6060,20 +6050,16 @@ async function ejExportarAnimacionGrabada() {
             rd.readAsDataURL(blob);
         });
         console.log('Enviando al servidor, tamaño:', base64.length);
-        var gpuUrl = 'https://gpu.toplidercoach.com/upload-video';
-        var cpuUrl = 'https://toplidercoach.com/wp-content/uploads/ejercicios/upload-video.php';
         var uploadBody = JSON.stringify({ video: base64, id: String(ejEditandoId) });
-        var uploadHeaders = { 'Content-Type': 'application/json', 'Authorization': 'Bearer toplider_thumb_2026' };
-        var res;
+        var data;
         try {
-            res = await fetch(gpuUrl, { method: 'POST', headers: uploadHeaders, body: uploadBody });
-            if (!res.ok) throw new Error('GPU HTTP ' + res.status);
+            data = await tlcServidorDatos('video', uploadBody);
+            if (!data.ok) throw new Error(data.error);
             console.log('Video procesado por GPU');
         } catch(gpuErr) {
             console.warn('GPU falló, usando CPU:', gpuErr.message);
-            res = await fetch(cpuUrl, { method: 'POST', headers: uploadHeaders, body: uploadBody });
+            data = await tlcServidorDatos('video-web', uploadBody);
         }
-        const data = await res.json();
         if (data.ok) {
             await supabaseClient.from('custom_exercises').update({ animation_url: data.url }).eq('id', ejEditandoId);
             const idx = ejBancoCache.findIndex(x => x.id === ejEditandoId);
