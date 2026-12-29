@@ -82,6 +82,7 @@
     }
 
     function montar(caja, d) {
+        if (!d.fases || !d.fases.length) d.fases = [{ f: 0, t: '' }];
         var n = d.F.length - 1, t = 0, on = false, ul = 0, fz = -1, vis = 0, giro = 0, V = null, dir = [], ant = 0, tk = 0, foco = 0, M = [];
         caja.innerHTML = '<div class="eja-vista" role="group" aria-label="Vista"><button type="button" data-v="0">Pizarra</button><button type="button" data-v="1">3D</button><button type="button" data-v="2">3D de cerca</button><button type="button" class="eja-pc">Pantalla completa</button></div>'
             + '<div class="eja-p"><div class="eja-l"><svg viewBox="0 0 800 500" role="img" aria-label="Animación del ejercicio en la pizarra"></svg><canvas hidden></canvas></div><p class="eja-fase"></p></div>'
@@ -197,7 +198,12 @@
     }
 
     // En la ficha, la imagen se convierte en el reproductor. En la lista, una etiqueta avisa de que tiene animacion
-    function idDe(img) { var m = img && img.src.indexOf(BASE) === 0 && /(\d+)\.jpg/.exec(img.src.slice(BASE.length)); return m && m[1]; }
+    var SUBIDOS = typeof SUPABASE_URL === 'undefined' ? '' : SUPABASE_URL + '/storage/v1/object/public/animados/';
+    function idDe(img) {
+        if (!img) return null;
+        var b = img.src.indexOf(BASE) === 0 ? BASE : (SUBIDOS && img.src.indexOf(SUBIDOS) === 0 ? SUBIDOS : ''), m = b && /^(\d+)\.jpg/.exec(img.src.slice(b.length));
+        return m && lista[m[1]] ? m[1] : null;
+    }
     // El video de siempre se ve en la web: enlace grande bajo la imagen y que hacer si no se abre
     var NOTA = 'Se abre en toplidercoach.com. Si allí no ves el vídeo, entra en la web con tu usuario y vuelve a pulsar aquí.';
     function video(tras, a) {

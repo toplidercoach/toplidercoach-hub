@@ -127,7 +127,7 @@ async function aPizarra(id, deCero) {
   } catch (e) { console.error(e); return enFicha('No se ha podido abrir el ejercicio (' + (base ? 'servidor: ' : 'borrador: ') + (e && e.message) + '). Vuelve a intentarlo.'); }
   if (!base || !base.board_data) return enFicha('El borrador de este ejercicio no está disponible.');
   const corregido = !!bd; bd = bd || base.board_data;
-  if (deCero === 'inicial') { bd = JSON.parse(JSON.stringify(base.board_data)); bd.animFrames = bd.animFrames.slice(0, 1); bd.guion = []; }
+  if (deCero === 'inicial') { bd = JSON.parse(JSON.stringify(base.board_data)); bd.animFrames = bd.animFrames.slice(0, 1); bd.guion = (bd.guion || []).filter(g => g.f === 0); }
   cerrarPanel();
   try { const t = document.querySelector('.main-tab.pizarra'); if (t && typeof cambiarModulo === 'function' && !document.getElementById('modulo-pizarra').classList.contains('active')) cambiarModulo('pizarra', t); } catch (e) { console.error(e); }
   for (let i = 0; i < 40 && !(document.getElementById('ej-tab-pizarra') && typeof ejP !== 'undefined'); i++) await new Promise(r => setTimeout(r, 100));
@@ -223,7 +223,7 @@ async function subir() {
     const n = bd.animFrames.length; bd.guion = actual.guion.filter(g => g.f < n);
     const viejo = await (await fetch(`${BASE}${actual.id}.json?v=${lista[actual.id].version || 1}`)).json(), base = await (await fetch(`${BASE}pizarra/${actual.id}.json?v=${lista[actual.id].version || 1}`)).json();
     const F = bd.animFrames.map(f => ({ players: f.players.map(o => ({ id: o.id, x: o.x, y: o.y })), equipment: f.equipment.map(o => ({ id: o.id, x: o.x, y: o.y })), trajectories: f.trajectories || [] }));
-    const dib = svgDe(bd), datos = { dur: Math.round((ejP.playSpeed || 800) * 1.2), fases: bd.guion, d3: d3De(bd, F, dib.col, viejo.d3, base.board_data), F, svg: dib.html };
+    const dib = svgDe(bd), datos = { dur: Math.round((ejP.playSpeed || 800) * 1.2), fases: bd.guion.length && bd.guion[0].f === 0 ? bd.guion : [{ f: 0, t: actual.titulo || '' }].concat(bd.guion), d3: d3De(bd, F, dib.col, viejo.d3, base.board_data), F, svg: dib.html };
     const imagen = await aJpg(dib.html);
     const r = await llamar({ accion: 'publicar', id: +actual.id, board_data: bd, datos, imagen });
     if (r.error) throw new Error(r.error);
