@@ -31,6 +31,13 @@
     <link rel="stylesheet" href="css/responsive.css">
     <link rel="stylesheet" href="css/sidebar.css">
 <style>
+  .clave-ojo{position:relative;margin-bottom:15px}
+  .login-box .clave-ojo input{margin-bottom:0;padding-right:54px}
+  .login-box .ver-clave{position:absolute;top:0;right:2px;bottom:0;width:48px;padding:0;display:grid;place-items:center;background:none;color:#6b7280;box-shadow:none;border-radius:10px}
+  .login-box .ver-clave:hover{transform:none;box-shadow:none;color:#1f2937}
+  .login-box .ver-clave:focus-visible{outline:2px solid #667eea;outline-offset:-4px}
+  .ver-clave.visible .raya{display:none}
+  .clave-ojo input::-ms-reveal{display:none}
   .main-tabs{overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:thin;scrollbar-color:#334155 transparent;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
   .main-tabs::-webkit-scrollbar{height:4px}
   .main-tabs::-webkit-scrollbar-track{background:transparent}
@@ -49,7 +56,14 @@
             </div>
             <div id="login-error" class="login-error"></div>
             <input type="text" id="username" name="hub-toplider-username" autocomplete="username" placeholder="Usuario o email">
-            <input type="password" id="password" name="hub-toplider-password" autocomplete="current-password" placeholder="Contraseña">
+            <div class="clave-ojo"><input type="password" id="password" name="hub-toplider-password" autocomplete="current-password" placeholder="Contraseña"><button type="button" class="ver-clave" aria-label="Ver la contraseña" title="Ver la contraseña" onclick="verClaveAcceso(this)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="raya" d="M4 20 20 4"/></svg></button></div>
+            <script>
+            function verClaveAcceso(b) {
+                var p = document.getElementById('password'), ver = p.type === 'password', t = ver ? 'Ocultar la contraseña' : 'Ver la contraseña';
+                p.type = ver ? 'text' : 'password';
+                b.classList.toggle('visible', ver); b.setAttribute('aria-label', t); b.title = t;
+            }
+            </script>
             <button onclick="login()">Iniciar Sesión</button>
         </div>
     </div>

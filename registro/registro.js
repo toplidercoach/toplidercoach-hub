@@ -23,6 +23,18 @@ function el(t, p, h) {
   [].concat(h === undefined ? [] : h).forEach(function (x) { if (x !== null && x !== undefined) e.append(x); });
   return e;
 }
+// Campo de contraseña con el ojo para verla
+function conOjo(p) {
+  var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), b;
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+  [['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'], ['M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'], ['M4 20 20 4', 'raya']].forEach(function (d) { var r = document.createElementNS(NS, 'path'); r.setAttribute('d', d[0]); if (d[1]) r.setAttribute('class', d[1]); s.append(r); });
+  p.setAttribute('aria-label', 'Contraseña');
+  b = el('button', { type: 'button', class: 'ver', 'aria-label': 'Ver la contraseña', title: 'Ver la contraseña', onclick: function () {
+    var ver = p.type === 'password', t = ver ? 'Ocultar la contraseña' : 'Ver la contraseña';
+    p.type = ver ? 'text' : 'password'; b.classList.toggle('visible', ver); b.setAttribute('aria-label', t); b.title = t;
+  } }, s);
+  return el('span', { class: 'ojo' }, [p, b]);
+}
 function dia(f) { return new Date(f).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', year: 'numeric' }); }
 function dato(k, v) { if (!PRUEBA) k += '-real'; try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
 function enviar(url, datos, token) {
@@ -58,7 +70,7 @@ function alta(volver, opciones) {
   }
   cod.addEventListener('input', function () { dice.textContent = ''; if (dto) { dto = null; pintarPrecios(); } });
   cod.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ponerCodigo(); } });
-  function campo(t, p, nota) { return el('label', {}, [t, el('input', p), nota ? el('small', {}, nota) : null]); }
+  function campo(t, p, nota) { var i = el('input', p); return el('label', {}, [t, p.type === 'password' ? conOjo(i) : i, nota ? el('small', {}, nota) : null]); }
   var f = el('form', { novalidate: '', onsubmit: function (ev) {
     ev.preventDefault(); m.textContent = '';
     var d = Object.fromEntries(new FormData(f)); d.accion = 'crear'; d.pase = dato('pase'); d.acepta = !!d.acepta; if (volver) d.token = volver;
@@ -84,7 +96,7 @@ function alta(volver, opciones) {
   ]);
   poner([el('h1', {}, volver ? 'Vuelve a TopLiderCoach' : 'Crea tu cuenta'), volver ? null : el('p', { class: 'gris' }, ['¿Ya tienes cuenta? ', el('a', { href: enlace('cuenta') }, 'Entra aquí'), '.']), f].filter(Boolean));
   if (q.get('codigo')) { cod.value = q.get('codigo').slice(0, 30); ponerCodigo(); }
-  (opciones ? Promise.resolve(opciones) : funcion({ accion: 'opciones', pase: dato('pase') })).then(function (o) { if (!o.paypal) { pp.disabled = true; ppT.textContent = 'Todavía no está preparado'; } if (!o.tarjeta) m.textContent = ERROR.falta_stripe; }).catch(function (e) { m.textContent = queja(e); });
+  (opciones ? Promise.resolve(opciones) : funcion({ accion: 'opciones', pase: dato('pase') })).then(function (o) { if (!o.paypal) { pp.disabled = true; pp.parentNode.hidden = true; pp.parentNode.style.display = 'none'; } if (!o.tarjeta) m.textContent = ERROR.falta_stripe; }).catch(function (e) { m.textContent = queja(e); });
 }
 
 /* ---------- Al volver del pago ---------- */
@@ -104,7 +116,7 @@ function entrar(aviso) {
     ev.preventDefault(); b.disabled = true; m.textContent = '';
     enviar('/auth/v1/token?grant_type=password', { email: c.value.trim(), password: p.value }).then(function (j) { dato('cuenta', j.access_token); return cuenta(); })
       .catch(function (e) { b.disabled = false; m.textContent = e.estado === 400 ? 'El correo o la contraseña no son correctos.' : 'No se ha podido entrar. Prueba otra vez en un momento.'; });
-  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', p])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: enlace('olvido') }, '¿Has olvidado la contraseña?')), el('p', { class: 'gris' }, ['¿Te suscribiste en toplidercoach.com? Tu cuenta sigue ', el('a', { href: 'https://toplidercoach.com/registrarse/tu-membresia/' }, 'en la web'), '.'])]);
+  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', conOjo(p)])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: enlace('olvido') }, '¿Has olvidado la contraseña?')), el('p', { class: 'gris' }, ['¿Te suscribiste en toplidercoach.com? Tu cuenta sigue ', el('a', { href: 'https://toplidercoach.com/registrarse/tu-membresia/' }, 'en la web'), '.'])]);
   c.focus();
 }
 function olvido() {
@@ -125,7 +137,7 @@ function claveNueva(codigo) {
       .then(function (t) { return fetch(BASE + '/auth/v1/user', { method: 'PUT', headers: { apikey: CLAVE, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: p.value }) }); })
       .then(function (r) { if (r.ok) return; return r.json().then(function (j) { if (j.error_code !== 'same_password') throw new Error('error'); }); })
       .then(function () { dato('cuenta', sesion); return cuenta(); }).catch(function (e) { b.disabled = false; m.textContent = queja(e); });
-  } }, [el('div', { class: 'campos' }, el('label', {}, ['Contraseña nueva', p, el('small', {}, '8 caracteres o más.')])), el('div', { class: 'pagar' }, [m, b])])]);
+  } }, [el('div', { class: 'campos' }, el('label', {}, ['Contraseña nueva', conOjo(p), el('small', {}, '8 caracteres o más.')])), el('div', { class: 'pagar' }, [m, b])])]);
   p.focus();
 }
 function cuenta(datos) {
@@ -136,6 +148,7 @@ function cuenta(datos) {
     function boton(clase, texto, hecho) { var b = el('button', { type: 'button', class: clase, onclick: function () { hecho(b); } }, texto); return b; }
     if (d.estado === 'cancelado') bot.push(boton('btn', 'Volver a suscribirme', function () { alta(t); }));
     else {
+      if (d.falta_direccion) bot.push(boton('btn', 'Completar mi dirección', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
       if (d.via === 'tarjeta') bot.push(boton('btn dos', 'Cambiar tarjeta y ver facturas', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
       if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function (b) {
         if (b.dataset.seguro) return hacer('cancelar', b, cuenta);
@@ -145,6 +158,7 @@ function cuenta(datos) {
     bot.push(boton('btn dos', 'Salir', function () { fetch(BASE + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + t } }).catch(function () {}); dato('cuenta', null); entrar(); }));
     var est = d.estado === 'cancelado' ? 'Terminada' : d.estado === 'pago_fallido' ? 'Ha fallado el último cobro. Cambia la tarjeta para no perder el acceso' : d.se_cancela ? 'Cancelada. Tienes acceso hasta el ' + dia(d.acceso_hasta) : 'Activa. Se renueva el ' + dia(d.acceso_hasta);
     poner([el('h1', {}, 'Tu cuenta'), el('p', { class: d.entra ? 'bien' : 'mal' }, d.entra ? 'Tienes acceso al planificador.' : 'Ahora mismo no tienes acceso al planificador.'),
+      d.falta_direccion ? el('p', { class: 'mal' }, 'Nos falta tu dirección de facturación para calcular el IVA. Pulsa «Completar mi dirección» y escribe al menos tu país y tu código postal. El precio no cambia.') : null,
       el('dl', {}, [['Nombre', d.nombre], ['Correo', d.correo], ['Plan', NOMBRE[d.plan]], ['Pagas con', d.via === 'tarjeta' ? 'Tarjeta' : 'PayPal'], ['Suscripción', est]].flatMap(function (x) { return [el('dt', {}, x[0]), el('dd', {}, x[1])]; })),
       m, el('div', { class: 'botones' }, bot), d.pagos.length ? el('h2', {}, 'Tus pagos') : null,
       d.pagos.length ? el('table', {}, el('tbody', {}, d.pagos.map(function (p) { return el('tr', {}, [el('td', {}, dia(p.fecha)), el('td', {}, { cobrado: 'Cobrado', fallido: 'No se pudo cobrar', devuelto: 'Devuelto' }[p.estado]), el('td', {}, eur.format(p.importe))]); }))) : null].filter(Boolean));

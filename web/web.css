@@ -283,3 +283,9 @@ html{scroll-behavior:auto}
 #tlc .legal li{margin:0 0 8px}
 #tlc .legal blockquote{margin:0 0 16px;padding-left:18px;border-left:3px solid #1E7A41;font-style:italic}
 #tlc .legal a{color:#0F5630}
+/* Móvil: «Iniciar sesión» arriba, a la derecha del escudo; las pestañas pasan a la segunda línea */
+@media (max-width:640px){
+#tlc header{gap:4px 14px!important}
+#tlc header>a.ancho:not(.boton){display:inline-flex!important;align-items:center;margin-left:auto;min-height:44px;padding:0 14px!important;border:2px solid #FFFFFF;border-radius:6px;font-size:16px!important;font-weight:600;text-decoration:none;white-space:nowrap}
+#tlc header nav{order:1;flex-basis:100%}
+}
