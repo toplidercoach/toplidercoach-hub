@@ -6,7 +6,8 @@ const { APPLE_CLAVE = '', APPLE_CLAVE_ID = '', APPLE_EMISOR = '' } = process.env
 const para = t => { console.log('::error::' + t); process.exit(1); };
 const id = APPLE_CLAVE_ID.trim(), iss = APPLE_EMISOR.trim();
 if (!APPLE_CLAVE.trim() && !id && !iss) { console.log('::notice::Todavía no están las claves de Apple: se comprueba que la app compila, sin firmarla.'); process.exit(0); }
-if (!APPLE_CLAVE.trim() || !id || !iss) para('Falta algún secreto de Apple: APPLE_CLAVE, APPLE_CLAVE_ID o APPLE_EMISOR.');
+const faltan = Object.entries({ APPLE_CLAVE: APPLE_CLAVE.trim(), APPLE_CLAVE_ID: id, APPLE_EMISOR: iss }).filter(x => !x[1]).map(x => x[0]);
+if (faltan.length) para('Falta en los secretos de GitHub: ' + faltan.join(', '));
 if (!/^[A-Z0-9]{10}$/.test(id)) para('APPLE_CLAVE_ID debe tener 10 letras y números.');
 if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(iss)) para('APPLE_EMISOR no tiene la forma del Issuer ID (36 caracteres con guiones).');
 let k; try { k = createPrivateKey(APPLE_CLAVE.trim()); } catch (e) { para('APPLE_CLAVE no está completa. Hay que pegar todo el archivo .p8, también la primera y la última línea.'); }

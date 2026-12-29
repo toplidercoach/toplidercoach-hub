@@ -1,1 +1,2 @@
 Cada línea nueva pide un archivo firmado para App Store. Solo se envía a TestFlight si la última línea termina en «subir».
+2026-12-29 comprobar las claves y firmar
