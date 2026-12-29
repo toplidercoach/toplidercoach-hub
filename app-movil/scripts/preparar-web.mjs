@@ -56,9 +56,8 @@ const CAMBIOS = {
     ['@media (max-width: 599px) { #ej-jugbar { display: none; } }', '']],
   // En un móvil las fichas pequeñas no se leen: se empieza con las medianas
   'js/ejercicios.js': [["selectedSize: 'small',", "selectedSize: Math.min(screen.width, screen.height) < 600 ? 'medium' : 'small',"]],
-  // El menú no aparecía nunca si se tardaba más de 20 segundos en entrar
-  'js/responsive-nav.js': [['Date.now() - t0 < 20000', 'true'],
-    [".replace(/\\s+/g, ' ').trim()", ".replace(/\\s+/g, ' ').trim().replace(/^([^\\p{L}\\p{N}\\s]+)(?=\\p{L})/u, '$1 ')"]],
+  // Un espacio entre el dibujo y el nombre de cada sección
+  'js/responsive-nav.js': [[".replace(/\\s+/g, ' ').trim()", ".replace(/\\s+/g, ' ').trim().replace(/^([^\\p{L}\\p{N}\\s]+)(?=\\p{L})/u, '$1 ')"]],
   'administracion/admin.js': [["'../registro/'", "'https://club.toplidercoach.com/registro/'"], ["'../registro/?prueba'", "'https://club.toplidercoach.com/registro/?prueba'"]],
   'js/administracion-hub.js': [["marco.src = 'administracion/'", "marco.src = 'administracion/index.html'"]],
   'js/ej-animar-ia.js': [['S => S.comprar ?', "S => true ? '' : S.comprar ?"]]
