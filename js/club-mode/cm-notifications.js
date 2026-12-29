@@ -205,10 +205,10 @@ async function cmNotifCargar() {
 
             html +=
                 '<div class="cm-notif-item ' + (isRead ? 'read' : 'unread') + '" onclick="cmNotifMarcarLeida(\'' + n.id + '\', this)">' +
-                    '<div class="cm-notif-icon ' + iconClass + '">' + iconEmoji + '</div>' +
+                    '<div class="cm-notif-icon ' + cmTexto(iconClass) + '">' + iconEmoji + '</div>' +
                     '<div class="cm-notif-content">' +
-                        '<div class="cm-notif-title">' + n.title + '</div>' +
-                        (n.message ? '<div class="cm-notif-msg">' + n.message + '</div>' : '') +
+                        '<div class="cm-notif-title">' + cmTexto(n.title) + '</div>' +
+                        (n.message ? '<div class="cm-notif-msg">' + cmTexto(n.message) + '</div>' : '') +
                         '<div class="cm-notif-time">' + timeAgo + '</div>' +
                     '</div>' +
                 '</div>';

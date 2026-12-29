@@ -236,13 +236,13 @@ function cmPresRenderUser(u) {
 
     var esYo = usuario && u.wp_user_id === cmIdentidad();
     var nombreDisplay = u.display_name + (esYo ? ' (tu)' : '');
-    var clickChat = esYo ? '' : ' onclick="cmPresCerrarPanel();cmChatIniciar(\'' + u.wp_user_id + '\',\'' + u.display_name.replace(/'/g, "\\'") + '\',\'' + (u.role_name || '').replace(/'/g, "\\'") + '\')" style="cursor:pointer" title="Enviar mensaje"';
+    var clickChat = esYo ? '' : ' onclick="cmPresCerrarPanel();cmChatIniciar(\'' + u.wp_user_id + '\',\'' + cmTextoClic(u.display_name) + '\',\'' + cmTextoClic(u.role_name) + '\')" style="cursor:pointer" title="Enviar mensaje"';
 
     return '<div class="cm-pres-user"' + clickChat + '>' +
-        '<div class="cm-pres-avatar">' + initials + '</div>' +
+        '<div class="cm-pres-avatar">' + cmTexto(initials) + '</div>' +
         '<div class="cm-pres-info">' +
-            '<div class="cm-pres-name">' + nombreDisplay + '</div>' +
-            '<div class="cm-pres-role">' + (u.role_name || '') + (esYo ? '' : ' · Clic para chatear') + '</div>' +
+            '<div class="cm-pres-name">' + cmTexto(nombreDisplay) + '</div>' +
+            '<div class="cm-pres-role">' + cmTexto(u.role_name) + (esYo ? '' : ' · Clic para chatear') + '</div>' +
         '</div>' +
         '<div class="cm-pres-status ' + u._status + '"></div>' +
     '</div>';
