@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "467608816030",
+    "project_id": "toplidercoach",
+    "storage_bucket": "toplidercoach.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:467608816030:android:2d4f5bff6137f924b12e8f",
+        "android_client_info": {
+          "package_name": "com.toplidercoach.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "467608816030-1lcq403injrbgt33c66uq10tcjddtb9o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2YpjeuvrR_Elvi-ObZPdejNn26ZhYZww"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "467608816030-1lcq403injrbgt33c66uq10tcjddtb9o.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:467608816030:android:d3a05d86f08d5eb8b12e8f",
+        "android_client_info": {
+          "package_name": "com.toplidercoach.app.prueba"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "467608816030-1lcq403injrbgt33c66uq10tcjddtb9o.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2YpjeuvrR_Elvi-ObZPdejNn26ZhYZww"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "467608816030-1lcq403injrbgt33c66uq10tcjddtb9o.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -23,5 +23,5 @@ Las claves de firma no se guardan nunca en este repositorio, porque es público.
 - En el móvil: `nativo/avisos.js`. Pregunta a partir de la segunda entrada; se cambia en Menú, «Notificaciones». Quien ya dio permiso en la app anterior se apunta solo al abrir esta.
 - En la web: `administracion/` (vistas «Uso de la app» y «Notificaciones»).
 - Servidor: `servidor/app_avisos.sql` y la función `servidor/app-avisos/`. **Sin activar** en la base de datos real.
-- Para que salgan hacen falta: secretos de Supabase `APPLE_AVISOS_CLAVE`, `APPLE_AVISOS_ID` (iPhone) y `GOOGLE_AVISOS` (Android), y el archivo `android/app/google-services.json` de Firebase. Sin ese archivo, la app de Android no intenta apuntarse, porque se cerraría.
+- Para que salgan hacen falta: secretos de Supabase `APPLE_AVISOS_CLAVE`, `APPLE_AVISOS_ID` (iPhone) y `GOOGLE_AVISOS` (Android), y el archivo `android/app/google-services.json` de Firebase. Si se descarga otra vez, dejar solo la clave que acepta `firebaseinstallations.googleapis.com` (Firebase pone dos, la app usa la primera y a esa Google le contesta 403). Sin ese archivo, la app de Android no intenta apuntarse, porque se cerraría.
 - La app manda el uso con origen `app-android` o `app-iphone`; antes salía como `localhost`.
