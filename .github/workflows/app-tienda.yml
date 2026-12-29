@@ -28,9 +28,19 @@ jobs:
           CLAVE_ARCHIVO: ${{ runner.temp }}/subida.p12
         run: |
           if [ -z "$CLAVE" ] || [ -z "$CLAVE_CONTRASENA" ]; then echo "Faltan ANDROID_CLAVE o ANDROID_CONTRASENA en los secretos de GitHub"; exit 1; fi
-          printf '%s' "$CLAVE" | base64 -d > "$CLAVE_ARCHIVO"
+          trap 'rm -f "$CLAVE_ARCHIVO"' EXIT
+          if ! printf '%s' "$CLAVE" | tr -d '[:space:]' | base64 -d > "$CLAVE_ARCHIVO" 2>/dev/null; then echo "::error::ANDROID_CLAVE no está bien pegada: no es el texto que da la página"; exit 1; fi
+          if ! openssl asn1parse -inform DER -in "$CLAVE_ARCHIVO" -noout 2>/dev/null; then echo "::error::ANDROID_CLAVE está incompleta o no es la clave"; exit 1; fi
+          if ! keytool -list -storetype PKCS12 -keystore "$CLAVE_ARCHIVO" -storepass:env CLAVE_CONTRASENA -alias subida >/dev/null 2>&1; then echo "::error::ANDROID_CONTRASENA no abre la clave"; exit 1; fi
+          huella() { sed -n 's/.*SHA1: *//p' | head -1; }
+          DE_LA_CLAVE=$(keytool -list -v -storetype PKCS12 -keystore "$CLAVE_ARCHIVO" -storepass:env CLAVE_CONTRASENA -alias subida | huella)
           ./gradlew bundleRelease --no-daemon
-          rm -f "$CLAVE_ARCHIVO"
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" | grep -q 'jar verified' || { echo "::error::El archivo no ha quedado firmado"; exit 1; }
+          DEL_ARCHIVO=$(keytool -printcert -jarfile "$AAB" | huella)
+          [ -n "$DE_LA_CLAVE" ] && [ "$DE_LA_CLAVE" = "$DEL_ARCHIVO" ] || { echo "::error::El archivo está firmado con otra clave"; exit 1; }
+          # La huella es pública: es la que enseña Play Console en «Certificado de la clave de subida»
+          echo "::notice::Firmado bien. Huella SHA-1 de la clave de subida: $DEL_ARCHIVO"
       - uses: actions/upload-artifact@v4
         with:
           name: app-google-play
