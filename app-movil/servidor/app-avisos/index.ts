@@ -5,6 +5,7 @@
 //   crear  { id, titulo, texto, destino, publico, plataforma, idioma, cuando }   cuando: 'AAAA-MM-DDTHH:MM' en hora de España, o nada para ahora
 //   anular { id }               -> solo si todavía no ha empezado a salir
 //   uso    { dias }
+// claves -> si Apple y Google aceptan las claves; no enseña nada de ellas ni manda nada
 // enviar -> lo llama la base de datos cada minuto si hay algo pendiente. Solo manda lo que ya está creado.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { claves, mandar, type Envio } from './moviles.ts';
@@ -71,6 +72,7 @@ Deno.serve(async (req) => {
     const t = await req.text(); if (t.length > 10000) return json({ error: 'grande' }, 413);
     const p = JSON.parse(t || '{}');
     if (p.accion === 'enviar') return json(await enviar());
+    if (p.accion === 'claves') return json(await claves()); // solo dice si las tiendas las aceptan
     const autor = await administrador(req);
     if (p.accion === 'panel') { const [x, c] = await Promise.all([bd.rpc('app_avisos_panel', { p_autor: autor }), claves()]); return json({ ...(bien(x) as any), claves: c }); }
     if (p.accion === 'contar') { const l = bien(await bd.rpc('app_destinatarios_cuenta', filtro(p, autor))); return json(l); }
