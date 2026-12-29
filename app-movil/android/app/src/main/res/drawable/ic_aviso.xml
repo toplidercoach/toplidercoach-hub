@@ -1,0 +1,6 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="240" android:viewportHeight="240">
+    <!-- El balón en blanco: Android pinta de un solo color el icono de las notificaciones -->
+    <group android:translateX="120" android:translateY="120">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M-100 0A100 100 0 1 1 100 0A100 100 0 1 1 -100 0Z M0.0 -33.0L31.4 -10.2L19.4 26.7L-19.4 26.7L-31.4 -10.2Z M0.0 -63.0L-27.3 -79.4L-22.5 -97.4A100 100 0 0 1 22.5 -97.4L27.3 -79.4Z M59.9 -19.5L67.1 -50.6L85.7 -51.5A100 100 0 0 1 99.6 -8.7L84.0 1.5Z M37.0 51.0L68.8 48.2L75.5 65.6A100 100 0 0 1 39.1 92.1L24.6 80.3Z M-37.0 51.0L-24.6 80.3L-39.1 92.1A100 100 0 0 1 -75.5 65.6L-68.8 48.2Z M-59.9 -19.5L-84.0 1.5L-99.6 -8.7A100 100 0 0 1 -85.7 -51.5L-67.1 -50.6Z" />
+    </group>
+</vector>

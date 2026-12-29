@@ -29,6 +29,7 @@ export function ventana(titulo, html, alCerrar) {
   return v;
 }
 // Botón atrás de Android: devuelve true si había una ventana
+export const hayVentana = () => !!abierta;
 export const cerrarDialogo = () => { if (abierta) abierta(); };
 export function atrasDialogo() { if (!abierta) return false; abierta(); return true; }
 
@@ -149,7 +150,7 @@ export function montarPermisos(u) {
   function poner() {
     if (!$('.it', visto) || $('.app-cuenta', visto)) return;
     const t = document.createElement('div'); t.className = 'grp app-cuenta'; t.textContent = 'Tu cuenta'; visto.append(t);
-    const u = quien(), ops = [['Permiso de inteligencia artificial', verPermiso]];
+    const u = quien(), ops = [['Notificaciones', util.avisos], ['Permiso de inteligencia artificial', verPermiso]];
     if (util.gestionar) ops.unshift(['Gestionar suscripción de ' + util.tienda, util.gestionar]);
     ops.push(['Eliminar mi cuenta', u && u.demo ? () => util.aviso('Esta es la cuenta de demostración y no se puede eliminar.') : verBorrado]);
     ops.forEach(([n, f]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.textContent = n; b.onclick = () => { cerrarMenu(); f(); }; visto.append(b); });

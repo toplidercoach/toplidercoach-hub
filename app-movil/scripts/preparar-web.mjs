@@ -1,6 +1,7 @@
 // Copia el planificador (la web) dentro de la app, en la carpeta www.
 // El código de la web no se cambia: aquí solo se añade lo que necesita un móvil.
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -33,7 +34,7 @@ for (const [url, origen, nombre] of LIBS) {
   cambia(`src="${url}"`, `src="lib/${nombre}"`);
 }
 
-await build({ entryPoints: [join(APP, 'nativo/app.js')], bundle: true, minify: true, target: ['es2020', 'safari15'], outfile: join(WWW, 'app.js') });
+await build({ entryPoints: [join(APP, 'nativo/app.js')], bundle: true, minify: true, define: { __AVISOS_ANDROID__: String(existsSync(join(APP, 'android/app/google-services.json'))) }, target: ['es2020', 'safari15'], outfile: join(WWW, 'app.js') });
 // app.css: arreglos de maquetación; portada.css: la primera pantalla; estilo.css: letra, colores y tamaños de toda la app; pantallas.css: las que cambian de forma
 await writeFile(join(WWW, 'app.css'), (await Promise.all(['app', 'portada', 'estilo', 'pantallas'].map(n => readFile(join(APP, `nativo/${n}.css`), 'utf8')))).join('\n'));
 // Portada: la animación, el balón y la letra van dentro de la app
@@ -71,7 +72,9 @@ const CAMBIOS = {
   'js/ejercicios.js': [["selectedSize: 'small',", "selectedSize: Math.min(screen.width, screen.height) < 600 ? 'medium' : 'small',"]],
   // Un espacio entre el dibujo y el nombre de cada sección
   'js/responsive-nav.js': [[".replace(/\\s+/g, ' ').trim()", ".replace(/\\s+/g, ' ').trim().replace(/^([^\\p{L}\\p{N}\\s]+)(?=\\p{L})/u, '$1 ')"]],
-  'administracion/admin.js': [["'../registro/'", "'https://club.toplidercoach.com/registro/'"], ["'../registro/?prueba'", "'https://club.toplidercoach.com/registro/?prueba'"]],
+  // Las funciones de administración solo aceptan la web: la app las llama por la red del teléfono
+  'js/actividad.js': [["p_origen: location.hostname || ''", "p_origen: window.__appOrigen || location.hostname || ''"]],
+  'administracion/admin.js': [["return fetch(BASE + '/functions/v1/' + cual", "return ((parent.__app && parent.__app.pedir) || fetch)(BASE + '/functions/v1/' + cual"], ["'../registro/'", "'https://club.toplidercoach.com/registro/'"], ["'../registro/?prueba'", "'https://club.toplidercoach.com/registro/?prueba'"]],
   'js/administracion-hub.js': [["marco.src = 'administracion/'", "marco.src = 'administracion/index.html'"]],
   'js/ej-animar-ia.js': [['S => S.comprar ?', "S => true ? '' : S.comprar ?"]]
 };

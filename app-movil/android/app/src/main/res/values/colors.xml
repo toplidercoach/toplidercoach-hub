@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="barras">#0B2A1A</color>
+    <color name="aviso">#17693A</color>
     <color name="cesped">#14572F</color>
 </resources>

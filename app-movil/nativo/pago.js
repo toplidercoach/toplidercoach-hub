@@ -21,7 +21,7 @@ let ocupado = false;
 /* ---------- Servidor ---------- */
 class Fallo extends Error { constructor(codigo) { super(codigo); this.codigo = codigo; } }
 // Por la red del teléfono: las funciones del registro solo aceptan páginas de la web
-async function pedir(url, opciones) {
+export async function pedir(url, opciones) {
   const cab = {}; new Headers(opciones.headers || {}).forEach((v, k) => { cab[k] = v; });
   const r = await CapacitorHttp.request({ url, method: opciones.method || 'GET', headers: cab, data: opciones.body ? JSON.parse(opciones.body) : undefined, connectTimeout: 20000, readTimeout: 30000 });
   return new Response(typeof r.data === 'string' ? r.data : JSON.stringify(r.data), { status: r.status, headers: { 'Content-Type': 'application/json' } });

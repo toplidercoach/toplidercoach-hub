@@ -185,13 +185,15 @@ function registro(c) {
 }
 
 /* ---------- Vistas ---------- */
-var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran'], ['registro', 'Registro nuevo']];
+var VISTAS = [['resumen', 'Resumen'], ['estadisticas', 'Estadísticas'], ['uso', 'Uso de la app'], ['avisos', 'Notificaciones'], ['gente', 'Suscriptores'], ['pagos', 'Pagos y bajas'], ['revisar', 'Para revisar'], ['cancelados', 'Cancelados que aún entran'], ['registro', 'Registro nuevo']];
 function pintar() {
   var c = D.config || {}, cuerpo = el('main');
-  app.replaceChildren(el('div', { class: 'barra' }, el('div', {}, [el('div', { class: 'marca' }, 'TopLiderCoach'), el('nav', { 'aria-label': 'Secciones' }, VISTAS.map(function (v) { return el('button', { type: 'button', 'aria-current': v[0] === vista ? 'page' : null, onclick: function () { vista = v[0]; tope = 100; pintar(); scrollTo(0, 0); } }, v[1]); })), sesion() ? el('button', { class: 'btn dos', type: 'button', onclick: salir }, 'Salir') : null])), cuerpo);
-  ({ resumen: resumen, estadisticas: estadisticas, gente: gente, pagos: pagos, revisar: revisar, cancelados: cancelados, registro: registro })[vista](cuerpo);
-  var h = cuerpo.querySelector('h1'), fila1 = el('div', { class: 'titulo' }); h.replaceWith(fila1); fila1.append(h, el('button', { class: 'btn dos', type: 'button', id: 'pdf', disabled: vista === 'estadisticas' && !D.est ? '' : null, onclick: imprimir }, 'Guardar en PDF'));
-  if (vista !== 'registro') cuerpo.append(el('p', { class: 'gris' }, 'Datos de las ' + hora(c.ultima_web) + '. Se actualizan solos cada hora.' + (c.ultimo_error ? ' En la última copia falló: ' + c.ultimo_error : '')));
+  // En el móvil, las secciones van en un desplegable: en fila no caben
+  var elegir = el('select', { class: 'elegir', 'aria-label': 'Sección', onchange: function () { vista = elegir.value; tope = 100; pintar(); scrollTo(0, 0); } }, VISTAS.map(function (v) { return el('option', { value: v[0] }, v[1]); })); elegir.value = vista;
+  app.replaceChildren(el('div', { class: 'barra' }, el('div', {}, [el('div', { class: 'marca' }, 'TopLiderCoach'), el('nav', { 'aria-label': 'Secciones' }, VISTAS.map(function (v) { return el('button', { type: 'button', 'aria-current': v[0] === vista ? 'page' : null, onclick: function () { vista = v[0]; tope = 100; pintar(); scrollTo(0, 0); } }, v[1]); })), elegir, sesion() ? el('button', { class: 'btn dos', type: 'button', onclick: salir }, 'Salir') : null])), cuerpo);
+  ({ resumen: resumen, estadisticas: estadisticas, uso: uso, avisos: avisos, gente: gente, pagos: pagos, revisar: revisar, cancelados: cancelados, registro: registro })[vista](cuerpo);
+  var h = cuerpo.querySelector('h1'), fila1 = el('div', { class: 'titulo' }); h.replaceWith(fila1); fila1.append(h, el('button', { class: 'btn dos', type: 'button', id: 'pdf', hidden: vista === 'avisos' ? '' : null, disabled: vista === 'estadisticas' && !D.est || vista === 'uso' && !usoDatos[usoDias] ? '' : null, onclick: imprimir }, 'Guardar en PDF'));
+  if (['registro', 'uso', 'avisos'].indexOf(vista) < 0) cuerpo.append(el('p', { class: 'gris' }, 'Datos de las ' + hora(c.ultima_web) + '. Se actualizan solos cada hora.' + (c.ultimo_error ? ' En la última copia falló: ' + c.ultimo_error : '')));
 }
 function resumen(T) {
   var g = D.gente || [], h = D.hoy || {}, m0 = (D.meses || [])[0] || {}, ya = Date.now(), este = mesDe(new Date()), s = new Date(); s.setDate(1); s.setMonth(s.getMonth() + 1); var otro = mesDe(s);
@@ -298,20 +300,21 @@ function svg(t, p, h) { var e = document.createElementNS('http://www.w3.org/2000
 function escala(max) { var b = Math.pow(10, Math.floor(Math.log10(max || 1))), paso = [0.25, 0.5, 1, 2, 2.5].map(function (x) { return x * b; }).filter(function (x) { return max / x <= 5 && x >= 1; })[0] || Math.max(1, b); return { paso: paso, tope: Math.ceil((max || 1) / paso) * paso }; }
 // Gráfico de columnas o de línea. series: [{ n: nombre, v: valores }], con null donde no hay dato.
 function grafico(titulo, etiquetas, series, f, linea) {
-  var W = 760, H = 250, x0 = 58, y0 = 214, alto = 190, banda = (W - x0 - 14) / etiquetas.length, todos = [].concat.apply([], series.map(function (s) { return s.v; })).filter(function (v) { return v !== null; });
+  var movil = innerWidth <= 700, W = movil ? 340 : 760, H = 250, x0 = movil ? 38 : 58, y0 = 214, alto = 190, banda = (W - x0 - 14) / etiquetas.length, todos = [].concat.apply([], series.map(function (s) { return s.v; })).filter(function (v) { return v !== null; });
   var e = escala(Math.max.apply(null, todos.concat(1))), y = function (v) { return y0 - v / e.tope * alto; }, g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': titulo });
   for (var v = 0; v <= e.tope + 0.001; v += e.paso) g.append(svg('line', { x1: x0, x2: W - 8, y1: y(v), y2: y(v), class: 'eje' }), svg('text', { x: x0 - 8, y: y(v) + 4, 'text-anchor': 'end' }, num.format(v)));
-  var saltar = Math.ceil(etiquetas.length / 13), pocas = etiquetas.length < 7, ancho = Math.min(pocas ? 64 : 20, (banda - 10) / series.length - 2);
+  var saltar = Math.ceil(etiquetas.length / (movil ? 6 : 13)), pocas = etiquetas.length < 7, ancho = Math.max(2, Math.min(pocas ? 64 : 20, (banda - (banda < 16 ? 2 : 10)) / series.length - 2));
   etiquetas.forEach(function (t, i) { if (i % saltar === 0) g.append(svg('text', { x: x0 + banda * (i + 0.5), y: H - 14, 'text-anchor': 'middle' }, t)); });
   series.forEach(function (s, k) {
     if (linea) {
       var pts = s.v.map(function (v, i) { return [x0 + banda * (i + 0.5), y(v)]; }), u = pts[pts.length - 1];
-      g.append(svg('polyline', { points: pts.map(function (q) { return q.join(','); }).join(' '), class: 'linea s' + (k + 1) }), svg('circle', { cx: u[0], cy: u[1], r: 5, class: 'punto s' + (k + 1) }), svg('text', { x: u[0], y: u[1] - 12, 'text-anchor': 'end', class: 'fuerte' }, f(s.v[s.v.length - 1])));
+      g.append(svg('polyline', { points: pts.map(function (q) { return q.join(','); }).join(' '), class: 'linea s' + (k + 1) }), svg('circle', { cx: u[0], cy: u[1], r: series.length > 1 ? 4 : 5, class: 'punto s' + (k + 1) }));
+      if (series.length === 1) g.append(svg('text', { x: u[0], y: u[1] - 12, 'text-anchor': 'end', class: 'fuerte' }, f(s.v[s.v.length - 1])));
       return;
     }
     s.v.forEach(function (v, i) {
       if (!v) return;
-      var a = x0 + banda * (i + 0.5) + (k - series.length / 2) * (ancho + 2) + 1, b = y(v), q = Math.min(4, y0 - b);
+      var a = x0 + banda * (i + 0.5) + (k - series.length / 2) * (ancho + 2) + 1, b = y(v), q = Math.min(4, y0 - b, ancho / 2);
       g.append(svg('path', { class: 'barra-g s' + (k + 1), d: 'M' + a + ' ' + y0 + 'V' + (b + q) + 'q0 ' + -q + ' ' + q + ' ' + -q + 'h' + (ancho - 2 * q) + 'q' + q + ' 0 ' + q + ' ' + q + 'V' + y0 + 'z' }));
       if (pocas && series.length === 1) g.append(svg('text', { x: a + ancho / 2, y: b - 8, 'text-anchor': 'middle', class: 'fuerte' }, f(v)));
     });
@@ -381,6 +384,131 @@ function estadisticas(T) {
   T.append(el('h2', {}, 'Todos los meses'), el('details', {}, [el('summary', {}, 'Ver la tabla completa, con cobros fallidos y devueltos'), el('div', {}, tabla([['Mes'], ['Ingresos', 'n'], ['Cobros', 'n'], ['Fallidos', 'n'], ['Devueltos', 'n'], ['Nuevos', 'n'], ['Se van', 'n'], ['Clientes al empezar', 'n'], ['Se van, sobre el total', 'n']], M.slice().reverse().map(function (m) {
     return fila([cl('f', corto(m.mes, true)), cl('n', eur.format(m.ingresos))].concat(['cobros', 'fallidos', 'devueltos', 'nuevos', 'bajas', 'inicio'].map(function (k) { return cl('n', num.format(m[k])); }), [cl('n', m.inicio ? (m.bajas / m.inicio * 100).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %' : '—')]));
   })))]));
+}
+
+/* ---------- Uso de la app y de la web ---------- */
+var SECCION = {
+  'dashboard': 'Dashboard', 'pizarra': 'Pizarra', 'planificador/crear': 'Crear sesión', 'planificador/mis-sesiones': 'Mis sesiones', 'planificador/calendario': 'Calendario', 'planificador/periodizacion': 'Periodización', 'planificador/cargas': 'Cargas',
+  'planificador/modelo-juego': 'Modelo de juego', 'planificador/asistencia': 'Asistencia', 'planificador/comparador': 'Comparador', 'planificador/enlaces-wellness': 'Enlaces de wellness', 'planificador/biblioteca': 'Biblioteca', 'biblioteca': 'Biblioteca',
+  'matchstats/partidos': 'Partidos', 'matchstats/planpartido': 'Plan de partido', 'matchstats/estadisticas': 'Estadísticas de partidos', 'matchstats/analisis': 'Análisis postpartido', 'matchstats/analisisrival': 'Análisis del rival', 'matchstats/rivales': 'Rivales', 'matchstats/rellenar': 'Rellenar datos con IA',
+  'config/plantilla': 'Plantilla', 'config/equipacion': 'Equipación', 'config/datos': 'Datos del equipo', 'config/temporadas': 'Temporadas', 'prepfisica': 'Preparación física y GPS', 'staff': 'Asistentes de IA', 'docs': 'Documentos', 'tutoriales': 'Tutoriales', 'creditos': 'Créditos', 'fisio': 'Fisioterapia', 'medico': 'Médico',
+  'dd': 'Dirección deportiva', 'scouting': 'Scouting', 'familias': 'Familias', 'patrocinadores': 'Patrocinadores', 'pagos': 'Pagos del club', 'economico': 'Económico', 'misgastos': 'Mis gastos', 'utillero': 'Utillero', 'club': 'Club', 'cumplimiento_rfef': 'Cumplimiento RFEF'
+}, SITIO = { app_iphone: 'App de iPhone', app_android: 'App de Android', web_pc: 'Web en el ordenador', web_movil: 'Web en el móvil o la tableta' };
+var usoDias = 30, usoDatos = {};
+function seccion(m, s) { return SECCION[m + '/' + s] || SECCION[m] || (m + (s ? ' / ' + s : '')); }
+function tiempo(s) { s = Math.round(s / 60); return s < 60 ? s + ' min' : num.format(Math.floor(s / 60)) + ' h' + (s < 600 && s % 60 ? ' ' + s % 60 + ' min' : ''); }
+function conBarra(v, tope, texto) { var b = el('span', { class: 'medida' }); b.style.width = Math.max(2, v / tope * 100) + '%'; return cl('n ancha', [texto, b]); }
+// En el móvil cada fila de la tabla se ve como una ficha, con el nombre de cada dato
+function fichas(cab, filas) { filas.forEach(function (f) { cab.forEach(function (c, i) { if (i && c[0]) f.children[i].setAttribute('data-l', c[0]); }); }); var t = tabla(cab, filas); t.classList.add('fichas'); return t; }
+function avisoClaro(t) { return el('p', { class: 'nota' }, t); }
+function uso(T) {
+  var U = usoDatos[usoDias];
+  T.append(el('h1', {}, 'Uso de la app'), el('div', { class: 'filtros opciones', role: 'group', 'aria-label': 'Periodo' }, [7, 30, 90].map(function (n) { return el('button', { type: 'button', class: 'op', 'aria-pressed': String(n === usoDias), onclick: function () { usoDias = n; pintar(); } }, n + ' días'); })));
+  if (!U) {
+    var esp = el('p', { class: 'espera' }, 'Calculando…'), n = usoDias; T.append(esp);
+    pedir({ para: 'app-avisos', accion: 'uso', dias: n }).then(function (j) { usoDatos[n] = j; if (vista === 'uso' && usoDias === n) pintar(); }).catch(function () { esp.textContent = 'No se ha podido calcular. Vuelve a pulsar «Uso de la app».'; });
+    return;
+  }
+  var A = U.ahora, B = U.antes, hoy = new Date(U.dias[U.dias.length - 1].dia + 'T12:00:00Z'), desde = U.desde ? new Date(U.desde) : null;
+  var llevamos = desde ? Math.floor((hoy - desde) / 86400000) + 1 : 0, comparable = llevamos >= usoDias * 2, corto = llevamos < usoDias;
+  if (!A.personas) { T.append(el('p', { class: 'gris' }, 'No hay nada apuntado en estos días.')); return; }
+  if (corto) T.append(avisoClaro('El uso se apunta desde el ' + dia(U.desde) + ', así que todavía no hay ' + usoDias + ' días. Lo de aquí abajo es lo que llevamos.'));
+  function antes(k) { return comparable && B[k] ? el('span', {}, [cambio(A[k], B[k]), ' que los ' + usoDias + ' días anteriores']) : null; }
+  T.append(el('div', { class: 'cifras' }, [cifra('Personas distintas', num.format(A.personas), antes('personas')), cifra('Han entrado hoy', num.format(U.hoy)), cifra('Veces que han entrado', num.format(A.visitas), antes('visitas')), cifra('Tiempo de cada vez', tiempo(A.segundos / A.visitas), 'De media')]));
+
+  var app = (U.sitios || []).filter(function (x) { return /^app/.test(x.sitio); }).length, dias = U.dias.slice(0, -1).filter(function (d) { return !desde || new Date(d.dia + 'T23:59:59Z') >= desde; });
+  var fecha = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
+  var series = [{ n: 'Web', v: dias.map(function (d) { return d.web; }) }]; if (app) series.push({ n: 'App', v: dias.map(function (d) { return d.app; }) });
+  T.append(el('div', { class: 'graficos' }, [grafico('Personas por día, hasta ayer', dias.map(function (d) { return fecha(d.dia); }), series, function (v) { return num.format(v); }, dias.length > 31 || innerWidth <= 700 && dias.length > 14),
+    grafico('A qué hora entran (hora de España)', U.horas.map(function (_, h) { return h + ' h'; }), [{ n: 'Entradas', v: U.horas }], function (v) { return num.format(v) + (v === 1 ? ' entrada' : ' entradas'); })]));
+  var mejor = U.horas.indexOf(Math.max.apply(null, U.horas));
+  T.append(el('p', { class: 'gris' }, 'La hora con más gente es de ' + mejor + ' a ' + (mejor + 1) + '. Es buen momento para mandar una notificación.'));
+
+  T.append(el('h2', {}, 'Desde dónde entran'), fichas([['Dónde'], ['Personas', 'n'], ['Veces', 'n'], ['Tiempo total', 'n']], (U.sitios || []).map(function (x) { return fila([SITIO[x.sitio], conBarra(x.personas, U.sitios[0].personas, num.format(x.personas)), cl('n', num.format(x.visitas)), cl('n', tiempo(x.segundos))]); })),
+    el('p', { class: 'gris' }, 'Una persona que usa el ordenador y el móvil cuenta en las dos filas.' + (app ? '' : ' La app nueva saldrá aquí en cuanto la usen los clientes.')));
+
+  // Dos nombres internos pueden ser la misma sección
+  var junto = {}, orden = []; (U.secciones || []).forEach(function (x) { var k = seccion(x.modulo, x.subtab), y = junto[k]; if (!y) { junto[k] = y = { n: k, p: 0, s: 0 }; orden.push(y); } y.p = Math.max(y.p, x.personas); y.s += x.segundos; });
+  orden.sort(function (a, b) { return b.s - a.s; });
+  function filas(l) { return fichas([['Sección'], ['Tiempo', 'n'], ['Personas', 'n'], ['De cada 100 personas', 'n']], l.map(function (x) { return fila([x.n, conBarra(x.s, orden[0].s, tiempo(x.s)), cl('n', num.format(x.p)), cl('n', num.format(Math.round(x.p / A.personas * 100)))]); })); }
+  T.append(el('h2', {}, 'Qué secciones usan'), filas(orden.slice(0, 12)));
+  if (orden.length > 12) T.append(el('details', { class: 'mas' }, [el('summary', {}, 'Ver las otras ' + (orden.length - 12)), el('div', {}, filas(orden.slice(12)))]));
+
+  var R = U.repiten;
+  T.append(el('h2', {}, 'Cuánto vuelven'), el('div', { class: 'cifras' }, [cifra('Entraron un solo día', num.format(R.uno), pct(R.uno, A.personas) + ' de las personas'), cifra('De 2 a 4 días', num.format(R.pocos), pct(R.pocos, A.personas)), cifra('5 días o más', num.format(R.muchos), pct(R.muchos, A.personas))]));
+}
+
+/* ---------- Notificaciones ---------- */
+var PUBLICO = [['todos', 'Todos los que tienen la app'], ['con_sesion', 'Con la sesión iniciada'], ['sin_sesion', 'Sin iniciar sesión'], ['dormidos', 'No la abren hace 30 días']];
+var DESTINO = [['inicio', 'La app, en el inicio'], ['crear', 'Crear sesión'], ['sesiones', 'Mis sesiones'], ['calendario', 'Calendario'], ['biblioteca', 'Biblioteca de ejercicios'], ['partidos', 'Partidos'], ['pizarra', 'Pizarra'], ['plantilla', 'Plantilla'], ['suscripcion', 'Los planes de suscripción']];
+var ESTADO_A = { programado: 'Programada', enviando: 'Saliendo', enviado: 'Enviada', anulado: 'Anulada' };
+var MOTIVO = { ya_no_existe: 'ya no tienen la app', sin_permiso: 'han quitado el permiso', falta_clave: 'falta conectar', clave_mal: 'la clave no vale', sin_respuesta: 'no contestó la tienda', cortado: 'se cortó el envío' };
+var AV_D = null, borrador = null, avReloj = 0;
+function nuevoId() { return crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); }
+function traerAvisos() { return pedir({ para: 'app-avisos', accion: 'panel' }).then(function (j) { AV_D = j; return j; }); }
+function de(l, k) { var x = l.filter(function (y) { return y[0] === k; })[0]; return x ? x[1] : k; }
+function avisos(T) {
+  T.append(el('h1', {}, 'Notificaciones'));
+  if (!AV_D) {
+    var esp = el('p', { class: 'espera' }, 'Cargando…'); T.append(esp);
+    traerAvisos().then(function () { if (vista === 'avisos') pintar(); }).catch(function () { esp.textContent = 'No se han podido cargar. Vuelve a pulsar «Notificaciones».'; });
+    return;
+  }
+  var M = AV_D.moviles, K = AV_D.claves, b = borrador = borrador || { id: nuevoId(), titulo: '', texto: '', destino: 'inicio', publico: 'todos', plataforma: '', idioma: '', cuando: 'ahora', dia: '', hora: '20:00' };
+  [['iphone', 'iPhone'], ['android', 'Android']].forEach(function (x) { if (K[x[0]] !== 'bien') T.append(avisoClaro(K[x[0]] === 'falta_clave' ? 'Falta conectar los avisos de ' + x[1] + '. Hasta entonces no sale nada a esos móviles.' : K[x[0]] === 'sin_respuesta' ? 'Ahora no se puede comprobar la conexión con ' + x[1] + '.' : 'La clave de ' + x[1] + ' no funciona (' + K[x[0]] + '). Hay que revisarla antes de enviar.')); });
+  T.append(el('div', { class: 'cifras' }, [cifra('Pueden recibir notificaciones', num.format(M.avisos), 'De ' + num.format(M.app) + ' móviles con la app'), cifra('iPhone', num.format(M.iphone)), cifra('Android', num.format(M.android)), cifra('Con la sesión iniciada', num.format(M.con_sesion), num.format(M.sin_sesion) + ' sin iniciar')]));
+
+  /* Escribir */
+  function campo(t, c, ayuda) { return el('label', {}, [t, c, ayuda || null]); }
+  function elige(k, o) { var s = el('select', { onchange: function () { b[k] = s.value; if (k === 'cuando') fechas.hidden = s.value === 'ahora'; cuenta(); } }, o.map(function (x) { return el('option', { value: x[0] }, x[1]); })); s.value = b[k]; return s; }
+  function letras(k, tope, e) { var n = el('span', { class: 'gris' }, b[k].length + ' de ' + tope); e.value = b[k]; e.maxLength = tope; e.addEventListener('input', function () { b[k] = e.value; n.textContent = e.value.length + ' de ' + tope; ver(); }); return [e, n]; }
+  var tit = letras('titulo', 60, el('input', { type: 'text', placeholder: 'Por ejemplo: Nuevos rondos' })), txt = letras('texto', 180, el('textarea', { rows: '3', placeholder: 'Por ejemplo: Tres rondos para trabajar la salida de balón. Míralos antes de tu próxima sesión.' }));
+  var d = el('input', { type: 'date', oninput: function () { b.dia = d.value; ver(); } }), h = el('input', { type: 'time', oninput: function () { b.hora = h.value; ver(); } }); d.value = b.dia; h.value = b.hora;
+  var fechas = el('div', { class: 'par' }, [campo('Día', d), campo('Hora de España', h)]); fechas.hidden = b.cuando === 'ahora';
+  var pt = el('strong'), px = el('div'), total = el('b'), reparto = el('p', { class: 'gris' }), m = el('p', { class: 'mal', role: 'alert' }), n = null, turno = 0;
+  var mandar = el('button', { class: 'btn', type: 'button', onclick: function () { if (!mandar.dataset.si) { mandar.dataset.si = '1'; ver(); atras.focus(); return; } guardarAviso(mandar, b, false); } }), atras = el('button', { class: 'btn dos', type: 'button', onclick: function () { delete mandar.dataset.si; ver(); mandar.focus(); } }, 'Volver'), seguro = el('p');
+  var probar = el('button', { class: 'btn dos', type: 'button', onclick: function () { guardarAviso(probar, { id: nuevoId(), titulo: b.titulo, texto: b.texto, destino: b.destino, publico: 'yo', cuando: 'ahora' }, true); } }, 'Enviármela solo a mí');
+  function cuandoEs() { return b.cuando === 'ahora' ? 'ahora mismo' : b.dia && b.hora ? 'el ' + b.dia.split('-').reverse().join('/') + ' a las ' + b.hora : ''; }
+  function ver() {
+    pt.textContent = b.titulo || 'Título'; px.textContent = b.texto || 'Aquí verás tu mensaje';
+    var escrito = b.titulo.trim() && b.texto.trim(), si = !!mandar.dataset.si, t = n ? (K.iphone === 'bien' ? n.iphone : 0) + (K.android === 'bien' ? n.android : 0) : 0;
+    total.textContent = n ? num.format(t) : '…'; reparto.textContent = n ? num.format(n.iphone) + ' iPhone y ' + num.format(n.android) + ' Android' + (t < n.iphone + n.android ? '. Solo cuentan los que ya están conectados.' : '') : '';
+    mandar.disabled = !escrito || !t || !cuandoEs(); probar.disabled = !escrito || !M.yo; if (mandar.disabled) { delete mandar.dataset.si; si = false; }
+    mandar.textContent = si ? (b.cuando === 'ahora' ? 'Sí, enviar a ' + num.format(t) : 'Sí, programar') : b.cuando === 'ahora' ? 'Enviar' : 'Programar';
+    atras.hidden = seguro.hidden = !si; probar.hidden = si; seguro.textContent = 'Saldrá ' + cuandoEs() + ' a ' + num.format(t) + (t === 1 ? ' móvil.' : ' móviles.') + (b.cuando === 'ahora' ? ' Una vez enviada no se puede retirar.' : ' Hasta entonces la puedes anular.');
+  }
+  function cuenta() { var yo = ++turno; n = null; delete mandar.dataset.si; ver(); pedir({ para: 'app-avisos', accion: 'contar', publico: b.publico, plataforma: b.plataforma, idioma: b.idioma }).then(function (j) { if (yo === turno) { n = j; ver(); } }).catch(function () { if (yo === turno) m.textContent = 'No se ha podido contar a cuántos llega. Prueba otra vez.'; }); }
+  function guardarAviso(boton, x, prueba) {
+    m.textContent = ''; boton.disabled = true;
+    pedir({ para: 'app-avisos', accion: 'crear', id: x.id, titulo: x.titulo, texto: x.texto, destino: x.destino, publico: x.publico, plataforma: x.plataforma, idioma: x.idioma, cuando: x.cuando === 'ahora' ? null : x.dia + 'T' + x.hora })
+      .then(function () { if (!prueba) borrador = null; return traerAvisos(); }).then(function () { if (vista === 'avisos') { pintar(); var l = document.getElementById('historial'); if (l) l.scrollIntoView({ block: 'start' }); } })
+      .catch(function (e) { boton.disabled = false; m.textContent = e.message === 'fecha' ? 'Ese día y esa hora ya han pasado, o faltan más de un año.' : e.message === 'claves' ? 'Todavía no está conectado el envío a esos móviles.' : 'No se ha podido guardar. Prueba otra vez: no se enviará dos veces.'; });
+  }
+  T.append(el('h2', {}, 'Escribir una notificación'), el('div', { class: 'escribir' }, [
+    el('div', { class: 'formulario' }, [campo('Título', tit[0], tit[1]), campo('Mensaje', txt[0], txt[1]), el('div', { class: 'par' }, [campo('A quién', elige('publico', PUBLICO)), campo('En qué móviles', elige('plataforma', [['', 'iPhone y Android'], ['iphone', 'Solo iPhone'], ['android', 'Solo Android']])), campo('Idioma del móvil', elige('idioma', [['', 'Todos'], ['es', 'Español'], ['en', 'Inglés'], ['otros', 'Otros idiomas']])), campo('Al tocarla se abre', elige('destino', DESTINO)), campo('Cuándo', elige('cuando', [['ahora', 'Ahora'], ['dia', 'Otro día']]))]), fechas]),
+    el('div', { class: 'envio' }, [el('p', { class: 'gris' }, 'Así se verá'), el('div', { class: 'previa' }, [el('div', {}, [pt, el('span', {}, 'ahora')]), px]), el('p', {}, [total, ' móviles la recibirán']), reparto, seguro, el('div', { class: 'botones' }, [mandar, atras, probar]), m,
+      M.yo ? null : el('p', { class: 'gris' }, 'Para enviártela solo a ti, abre antes la app en tu móvil, entra con tu cuenta de administración y acepta las notificaciones.')])]));
+
+  /* Historial */
+  T.append(el('h2', { id: 'historial' }, 'Enviadas y programadas'));
+  if (!AV_D.avisos.length) T.append(el('p', { class: 'gris' }, 'Todavía no has enviado ninguna.'));
+  else T.append(fichas([['Mensaje'], ['Cuándo'], ['A quién'], ['iPhone', 'n'], ['Android', 'n'], ['La abren', 'n'], ['Estado']], AV_D.avisos.map(function (a) {
+    var ok = a.iphone + a.android, mal = a.iphone_mal + a.android_mal, x = a.estado !== 'programado' ? null : el('button', { class: 'btn dos', type: 'button', onclick: function () {
+      if (!x.dataset.si) { x.dataset.si = '1'; x.textContent = 'Sí, anular'; return; }
+      x.disabled = true; pedir({ para: 'app-avisos', accion: 'anular', id: a.id }).catch(function () {}).then(traerAvisos).then(function () { if (vista === 'avisos') pintar(); });
+    } }, 'Anular');
+    function lado(k) { return a.plataforma && a.plataforma !== k || a.estado === 'programado' || a.estado === 'anulado' ? '—' : num.format(a[k]); }
+    return fila([el('div', { class: 'mensaje' }, [el('strong', {}, a.titulo), el('div', { class: 'gris' }, a.texto), mal ? el('div', { class: 'mal' }, 'No llegó a ' + num.format(mal) + ': ' + Object.keys(a.motivos || {}).map(function (k) { return (MOTIVO[k] || k) + ' (' + num.format(a.motivos[k]) + ')'; }).join(', ')) : null]),
+      cl('f', hora(a.programado)), a.publico === 'yo' ? 'Solo a ti' : de(PUBLICO, a.publico) + (a.idioma ? ', ' + { es: 'en español', en: 'en inglés', otros: 'otros idiomas' }[a.idioma] : ''), cl('n', lado('iphone')), cl('n', lado('android')), cl('n', ok ? num.format(a.abiertos) + ' (' + pct(a.abiertos, ok) + ')' : '—'), el('div', {}, [ESTADO_A[a.estado] + (a.estado === 'enviando' && a.quedan ? ', faltan ' + num.format(a.quedan) : ''), x ? ' ' : null, x])]);
+  })));
+  cuenta();
+  // Mientras está saliendo una, la tabla se pone al día sola (sin tocar lo que se está escribiendo)
+  clearTimeout(avReloj);
+  if (AV_D.avisos.some(function (a) { return a.estado === 'enviando' || a.estado === 'programado' && new Date(a.programado) <= new Date(); })) avReloj = setTimeout(function mira() {
+    if (vista !== 'avisos') return;
+    if (/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName) || mandar.dataset.si) { avReloj = setTimeout(mira, 5000); return; }
+    traerAvisos().then(function () { if (vista === 'avisos') pintar(); }).catch(function () {});
+  }, 5000);
 }
 
 var t = /^#activar=([A-Za-z0-9_-]{40,})$/.exec(location.hash);

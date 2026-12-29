@@ -16,11 +16,13 @@ import { cerrarLista, montarListas } from './listas.js';
 import { montarPulir } from './pulir.js';
 import { montarPantallas } from './pantallas.js';
 import { montarDenuncias } from './denuncias.js';
-import { gestionar, TIENDA } from './pago.js';
+import { gestionar, pedir, TIENDA } from './pago.js';
 import { atrasDialogo, montarPermisos } from './permisos.js';
+import { irA, montarAvisos, verAvisos } from './avisos.js';
 
 const NATIVA = Capacitor.isNativePlatform();
 const $ = (s, r = document) => r.querySelector(s);
+if (NATIVA) window.__appOrigen = Capacitor.getPlatform() === 'ios' ? 'app-iphone' : 'app-android'; // para separar la app de la web en «Uso de la app»
 document.documentElement.classList.add('app-nativa', 'app-' + Capacitor.getPlatform());
 
 function aviso(texto) {
@@ -427,8 +429,9 @@ function arrancar() {
   chatEnMenu();
   vigilarConexion();
   montarHome({ aviso, abrirFuera });
-  montarPermisos({ aviso, abrirFuera, gestionar, tienda: TIENDA });
+  montarPermisos({ aviso, abrirFuera, gestionar, tienda: TIENDA, avisos: verAvisos });
   montarDenuncias({ aviso });
+  montarAvisos({ aviso });
   montarListas();
   montarPulir();
   montarPantallas();
@@ -442,4 +445,4 @@ function arrancar() {
   setTimeout(() => SplashScreen.hide().catch(() => {}), 250);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
-window.__app = { entregarArchivo, atras, cambiarSignos, dibujaColor };
+window.__app = { entregarArchivo, atras, cambiarSignos, dibujaColor, irA, pedir: NATIVA ? pedir : null };

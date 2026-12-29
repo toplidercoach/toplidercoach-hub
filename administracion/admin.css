@@ -10,8 +10,8 @@ a{color:#fcd34d}button,input,select{font:inherit;color:inherit}
 .barra{border-bottom:1px solid var(--linea);position:sticky;top:0;background:var(--fondo);z-index:5}
 .barra>div{max-width:1280px;margin:0 auto;padding:12px 20px 0;display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center}
 .marca{font-size:22px;padding-bottom:10px}
-nav{display:flex;gap:2px;overflow-x:auto;flex:1}
-nav button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px 11px;cursor:pointer;color:var(--tinta2);font-weight:500;white-space:nowrap}
+nav{display:flex;flex-wrap:wrap;flex:1}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 9px 11px;font-size:15px;cursor:pointer;color:var(--tinta2);font-weight:500;white-space:nowrap}
 nav button[aria-current]{color:#fff;border-color:var(--ambar)}nav button:hover{color:#fff}
 main{max-width:1280px;margin:0 auto;padding:24px 20px 80px}
 .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0}
@@ -42,7 +42,7 @@ figure{margin:0;background:var(--caja);border-radius:10px;padding:16px 18px 8px}
 .leyenda{display:flex;gap:18px;margin-top:6px;font-size:15px;color:var(--tinta2)}.leyenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
 .lienzo{position:relative;margin-top:8px}.lienzo svg{display:block;width:100%;height:auto}.lienzo text{fill:var(--tinta2);font-size:13px}.lienzo text.fuerte{fill:var(--tinta);font-weight:600;font-size:15px}
 .eje{stroke:var(--linea);stroke-width:1}.zona{fill:transparent}.zona:hover{fill:rgba(255,255,255,.05)}
-path.s1,circle.s1{fill:#3987e5}path.s2{fill:#c98500}.leyenda .s1{background:#3987e5}.leyenda .s2{background:#c98500}
+path.s1,circle.s1{fill:#3987e5}path.s2,circle.s2{fill:#c98500}.leyenda .s1{background:#3987e5}.leyenda .s2{background:#c98500}
 .linea{fill:none;stroke:#3987e5;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.punto{stroke:var(--caja);stroke-width:2}
 .globo{position:absolute;top:0;transform:translateX(-50%);background:#0b1222;border:1px solid var(--linea);border-radius:8px;padding:7px 11px;font-size:14px;pointer-events:none;white-space:nowrap}.globo[hidden]{display:none}
 @media print{
@@ -55,5 +55,23 @@ body{font-size:10.5pt}main{max-width:none;padding:0}h1{font-size:20pt}h2{font-si
 a,.nombre{color:#000;text-decoration:none}.persona{border:1px solid var(--linea)}.persona .botones{display:block}.persona .botones .nombre{display:none}.persona .botones::before{content:"☐ Cerrar acceso     ☐ Dejarle entrar";white-space:pre}
 .cifras{grid-template-columns:repeat(3,1fr)}.cifra{border:1px solid var(--linea)}.graficos{grid-template-columns:1fr 1fr}summary{list-style:none}
 }
-@media screen and (max-width:700px){.lienzo{overflow-x:auto}.lienzo svg{width:620px}.globo{position:static;transform:none;margin-top:8px}}
+@media screen and (max-width:700px){.lienzo text{font-size:11px}.globo{position:static;transform:none;margin-top:8px}}
 @media print{.persona .botones:has(button:nth-of-type(1)[aria-pressed=true])::before{content:"☒ Cerrar acceso     ☐ Dejarle entrar"}.persona .botones:has(button:nth-of-type(2)[aria-pressed=true])::before{content:"☐ Cerrar acceso     ☒ Dejarle entrar"}}
+
+/* Uso de la app y Notificaciones */
+.elegir{display:none}.nota{border:1px solid #8a6a1c;background:#2a2210;color:#fde68a;border-radius:8px;padding:11px 15px;margin:12px 0}
+.op{min-height:44px;background:transparent;border:1px solid #5b6c89;border-radius:8px;padding:9px 15px;font-weight:500;cursor:pointer}.op[aria-pressed=true]{background:var(--ambar);border-color:var(--ambar);color:#1a1200;font-weight:600}
+.ancha{min-width:130px}.mas{margin-top:10px}.graficos+.gris{margin-top:10px}
+textarea{font:inherit;color:inherit;background:var(--caja);border:1px solid #44546f;border-radius:8px;padding:10px 12px;resize:vertical}
+.escribir{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:14px;align-items:start}
+.formulario,.envio{background:var(--caja);border-radius:10px;padding:18px 20px}.formulario{display:grid;gap:15px}.formulario label{display:grid;gap:5px;font-weight:500}.formulario label .gris{font-weight:400;font-size:14px}
+.formulario input,.formulario select,.formulario textarea{width:100%;min-height:44px;background:var(--fondo);border-color:#5b6c89;font-weight:400}
+.par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:15px}.par[hidden]{display:none}
+.envio p{margin:0 0 8px}.envio b{font:700 34px/1.1 "Barlow Condensed",sans-serif}.envio .botones{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 10px}.envio .btn{min-height:44px}
+.previa{background:#e8edf5;color:#0f172a;border-radius:14px;padding:11px 14px;font-size:15px;line-height:1.35;margin-bottom:18px;overflow-wrap:anywhere}.previa>div:first-child{display:flex;justify-content:space-between;gap:10px}.previa span{color:#475569}
+.mensaje{min-width:230px;max-width:440px;overflow-wrap:anywhere}.mensaje .mal,.mensaje .gris{font-size:14px}#historial{scroll-margin-top:80px}
+@media(max-width:900px){.escribir{grid-template-columns:minmax(0,1fr)}}
+@media screen and (max-width:700px){.barra nav{display:none}.barra>div{padding-bottom:10px}.marca{padding-bottom:0}.elegir{display:block;order:3;flex:0 0 100%;min-height:44px}.cifras{grid-template-columns:1fr 1fr;gap:9px}.cifra{padding:12px 13px;font-size:14px}.cifra b{font-size:28px}.opciones{gap:7px}.opciones .op{flex:1;padding:8px 6px;font-size:14px}.formulario,.envio{padding:15px}.titulo .btn{padding:7px 13px}main{padding-top:16px}}
+.linea.s2{stroke:#c98500}
+@media screen and (max-width:700px){.fichas{overflow:visible}.fichas thead{display:none}.fichas table,.fichas tbody{display:block}.fichas tr{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;padding:12px 14px;border-bottom:1px solid var(--linea)}.fichas tr:last-child{border-bottom:0}
+.fichas td{display:block;border:0;padding:0;text-align:left;white-space:normal;min-width:0}.fichas td:first-child{grid-column:1/-1;font-weight:600}.fichas td[data-l]::before{content:attr(data-l) ": ";color:var(--tinta2)}.fichas .ancha{grid-column:1/-1}.fichas .medida{margin-left:0}.fichas .mensaje{font-weight:400;max-width:none}.fichas .btn{margin-top:6px}}

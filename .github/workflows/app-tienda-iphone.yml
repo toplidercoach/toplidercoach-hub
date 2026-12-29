@@ -47,6 +47,14 @@ jobs:
           xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$EQUIPO" CODE_SIGNING_ALLOWED=NO | tail -40
           exit ${PIPESTATUS[0]}
+      # Al firmar en la nube, Apple solo da los permisos que ya vienen apuntados en la app: aquí, recibir notificaciones
+      - name: Apuntar el permiso de notificaciones
+        working-directory: app-movil/ios/App
+        shell: bash
+        run: |
+          A=$(ls -d "$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
+          for F in "$A"/Frameworks/*; do [ -e "$F" ] && codesign --force --sign - "$F"; done
+          codesign --force --sign - --entitlements App/App.entitlements "$A"
       - name: Firmar
         if: needs.comprobar.outputs.listo == 'si'
         shell: bash
@@ -77,6 +85,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/salida"; mv ./*.ipa TopLiderCoach.ipa; unzip -q TopLiderCoach.ipa -d dentro; A=$(ls -d dentro/Payload/*.app)
           codesign --verify --deep --strict "$A"
+          codesign -d --entitlements - --xml "$A" 2>/dev/null | plutil -convert xml1 -o - - | grep -A1 aps-environment | grep -q production
           F=$(codesign -dvv "$A" 2>&1); echo "$F" | grep -E 'Authority|TeamIdentifier|^Identifier'
           echo "$F" | grep -q '^Identifier=com.toplidercoach$'; echo "$F" | grep -q "^TeamIdentifier=$EQUIPO$"; echo "$F" | grep -q 'Authority=.*Distribution'
           echo "::notice::Firmada. Versión $(plutil -extract CFBundleShortVersionString raw "$A/Info.plist") ($(plutil -extract CFBundleVersion raw "$A/Info.plist"))"

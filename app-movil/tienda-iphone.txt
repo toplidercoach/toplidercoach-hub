@@ -3,3 +3,4 @@ Cada línea nueva pide un archivo firmado para App Store. Solo se envía a TestF
 2026-12-29 firmar otra vez, no había Mac libre
 2026-12-29 firmar en un Mac Intel
 2026-12-29 enviar la 2.0.0 a TestFlight subir
+2026-12-29 comprobar la firma con el permiso de notificaciones
