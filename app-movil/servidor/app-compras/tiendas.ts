@@ -96,3 +96,14 @@ export async function comprobar(c: any): Promise<Compra> {
   if (d.inAppOwnershipType === 'FAMILY_SHARED') throw new Fallo('familia');
   return await apple(String(d.originalTransactionId), d.environment === 'Sandbox');
 }
+
+// ¿Sirven las claves guardadas? Se pregunta por una compra que no existe: si la tienda contesta «no existe», la clave vale
+export async function claves() {
+  const mirar = async (f: () => Promise<unknown>) => {
+    try { await f(); return 'bien'; } catch (e) {
+      if (e instanceof Fallo) return e.codigo === 'compra_no_valida' ? 'bien' : e.codigo;
+      const m = String((e as Error)?.message); return /^(Apple|Google) \d+$/.test(m) ? m : 'clave_incompleta';
+    }
+  };
+  return { apple: await mirar(() => pedirApple('100000000000001', false)), google: await mirar(() => google('comprobacion-de-la-clave-0123456789')) };
+}

@@ -4,10 +4,11 @@
 //   crear     { compra, correo, nombre, clave, acepta, codigo } -> cuenta nueva. Si ese correo ya fue cliente, pide el código que se le manda
 //   enlazar   { compra, correo, clave }                    -> une la compra a una cuenta que ya existe
 //   repasar                                                -> lo llama la base de datos cada hora: vuelve a preguntar por las que vencen
+//   claves                                                 -> dice si las tiendas aceptan las claves guardadas, sin enseñarlas
 // Compras de prueba (TestFlight, Prueba interna y revisión de Apple): van a cuentas de modo «prueba», aparte de las reales.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@6';
-import { apple, comprobar, type Compra, Fallo, google } from './tiendas.ts';
+import { apple, claves, comprobar, type Compra, Fallo, google } from './tiendas.ts';
 
 const URL_BD = Deno.env.get('SUPABASE_URL')!, MAESTRA = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const bd = createClient(URL_BD, MAESTRA, { auth: { persistSession: false } });
@@ -143,6 +144,7 @@ Deno.serve(async (req) => {
     const t = await req.text(); if (t.length > 40000) return json({ error: 'grande' }, 413);
     const p = JSON.parse(t || '{}');
     if (p.accion === 'repasar') { await limite('repasar', 'todos', 6); return json(await repasar()); }
+    if (p.accion === 'claves') { await limite('claves', 'todos', 20); return json(await claves()); }
     await limite('conexion', conexion(req), 60);
     if (p.accion === 'comprobar') return json(await verCompra(p));
     if (p.accion === 'crear') return json(await crear(p));
