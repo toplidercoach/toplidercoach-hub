@@ -8,3 +8,4 @@ android/build/
 *.p8
 *.p12
 keystore.properties
+!android/app/prueba.keystore

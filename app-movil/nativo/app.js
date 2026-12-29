@@ -168,6 +168,7 @@ function montarBarra() {
   const refrescar = () => {
     const app = $('#app-container'), dentro = !!app && app.style.display !== 'none';
     document.body.classList.toggle('app-dentro', dentro);
+    document.body.classList.toggle('app-con-equipos', !!$('#cm-team-selector'));
     let alguna = false;
     for (const b of barra.children) {
       if (b.dataset.id === 'menu') continue;
@@ -181,8 +182,41 @@ function montarBarra() {
   };
   const mira = new MutationObserver(refrescar);
   mira.observe($('#app-container'), { attributes: true, attributeFilter: ['style'] });
+  mira.observe($('.header-right'), { childList: true });
   mira.observe($('.main-tabs'), { attributes: true, childList: true, subtree: true, attributeFilter: ['class', 'style', 'data-cm-locked'] });
   refrescar();
+}
+
+/* ---------- Móviles antiguos ---------- */
+// Los círculos y cuadrados de color (🟢 🟡 🟥 🟨) no existen hasta Android 10: se pintan con un signo normal
+const SIGNOS = { '🟢': ['●', '#22c55e'], '🟡': ['●', '#eab308'], '🟥': ['■', '#dc2626'], '🟨': ['■', '#eab308'] };
+const SIGNO = /🟢|🟡|🟥|🟨/u;
+function dibujaColor(signo) {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  c.canvas.width = c.canvas.height = 24;
+  c.font = '18px sans-serif'; c.textBaseline = 'top'; c.fillText(signo, 0, 0);
+  const d = c.getImageData(0, 0, 24, 24).data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && d[i + 1] > 60) return true; // sin el emoji solo hay negro
+  return false;
+}
+function cambiarSignos(raiz) {
+  const textos = [];
+  if (raiz.nodeType === 3) textos.push(raiz);
+  else if (raiz.nodeType === 1) { const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT); while (w.nextNode()) textos.push(w.currentNode); }
+  for (const t of textos) {
+    if (!SIGNO.test(t.data) || !t.parentNode || /^(SCRIPT|STYLE|TEXTAREA)$/.test(t.parentNode.nodeName)) continue;
+    if (t.parentNode.nodeName === 'OPTION') { t.data = t.data.replace(/🟢|🟡|🟥|🟨/gu, x => SIGNOS[x][0]); continue; }
+    const partes = t.data.split(/(🟢|🟡|🟥|🟨)/u).filter(Boolean).map(x => {
+      if (!SIGNOS[x]) return x;
+      const s = document.createElement('span'); s.textContent = SIGNOS[x][0]; s.style.color = SIGNOS[x][1]; return s;
+    });
+    t.replaceWith(...partes);
+  }
+}
+function signosAntiguos() {
+  if (dibujaColor('🟢')) return;
+  cambiarSignos(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(cambiarSignos))).observe(document.body, { childList: true, subtree: true });
 }
 
 /* ---------- Sin conexión ---------- */
@@ -211,6 +245,7 @@ function atras() {
 function arrancar() {
   montarBarra();
   vigilarConexion();
+  signosAntiguos();
   // Teclado del móvil: «Ir» entra directamente
   $('#login-container').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.activeElement.blur(); window.login(); } });
   $('#username').setAttribute('autocapitalize', 'none');
@@ -220,4 +255,4 @@ function arrancar() {
   setTimeout(() => SplashScreen.hide().catch(() => {}), 250);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
-window.__app = { entregarArchivo, atras };
+window.__app = { entregarArchivo, atras, cambiarSignos, dibujaColor };
