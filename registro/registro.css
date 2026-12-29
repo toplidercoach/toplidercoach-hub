@@ -3,7 +3,7 @@
 body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.5 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,legend,header a,.precio{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.1}
 h1{font-size:40px;margin:0 0 6px;text-wrap:balance}h2,legend{font-size:25px;margin:0 0 12px;padding:0}
-a{color:#fcd34d}button,input{font:inherit;color:inherit}
+a{color:#fcd34d}button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ambar);outline-offset:2px;border-radius:6px}
 .prueba{margin:0;background:#fcd34d;color:#1a1200;text-align:center;padding:9px 20px;font-weight:600}
 header{max-width:720px;margin:0 auto;padding:20px 20px 0}header a{font-size:23px;color:var(--tinta);text-decoration:none}
@@ -17,7 +17,7 @@ form{display:grid;gap:32px;margin-top:26px}fieldset{border:0;margin:0;padding:0;
 .opcion input{position:absolute;right:14px;top:17px;width:18px;height:18px;margin:0;accent-color:var(--ambar)}
 .opcion b,.opcion span{display:block}.opcion b{font-weight:600;padding-right:26px}.precio{font-size:33px;margin:5px 0 2px;font-variant-numeric:tabular-nums}.opcion .gris{font-size:15px}
 .campos{display:grid;gap:15px}.campos label{display:grid;gap:5px;font-weight:500}
-input:not([type=radio],[type=checkbox]){width:100%;background:var(--caja);border:1px solid var(--linea);border-radius:8px;padding:12px 13px}
+select,input:not([type=radio],[type=checkbox]){width:100%;background:var(--caja);border:1px solid var(--linea);border-radius:8px;padding:12px 13px}
 small{color:var(--tinta2);font-weight:400;font-size:15px}
 .acepta{display:grid;grid-template-columns:auto 1fr;gap:11px;align-items:start}.acepta input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ambar)}
 .btn{background:var(--ambar);color:#1a1200;border:0;border-radius:9px;padding:14px 22px;font-weight:600;cursor:pointer}.btn:hover{background:#fbbf24}.btn[disabled]{opacity:.55;cursor:default}

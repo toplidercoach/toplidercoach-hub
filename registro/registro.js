@@ -14,6 +14,7 @@ var ERROR = {
   ya_existe: 'Ese correo ya tiene cuenta. Entra con ella o usa otro correo.', ya_suscrito: 'Ese correo ya tiene una suscripción activa. No hace falta que pagues otra vez.',
   falta_stripe: 'El pago con tarjeta todavía no está preparado.', falta_paypal: 'El pago con PayPal todavía no está preparado.', claves_paypal_mal: 'PayPal no acepta las claves guardadas.', clave_no_es_real: 'El pago con tarjeta todavía no está preparado.', clave_no_es_de_prueba: 'La clave de Stripe guardada no es la de pruebas.',
   falta_correo: 'El envío de correos todavía no está preparado.', enlace: 'Este enlace ya se ha usado o ha caducado. Pide otro.',
+  pais: 'Elige tu país.', direccion: 'Escribe tu dirección.', ciudad: 'Escribe tu ciudad.', codigo_postal: 'Revisa el código postal.',
   codigo: 'Ese código no existe o ya no vale.', codigo_plan: 'Ese código es para otro plan.', codigo_usado: 'Ya usaste ese código en tu suscripción anterior.', muchos: 'Has hecho demasiados intentos seguidos. Espera una hora y vuelve a probar.',
   pase: 'Tu pase de prueba ha caducado. Vuelve a abrir esta página desde el administrador.'
 };
@@ -47,6 +48,12 @@ function alRegistroDeSiempre() { location.replace('https://toplidercoach.com/reg
 function poner(h) { app.replaceChildren.apply(app, h); scrollTo(0, 0); }
 
 /* ---------- Alta ---------- */
+function paises() {
+  var n; try { n = new Intl.DisplayNames(['es'], { type: 'region' }); } catch (e) { n = { of: function (c) { return c; } }; }
+  return 'AD AE AF AG AI AL AM AO AR AT AU AW AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SE SG SI SK SL SM SN SO SR SS ST SV SX SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VC VE VG VI VN VU WS XK YE YT ZA ZM ZW'
+    .split(' ').map(function (c) { return [c, n.of(c)]; }).sort(function (a, b) { return a[1].localeCompare(b[1], 'es'); })
+    .map(function (x) { return el('option', { value: x[0], selected: x[0] === 'ES' ? '' : null }, x[1]); });
+}
 function alta(volver, opciones) {
   var elegido = NOMBRE[q.get('plan')] ? q.get('plan') : 'anual';
   var m = el('p', { class: 'mal', role: 'alert' }), b = el('button', { class: 'btn', type: 'submit' }, 'Ir a pagar'), pp = el('input', { type: 'radio', name: 'via', value: 'paypal' }), ppT = el('span', { class: 'gris' }, 'Con tu cuenta de PayPal');
@@ -71,7 +78,14 @@ function alta(volver, opciones) {
   cod.addEventListener('input', function () { dice.textContent = ''; if (dto) { dto = null; pintarPrecios(); } });
   cod.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); ponerCodigo(); } });
   function campo(t, p, nota) { var i = el('input', p); return el('label', {}, [t, p.type === 'password' ? conOjo(i) : i, nota ? el('small', {}, nota) : null]); }
-  var f = el('form', { novalidate: '', onsubmit: function (ev) {
+  // Con PayPal los datos de factura se piden aquí. Con tarjeta los pide Stripe en su página.
+  var factura = el('fieldset', { disabled: '', hidden: '' }, [el('legend', {}, 'Datos para la factura'), el('div', { class: 'campos' }, [
+    el('label', {}, ['País', el('select', { name: 'pais', autocomplete: 'country' }, paises())]),
+    campo('Dirección', { name: 'direccion', autocomplete: 'street-address', maxlength: '200' }),
+    campo('Código postal', { name: 'codigo_postal', autocomplete: 'postal-code', maxlength: '12' }), campo('Ciudad', { name: 'ciudad', autocomplete: 'address-level2', maxlength: '100' }),
+    campo('NIF', { name: 'nif', autocomplete: 'off', maxlength: '20' }, 'Opcional. Escríbelo si lo necesitas en la factura.')])]);
+  function alElegir() { factura.disabled = factura.hidden = !pp.checked; }
+  var f = el('form', { novalidate: '', onchange: alElegir, onsubmit: function (ev) {
     ev.preventDefault(); m.textContent = '';
     var d = Object.fromEntries(new FormData(f)); d.accion = 'crear'; d.pase = dato('pase'); d.acepta = !!d.acepta; if (volver) d.token = volver;
     b.disabled = true; b.textContent = 'Preparando el pago…';
@@ -87,8 +101,9 @@ function alta(volver, opciones) {
       campo('Nombre y apellidos', { name: 'nombre', autocomplete: 'name', maxlength: '100' }), campo('Correo', { name: 'correo', type: 'email', autocomplete: 'email', maxlength: '200' }, 'Con él entrarás en tu cuenta.'),
       campo('Contraseña', { name: 'clave', type: 'password', autocomplete: 'new-password' }, '8 caracteres o más.')])]),
     el('fieldset', {}, [el('legend', {}, 'Cómo quieres pagar'), el('div', { class: 'vias' }, [
-      el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'via', value: 'tarjeta', checked: '' }), el('b', {}, 'Tarjeta'), el('span', { class: 'gris' }, 'Pago seguro con Stripe')]),
+      el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'via', value: 'tarjeta', checked: '' }), el('b', {}, 'Tarjeta'), el('span', { class: 'gris' }, 'Pago seguro con Stripe. La dirección y el NIF se piden al pagar')]),
       el('label', { class: 'opcion' }, [pp, el('b', {}, 'PayPal'), ppT])])]),
+    factura,
     el('div', { class: 'codigo' }, [el('label', { for: 'codigo' }, 'Código de descuento, si tienes uno'), el('div', {}, [cod, aplicar]), dice]),
     el('div', { class: 'pagar' }, [
       el('label', { class: 'acepta' }, [el('input', { type: 'checkbox', name: 'acepta' }), el('span', {}, ['He leído y acepto los ', el('a', { href: 'https://toplidercoach.com/terminos-y-condiciones-tienda/', target: '_blank', rel: 'noopener' }, 'términos y condiciones'), ' y autorizo los cobros de la suscripción. Se renueva sola hasta que la canceles, y puedes hacerlo cuando quieras desde tu cuenta.'])]),
