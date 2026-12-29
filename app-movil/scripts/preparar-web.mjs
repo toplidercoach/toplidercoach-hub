@@ -48,8 +48,6 @@ const HUB = 'https://club.toplidercoach.com/';
 const CAMBIOS = {
   // Los cuatro anillos de resultados van en una fila: el del total lleva la misma letra que los demás
   'js/dashboard.js': [["const big=chart.canvas.parentElement.classList.contains('principal');", 'const big=false;']],
-  // Calendarios de federaciones guardados con la codificación antigua de Windows: se leían como UTF-8 y se perdían las tildes («Federaci?n»)
-  'js/matchstats.js': [["var charset = 'utf-8';", "var charset = ''; try { new TextDecoder('utf-8', { fatal: true }).decode(buf); charset = 'utf-8'; } catch (e) { charset = 'windows-1252'; }"], ["if (m) charset = m[1];", "if (m && charset !== 'utf-8' && !/utf-?8/.test(m[1])) charset = m[1];"]],
   // Enlaces que se mandan a jugadores y animaciones que se piden a la web
   'js/wellness-enlaces.js': [["new URL('wellness/', window.location.href)", `new URL('wellness/', '${HUB}')`], ["new URL('rpe.html', window.location.href)", `new URL('rpe.html', '${HUB}')`]],
   'js/sesion-cierre.js': [["new URL('sesion.html', window.location.href)", `new URL('sesion.html', '${HUB}')`]],
