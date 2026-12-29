@@ -60,10 +60,12 @@
             ['6xnmfA5z6uo', 'Documentos', 'Documentos: la carpeta de tu club, ordenada y con permisos', '1:08', 'Subir documentos, decidir quién los ve y mantener la carpeta del club en orden.']
         ] },
         { nombre: 'Asistente IA', color: '#e879f9', v: [
+            ['jYl18c7ZuAI', 'Créditos', 'Los créditos, explicados en un minuto', '1:07', 'Dónde ver tu saldo, cuánto cuesta cada cosa y cómo revisar en qué los has usado.'],
             ['g4MdT_toBx4', 'Diseñar tarea', 'Diseñar tarea: crea tus ejercicios de fútbol con IA', '1:16', 'Escribes qué quieres entrenar, eliges una de tres propuestas dibujadas y la llevas a tu sesión.'],
             ['AVI741SI4rc', 'Preparar sesión completa', 'Prepara una sesión de fútbol completa con IA y revísala tú', '1:17', 'Dices qué quieres trabajar y quién entrena, y tienes la sesión entera para revisarla y cambiarla.'],
             ['6hGMeuA-yic', 'Informe del rival', 'Informe del rival a partir de sus actas, con IA', '1:18', 'Metes sus actas y ves en qué minutos marca y encaja, los cambios que repite y las claves para prepararlo.'],
-            ['SQMEl4Ztlg0', 'Informe de tu partido', 'El informe de tu partido con GPS, acta y estadísticas', '1:20', 'Resumen, once y cambios, datos de cada jugador, fases del partido y propuesta para la semana.']
+            ['SQMEl4Ztlg0', 'Informe de tu partido', 'El informe de tu partido con GPS, acta y estadísticas', '1:20', 'Resumen, once y cambios, datos de cada jugador, fases del partido y propuesta para la semana.'],
+            ['SuJRjCVuI8c', 'Informe de tu jugador', 'El informe GPS de tu jugador, en cinco pasos', '1:16', 'Sus datos, su puesto en el equipo, cómo fue su partido y qué trabajar esta semana.']
         ] }
     ];
     var CANAL = 'https://www.youtube.com/@toplidercoach?sub_confirmation=1', CLAVE = 'tlc_tutoriales_vistos';

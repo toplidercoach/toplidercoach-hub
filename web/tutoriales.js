@@ -43,10 +43,12 @@ const T = [
   ["GPS y preparación física", "Informes GPS 4: el balance", "Informes GPS 4: el balance por jugador", "1:21", "Quién ha hecho lo que tocaba, quién se queda corto y quién se pasa.", "media/tutorial-38.jpg", "6mpCzTyyXwA"],
   ["Cuerpo técnico y documentos", "Johan, Valeri y Arrigo", "Tu Cuerpo Técnico: tres ayudantes con IA para entrenadores", "1:08", "Qué puedes preguntar a cada uno: Johan prepara sesiones, Valeri analiza los números y Arrigo habla de táctica.", "media/tutorial-39.jpg", "RrDfZGBBwsM"],
   ["Cuerpo técnico y documentos", "Documentos", "Documentos: la carpeta de tu club, ordenada y con permisos", "1:08", "Subir documentos, decidir quién los ve y mantener la carpeta del club en orden.", "media/tutorial-40.jpg", "6xnmfA5z6uo"],
+  ["Asistente IA", "Créditos", "Los créditos, explicados en un minuto", "1:07", "Dónde ver tu saldo, cuánto cuesta cada cosa y cómo revisar en qué los has usado.", "media/tutorial-45.jpg", "jYl18c7ZuAI"],
   ["Asistente IA", "Diseñar tarea", "Diseñar tarea: crea tus ejercicios de fútbol con IA", "1:16", "Escribes qué quieres entrenar, eliges una de tres propuestas dibujadas y la llevas a tu sesión.", "media/tutorial-41.jpg", "g4MdT_toBx4"],
   ["Asistente IA", "Preparar sesión completa", "Prepara una sesión de fútbol completa con IA y revísala tú", "1:17", "Dices qué quieres trabajar y quién entrena, y tienes la sesión entera para revisarla y cambiarla.", "media/tutorial-42.jpg", "AVI741SI4rc"],
   ["Asistente IA", "Informe del rival", "Informe del rival a partir de sus actas, con IA", "1:18", "Metes sus actas y ves en qué minutos marca y encaja, los cambios que repite y las claves para prepararlo.", "media/tutorial-43.jpg", "6hGMeuA-yic"],
-  ["Asistente IA", "Informe de tu partido", "El informe de tu partido con GPS, acta y estadísticas", "1:20", "Resumen, once y cambios, datos de cada jugador, fases del partido y propuesta para la semana.", "media/tutorial-44.jpg", "SQMEl4Ztlg0"]
+  ["Asistente IA", "Informe de tu partido", "El informe de tu partido con GPS, acta y estadísticas", "1:20", "Resumen, once y cambios, datos de cada jugador, fases del partido y propuesta para la semana.", "media/tutorial-44.jpg", "SQMEl4Ztlg0"],
+  ["Asistente IA", "Informe de tu jugador", "El informe GPS de tu jugador, en cinco pasos", "1:16", "Sus datos, su puesto en el equipo, cómo fue su partido y qué trabajar esta semana.", "media/tutorial-46.jpg", "SuJRjCVuI8c"]
 ];
 const $ = s => document.querySelector('[data-visor] ' + s), filas = [...document.querySelectorAll('[data-tut]')];
 const visor = document.querySelector('[data-visor]'), portada = $('.pantalla'), foto = $('img');
