@@ -13,5 +13,5 @@ Las claves de firma no se guardan nunca en este repositorio, porque es público.
 
 ## Suscripción dentro de la app
 - `nativo/pago.js`: comprar, «Restaurar compra», crear usuario y unir la compra a uno que ya existe. Los precios se leen de la tienda.
-- `servidor/app-compras/` y `servidor/app_compras.sql`: comprueban cada compra con Apple y Google y la apuntan en `registro_altas`, así el mismo usuario entra en la web. **Sin activar hasta tener el sí del dueño.** Secretos de Supabase: `APPLE_COMPRAS_CLAVE`, `APPLE_COMPRAS_ID`, `APPLE_EMISOR`, `GOOGLE_COMPRAS`.
+- `servidor/app-compras/` y `servidor/app_compras.sql`: comprueban cada compra con Apple y Google y la apuntan en `registro_altas`, así el mismo usuario entra en la web. Activado el 29-12-2026 con el sí del dueño; sin los secretos contesta «falta_clave». Secretos de Supabase: `APPLE_COMPRAS_CLAVE`, `APPLE_COMPRAS_ID`, `APPLE_EMISOR`, `GOOGLE_COMPRAS`.
 - iPhone firmado: añadir una línea a `tienda-iphone.txt` (`.github/workflows/app-tienda-iphone.yml`). Solo va a TestFlight si esa línea termina en `subir`. Secretos de GitHub: `APPLE_CLAVE`, `APPLE_CLAVE_ID`, `APPLE_EMISOR`.

@@ -1,5 +1,5 @@
 -- Suscripciones de App Store y Google Play en el registro propio.
--- SIN ACTIVAR en la base de datos real: espera el sí del dueño. Va con la función app-compras.
+-- Activado en la base de datos real el 29-12-2026 con el sí del dueño (migración app_compras_tiendas). Va con la función app-compras.
 alter table public.registro_altas drop constraint registro_altas_via_check, add constraint registro_altas_via_check check (via in ('tarjeta', 'paypal', 'apple', 'google'));
 alter table public.registro_altas drop constraint registro_altas_plan_check, add constraint registro_altas_plan_check check (plan in ('semanal', 'mensual', 'trimestral', 'anual'));
 
