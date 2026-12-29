@@ -13,7 +13,7 @@ const BASE = new URL('animados/', location.href.split(/[?#]/)[0]).href;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const avisa = (t, tipo) => (typeof ejToast === 'function' ? ejToast(t, tipo) : (typeof showToast === 'function' ? showToast(t, tipo) : console.log(t)));
 const EST = { pendiente: ['Pendiente', '#64748b'], en_curso: ['A medias', '#d97706'], aprobado: ['Aprobado', '#16a34a'], descartado: ['Descartado', '#b91c1c'] };
-let lista = {}, filas = {}, yo = null, admins = [], actual = null, filtro = { estado: 'todos', texto: '' }, pag = 0;
+let lista = {}, filas = {}, pubs = {}, yo = null, admins = [], actual = null, filtro = { estado: 'todos', texto: '' }, pag = 0;
 const POR_PAG = 60;
 
 async function llamar(cuerpo) {
@@ -64,7 +64,7 @@ async function abrirPanel() {
   try { const l = await (await fetch(BASE + 'lista.json?t=' + Date.now())).json(); lista = l.ejercicios || {}; r = await llamar({ accion: 'lista' }); } catch (e) { r = { error: 'red' }; }
   if (!document.getElementById('erv')) return;
   if (r.error) { d.querySelector('main').innerHTML = `<div class="av">${r.error === 'permiso' ? 'Esta pantalla es solo para la administración. Tu cuenta es <b>' + esc(r.cuenta) + '</b>: pásale ese código a quien administra para que te dé de alta.' : r.error === 'sesion' ? 'Tu sesión ha caducado. Vuelve a entrar en el HUB.' : 'No se ha podido cargar la revisión. Cierra y vuelve a intentarlo.'}</div>`; return; }
-  yo = r.yo; admins = r.admins || []; filas = {}; (r.filas || []).forEach(f => { filas[f.ejercicio] = f; });
+  yo = r.yo; admins = r.admins || []; filas = {}; (r.filas || []).forEach(f => { filas[f.ejercicio] = f; }); pubs = {}; (r.publicados || []).forEach(f => { if (f.estado === 'publicado') pubs[f.ejercicio] = f; });
   pinta();
 }
 function cerrarPanel() { const d = document.getElementById('erv'); if (d) d.remove(); }
@@ -83,7 +83,7 @@ function visibles() {
 }
 function pintaLista() {
   const l = document.getElementById('erv-l'); if (!l) return; const v = visibles(), n = Math.max(1, Math.ceil(v.length / POR_PAG)); pag = Math.min(pag, n - 1);
-  l.innerHTML = (v.length ? `<div class="g">${v.slice(pag * POR_PAG, (pag + 1) * POR_PAG).map(id => { const e = EST[estadoDe(id)], f = filas[id]; return `<button class="c" data-a="detalle" data-id="${id}"><img loading="lazy" alt="" src="${BASE}${id}.jpg?v=${lista[id].version || 1}"><div><strong>${esc(lista[id].titulo)}</strong><small>N.º ${id}</small><br><span class="et" style="background:${e[1]}">${e[0]}</span>${f && f.por ? ` <small>${esc(quien(f.por))}, ${fecha(f.actualizado)}</small>` : ''}</div></button>`; }).join('')}</div>` : '<p>No hay ejercicios con ese filtro.</p>')
+  l.innerHTML = (v.length ? `<div class="g">${v.slice(pag * POR_PAG, (pag + 1) * POR_PAG).map(id => { const e = EST[estadoDe(id)], f = filas[id]; return `<button class="c" data-a="detalle" data-id="${id}"><img loading="lazy" alt="" src="${BASE}${id}.jpg?v=${lista[id].version || 1}"><div><strong>${esc(lista[id].titulo)}</strong><small>N.º ${id}</small><br><span class="et" style="background:${e[1]}">${e[0]}</span>${pubs[id] ? ' <span class="et" style="background:#0e7490">En la biblioteca</span>' : ''}${f && f.por ? ` <small>${esc(quien(f.por))}, ${fecha(f.actualizado)}</small>` : ''}</div></button>`; }).join('')}</div>` : '<p>No hay ejercicios con ese filtro.</p>')
     + (n > 1 ? `<div class="barra" style="justify-content:center;padding-top:14px"><button class="b" data-a="pag" data-d="-1"${pag ? '' : ' disabled'}>Anterior</button><small>Página ${pag + 1} de ${n}</small><button class="b" data-a="pag" data-d="1"${pag < n - 1 ? '' : ' disabled'}>Siguiente</button></div>` : '');
 }
 function detalle(id) {
@@ -91,10 +91,10 @@ function detalle(id) {
   const f = filas[id] || {}, e = estadoDe(id), x = document.createElement('div'); x.className = 'det';
   x.innerHTML = `<div class="fila" style="margin-top:0;justify-content:space-between"><small>N.º ${id}</small><button class="b" data-a="cerrardet">Cerrar ficha</button></div><img alt="" src="${BASE}${id}.jpg?v=${lista[id].version || 1}"><h3>${esc(lista[id].titulo)}</h3>
   <span class="et" style="background:${EST[e][1]}">${EST[e][0]}</span>${f.por ? ` <small>Último cambio: ${esc(quien(f.por))}, ${fecha(f.actualizado)}</small>` : ''}
-  <div class="fila"><button class="b p" data-a="pizarra" data-id="${id}">Abrir en la pizarra</button><button class="b" data-a="borrador" data-id="${id}" title="Vuelve a empezar desde la animación automática">Empezar de cero</button></div>
+  <div class="fila"><button class="b p" data-a="pizarra" data-id="${id}">Abrir en la pizarra</button><button class="b" data-a="inicial" data-id="${id}" title="Campo, material y fichas en su sitio, sin animación: la haces tú">Solo posición inicial</button><button class="b" data-a="borrador" data-id="${id}" title="Abre la animación automática, sin lo corregido">Borrador automático</button></div>${pubs[id] ? `<div class="fila"><span class="et" style="background:#0e7490">En la biblioteca (versión ${pubs[id].version})</span><button class="b" data-a="retirar" data-id="${id}">Quitar de la biblioteca (vuelve el antiguo)</button></div>` : ''}
   <label for="erv-nota"><small>Nota (qué falla, qué falta)</small></label><textarea id="erv-nota">${esc(f.nota || '')}</textarea>
   <div class="fila"><button class="b" data-a="estado" data-id="${id}" data-e="pendiente">Dejar pendiente</button><button class="b" data-a="estado" data-id="${id}" data-e="descartado">Descartar (se queda con imagen fija)</button></div>
-  <small>«Aprobado» se marca desde la pizarra, al guardar la versión buena.</small>`;
+  <small>«Subir a la biblioteca» está en la barra de la pizarra: sustituye al antiguo, con reproductor y 3D.</small>`;
   d.appendChild(x);
 }
 async function ponEstado(id, estado) {
@@ -112,6 +112,8 @@ function clicPanel(ev) {
   else if (a === 'cerrardet') b.closest('.det').remove();
   else if (a === 'estado') ponEstado(id, b.dataset.e);
   else if (a === 'pizarra') aPizarra(id, false);
+  else if (a === 'inicial') aPizarra(id, 'inicial');
+  else if (a === 'retirar') retirar(id);
   else if (a === 'borrador') { if (!filas[id] || !filas[id].actualizado || confirm('Se abrirá la animación automática, sin lo que hayáis corregido. Lo corregido no se borra hasta que guardes. ¿Seguir?')) aPizarra(id, true); }
   else if (a === 'siguiente') { const s = Object.keys(lista).filter(i => estadoDe(i) === 'pendiente').sort((x, y) => y - x)[0]; if (s) aPizarra(s, false); else avisa('No queda ninguno pendiente.', 'info'); }
 }
@@ -125,6 +127,7 @@ async function aPizarra(id, deCero) {
   } catch (e) { console.error(e); return enFicha('No se ha podido abrir el ejercicio (' + (base ? 'servidor: ' : 'borrador: ') + (e && e.message) + '). Vuelve a intentarlo.'); }
   if (!base || !base.board_data) return enFicha('El borrador de este ejercicio no está disponible.');
   const corregido = !!bd; bd = bd || base.board_data;
+  if (deCero === 'inicial') { bd = JSON.parse(JSON.stringify(base.board_data)); bd.animFrames = bd.animFrames.slice(0, 1); bd.guion = []; }
   cerrarPanel();
   try { const t = document.querySelector('.main-tab.pizarra'); if (t && typeof cambiarModulo === 'function' && !document.getElementById('modulo-pizarra').classList.contains('active')) cambiarModulo('pizarra', t); } catch (e) { console.error(e); }
   for (let i = 0; i < 40 && !(document.getElementById('ej-tab-pizarra') && typeof ejP !== 'undefined'); i++) await new Promise(r => setTimeout(r, 100));
@@ -141,8 +144,8 @@ function enFicha(t) { const d = document.querySelector('#erv .det'); if (d) { le
 function barra() {
   quitaBarra(); if (!actual) return; css();
   const b = document.createElement('div'); b.id = 'erv-bar'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Revisión');
-  b.innerHTML = `<span>Revisando${actual.corregido ? ' (ya corregido)' : ''}:</span><b title="${esc(actual.titulo)}">${esc(actual.titulo)}</b>${actual.video ? '<button data-a="video">Ver vídeo original</button>' : ''}<button data-a="textos">Textos de las fases</button><button data-a="medias">Guardar a medias</button><button class="p" data-a="buena">Guardar versión buena</button><button data-a="salir">Volver a la lista</button>`;
-  b.addEventListener('click', ev => { const x = ev.target.closest('[data-a]'); if (!x) return; const a = x.dataset.a; if (a === 'video') video(); else if (a === 'textos') textos(); else if (a === 'medias') guardar('en_curso'); else if (a === 'buena') guardar('aprobado'); else if (a === 'salir') salir(); });
+  b.innerHTML = `<span>Revisando${actual.corregido ? ' (ya corregido)' : ''}:</span><b title="${esc(actual.titulo)}">${esc(actual.titulo)}</b>${actual.video ? '<button data-a="video">Ver vídeo original</button>' : ''}<button data-a="textos">Textos de las fases</button><button data-a="medias">Guardar a medias</button><button class="p" data-a="subir">Subir a la biblioteca</button><button data-a="salir">Volver a la lista</button>`;
+  b.addEventListener('click', ev => { const x = ev.target.closest('[data-a]'); if (!x) return; const a = x.dataset.a; if (a === 'video') video(); else if (a === 'textos') textos(); else if (a === 'medias') guardar('en_curso'); else if (a === 'subir') subir(); else if (a === 'salir') salir(); });
   document.body.appendChild(b);
 }
 function quitaBarra() { ['erv-bar', 'erv-vid', 'erv-txt'].forEach(i => { const e = document.getElementById(i); if (e) e.remove(); }); }
@@ -172,6 +175,67 @@ async function guardar(estado) {
   filas[actual.id] = Object.assign(filas[actual.id] || {}, r.fila); actual.corregido = true;
   avisa(estado === 'aprobado' ? 'Guardado como versión buena.' : 'Guardado a medias.', 'success');
   if (estado === 'aprobado') salir(); else barra();
+}
+
+/* ---------- Subir a la biblioteca: imagen, reproductor y 3D ---------- */
+function svgDe(bd) { // pinta el dibujo sin selección ni ayudas y devuelve el SVG y el color de cada ficha
+  const svg = document.getElementById('ej-svg'), K = ['players', 'lines', 'shapes', 'texts', 'equipment', 'connections', 'showEII', 'selectedId', 'multiSel', '_exporting', 'animMode'], antes = {}; K.forEach(k => antes[k] = ejP[k]);
+  const c = JSON.parse(JSON.stringify(bd)); let html = '', col = {};
+  try {
+    ejP.players = ejColoresResolver((c.players || []).map(p => p.gk ? Object.assign({}, p, { number: 1 }) : p)); for (const k of ['lines', 'shapes', 'texts', 'equipment', 'connections']) ejP[k] = c[k] || [];
+    ejP.showEII = false; ejP.selectedId = null; ejP.multiSel = []; ejP._exporting = true; ejP.animMode = false;
+    ejRenderSVG(); html = svg.innerHTML;
+    for (const p of ejP.players) { const gk = p.number == 1 && p.team !== 'tarea' && !p.colorFijo, f = ejFichaColores(p, gk ? (ejEsRival(p) ? ejP.rivalGkColor : ejP.myGkColor) : p.color); col[p.id] = { c: f.fill, t: f.texto || (['yellow', 'white', 'atletico', 'juventus'].includes(p.color) ? '#1e293b' : '#fff') }; }
+  } finally { K.forEach(k => ejP[k] = antes[k]); ejRenderSVG(); }
+  const pre = 's' + actual.id + 'r-';
+  return { html: html.replace(/>\s+</g, '><').replace(/(\s)id="([^"]+)"/g, '$1id="' + pre + '$2"').replace(/url\(#([^)]+)\)/g, 'url(#' + pre + '$1)').replace(/href="#([^"]+)"/g, 'href="#' + pre + '$1"'), col };
+}
+function d3De(bd, F, col, viejo, base) { // datos del 3D: lo fijo sale del original; balones, golpeos y fichas, de lo corregido
+  const r3 = v => +v.toFixed(3), m = viejo.m, zx = viejo.zx, zy = viejo.zy, w = viejo.cesped.w, h = viejo.cesped.h, fx = v => r3((v - zx) / w), fy = v => r3((v - zy) / h);
+  const pint = [];
+  for (const s of bd.shapes || []) { if (s.type !== 'rect' && s.cx == null) continue; const p = s.type === 'rect' ? [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w, s.y + s.h], [s.x, s.y + s.h], [s.x, s.y]] : Array.from({ length: 25 }, (_, i) => [s.cx + Math.cos(i * Math.PI / 12) * s.rx, s.cy + Math.sin(i * Math.PI / 12) * s.ry]); pint.push({ p: p.map(q => [fx(q[0]), fy(q[1])]), c: s.color, g: 1, f: s.fill && s.fill !== 'none' ? s.fill : null }); }
+  for (const l of bd.lines || []) if (l.x1 != null) pint.push({ p: [[fx(l.x1), fy(l.y1)], [fx(l.x2), fy(l.y2)]], c: l.color, g: 1 });
+  // material y porterías: las del original que sigan en el dibujo, movidas si se han movido
+  const eq0 = (base.equipment || []).filter(e => e.eqType !== 'ball'), port = [], mate = []; let ip = 0, im = 0;
+  eq0.forEach(e0 => { const esPort = /^goal|smallGoal/.test(e0.eqType), o = esPort ? viejo.port[ip++] : viejo.mate[im++], e = (bd.equipment || []).find(x => x.id === e0.id); if (!o || !e) return; const n = Object.assign({}, o, { x: r3(o.x + (e.x - e0.x) / w), y: r3(o.y + (e.y - e0.y) / h) }); (esPort ? port : mate).push(n); });
+  const bolas = (bd.equipment || []).filter(e => e.eqType === 'ball').map(e => e.id), n = F.length - 1, en = (f, id) => f.equipment.find(e => e.id === id);
+  const mov = bolas.filter(id => F.some(f => { const q = en(f, id), o = en(F[0], id); return q && o && (q.x !== o.x || q.y !== o.y); }));
+  const chut = [];
+  mov.forEach(id => { for (let s = 0; s < n; s++) { const A = en(F[s], id), B = en(F[s + 1], id); if (!A || !B) continue; const l = Math.hypot(B.x - A.x, B.y - A.y); if (l * m < 2.5) continue; const J = F[s].players.map((p, i) => [Math.hypot(p.x - A.x, p.y - A.y) * m, i]).sort((a, b) => a[0] - b[0])[0]; if (!J) continue; const P = F[s + 1].players[J[1]]; if (J[0] < 4 && P && Math.hypot(P.x - B.x, P.y - B.y) * m > 3) chut.push([s, J[1], l * m > 14 ? 1 : .45]); } });
+  chut.sort((a, b) => a[0] - b[0]);
+  return { X: viejo.X, Y: viejo.Y, m, zx, zy, cesped: viejo.cesped, pint, mate, port, bolas: mov.concat(bolas.filter(i => !mov.includes(i))), mov: mov.length, chut, altos: [], jug: bd.players.map(p => ({ c: (col[p.id] || { c: '#1e293b' }).c, t: (col[p.id] || { t: '#fff' }).t, txt: String(p.gk ? 1 : (p.number == null ? '' : p.number)), gk: !!p.gk })) };
+}
+function aJpg(svgHtml) {
+  return new Promise((ok, no) => { const img = new Image(), u = URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 500" width="800" height="500">' + svgHtml + '</svg>'], { type: 'image/svg+xml' }));
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = 800; c.height = 500; const x = c.getContext('2d'); x.fillStyle = '#1a8540'; x.fillRect(0, 0, 800, 500); x.drawImage(img, 0, 0, 800, 500); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .88).split(',')[1]); } catch (e) { no(e); } };
+    img.onerror = () => { URL.revokeObjectURL(u); no(new Error('imagen')); }; img.src = u; });
+}
+async function subir() {
+  if (!actual) return;
+  if (typeof ejFrameStop === 'function') ejFrameStop();
+  if (typeof ejFrameSaveCurrent === 'function' && ejP.animMode) ejFrameSaveCurrent();
+  if (ejP.frames.length < 2) return avisa('La animación necesita al menos 2 pasos para subirla.', 'warning');
+  if (!confirm('Se va a subir a la biblioteca «' + actual.titulo + '». Sustituye al antiguo y lo verán todos los clientes. ¿Seguir?')) return;
+  const b = document.querySelector('#erv-bar [data-a=subir]'); if (b) { b.disabled = true; b.textContent = 'Subiendo…'; }
+  try {
+    if (typeof ejFrameGo === 'function') ejFrameGo(0);
+    const bd = JSON.parse(JSON.stringify(ejProyBoardDataActual())); bd.animFrames = JSON.parse(JSON.stringify(ejP.frames)); bd.animMode = true;
+    const n = bd.animFrames.length; bd.guion = actual.guion.filter(g => g.f < n);
+    const viejo = await (await fetch(`${BASE}${actual.id}.json?v=${lista[actual.id].version || 1}`)).json(), base = await (await fetch(`${BASE}pizarra/${actual.id}.json?v=${lista[actual.id].version || 1}`)).json();
+    const F = bd.animFrames.map(f => ({ players: f.players.map(o => ({ id: o.id, x: o.x, y: o.y })), equipment: f.equipment.map(o => ({ id: o.id, x: o.x, y: o.y })), trajectories: f.trajectories || [] }));
+    const dib = svgDe(bd), datos = { dur: Math.round((ejP.playSpeed || 800) * 1.2), fases: bd.guion, d3: d3De(bd, F, dib.col, viejo.d3, base.board_data), F, svg: dib.html };
+    const imagen = await aJpg(dib.html);
+    const r = await llamar({ accion: 'publicar', id: +actual.id, board_data: bd, datos, imagen });
+    if (r.error) throw new Error(r.error);
+    filas[actual.id] = Object.assign(filas[actual.id] || {}, r.fila); pubs[actual.id] = r.publicado;
+    avisa('Subido a la biblioteca (versión ' + r.publicado.version + '). Los clientes ya ven la versión nueva.', 'success'); salir();
+  } catch (e) { console.error(e); avisa('No se ha podido subir (' + (e && e.message) + '). No cierres la pizarra y vuelve a intentarlo.', 'error'); if (b) { b.disabled = false; b.textContent = 'Subir a la biblioteca'; } }
+}
+async function retirar(id) {
+  if (!confirm('Los clientes volverán a ver el ejercicio antiguo. Lo corregido no se borra. ¿Seguir?')) return;
+  const r = await llamar({ accion: 'retirar', id: +id }).catch(() => ({ error: 'red' }));
+  if (r.error) return enFicha('No se ha podido quitar de la biblioteca. Vuelve a intentarlo.');
+  delete pubs[id]; pinta(); detalle(id); avisa('Quitado de la biblioteca.', 'success');
 }
 
 function boton() {
