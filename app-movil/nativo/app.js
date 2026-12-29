@@ -29,11 +29,13 @@ function aviso(texto) {
 }
 
 /* ---------- Enlaces ---------- */
-// http(s) se abre en el navegador interno; el resto (WhatsApp, teléfono, correo) en su propia app
+// Nuestras páginas se abren en el navegador interno; WhatsApp, teléfono y correo, en su propia app.
+// En iPhone, las páginas de otros van a Safari: así la app no es un navegador y no sube su clasificación por edades.
 const abrirWindow = window.open.bind(window);
 const EN_SU_APP = /^(https:\/\/(wa\.me|api\.whatsapp\.com)\/|whatsapp:|tel:|mailto:|sms:)/i;
+const NUESTRA = /^https:\/\/([\w-]+\.)*toplidercoach\.com([/?#]|$)/i;
 function abrirFuera(url) {
-  if (!NATIVA || EN_SU_APP.test(url)) { abrirWindow(url, '_blank'); return; }
+  if (!NATIVA || EN_SU_APP.test(url) || (Capacitor.getPlatform() === 'ios' && !NUESTRA.test(url))) { abrirWindow(url, '_blank'); return; }
   Browser.open({ url }).catch(() => abrirWindow(url, '_system'));
 }
 
