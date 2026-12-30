@@ -5,7 +5,7 @@ on:
   push:
     branches: [app-movil]
     # Pedir el archivo de una tienda no gasta otra máquina en la prueba
-    paths-ignore: [app-movil/tienda.txt, app-movil/tienda-iphone.txt]
+    paths-ignore: [app-movil/tienda.txt, app-movil/tienda-iphone.txt, app-movil/capturas-iphone.txt, "app-movil/pruebas/**", .github/workflows/app-capturas-iphone.yml]
 permissions:
   contents: read
 defaults:
