@@ -120,8 +120,8 @@ async function llamar(cuerpo) {
   const r = await fetch(SUPABASE_URL + '/functions/v1/dibujo-pizarra', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jwt }, body: JSON.stringify(cuerpo) });
   return JSON.parse(await r.text());
 }
-const FALLO = { no_ejercicio: 'No se distingue un ejercicio en la foto. Prueba con otra más de frente, con luz y con el dibujo ocupando casi toda la imagen.', grande: 'La foto pesa demasiado. Prueba con otra.', tope: 'Hoy se ha llegado al límite de fotos de esta prueba. Mañana vuelve a estar disponible.', ocupada: 'El planificador está saturado en este momento. Prueba en unos minutos.' };
-const fallo = e => FALLO[e] || (e === 'sesion' || e === 'cerrado' ? A.fallo(e) : 'No ha salido bien. Vuelve a intentarlo.');
+const FALLO = { cambios: 'Ya has usado todos los cambios que incluye esta foto. Lo que falte puedes moverlo a mano en la pizarra.', en_curso: 'Tienes otra petición en marcha. Espera a que termine.', sin_saldo: 'No te quedan créditos suficientes.', no_ejercicio: 'No se distingue un ejercicio en la foto y no se te ha cobrado nada. Prueba con otra más de frente, con luz y con el dibujo ocupando casi toda la imagen.', grande: 'La foto pesa demasiado. Prueba con otra.', tope: 'Hoy se ha llegado al límite de fotos de esta prueba. Mañana vuelve a estar disponible.', ocupada: 'El planificador está saturado en este momento. No se te ha cobrado nada; prueba en unos minutos.', devuelto: 'No se terminó y se te han devuelto los créditos. Vuelve a intentarlo.' };
+const fallo = e => FALLO[e] || (e === 'sesion' || e === 'cerrado' ? A.fallo(e) : 'No ha salido bien y no se te ha cobrado nada. Vuelve a intentarlo.');
 // La foto se endereza según el móvil, se reduce y se convierte a JPEG antes de enviarla
 async function preparar(archivo) {
   const url = URL.createObjectURL(archivo);
@@ -138,33 +138,44 @@ async function abrir() {
   const v = C.ventana('Del dibujo a la pizarra'); if (!v) return; v.el.classList.add('dibu');
   if (!document.getElementById('dibu-css')) { const s = document.createElement('style'); s.id = 'dibu-css'; s.textContent = CSS; document.head.appendChild(s); }
   if (!(await C.arrancar(v))) return;
-  const K = v.cuerpo, $ = v.$, previo = leer(); let lienzo = null, foto = '', texto = '', L = null, atras = [], nombre = '', desc = '', tocado = false, cambio = '', resp = [];
+  let E; try { E = await llamar({ accion: 'estado' }); } catch (e) { E = { error: 'red' }; } if (!v.vivo) return;
+  if (!E.coste) { v.cuerpo.innerHTML = `<div class="av">${esc(E.error === 'red' ? 'No hay conexión con el servidor. Cierra la ventana y vuelve a intentarlo.' : fallo(E.error))}</div>`; return; }
+  const K = v.cuerpo, $ = v.$; let previo = leer(), lienzo = null, foto = '', texto = '', L = null, atras = [], nombre = '', desc = '', tocado = false, cambio = '', resp = [], ref = '', quedan = 0; // ref: la foto cobrada; quedan: cambios que aún incluye
   const av = e => (e ? `<div class="av" role="alert">${esc(e)}</div>` : ''), poner = l => { L = l; resp = L.preguntas.map(() => ''); cambio = ''; nombre = L.ficha.titulo; desc = L.ficha.descripcion.join('\n'); tocado = false; };
-  const guarda = () => { try { localStorage.setItem(LS(), JSON.stringify({ L, texto })); } catch (e) { /* sin almacenamiento */ } };
+  const guarda = () => { try { localStorage.setItem(LS(), JSON.stringify({ L, texto, ref, quedan })); } catch (e) { /* sin almacenamiento */ } };
 
   function pedir(error) {
-    v.alVolver = null;
+    v.alVolver = () => pedir(); const sin = C.falta(E.coste);
     K.innerHTML = `<div class="g"><div class="c"><label>1. La foto del dibujo</label><div class="fo${lienzo ? ' si' : ''}">${lienzo ? `<img alt="Foto del ejercicio dibujado a mano" src="${foto}">` : '<p>Vale una hoja del cuaderno o la pizarra del vestuario. Hazla de frente, con luz y con el dibujo entero.</p>'}
         <div class="m"><button type="button" data-x="elige">${lienzo ? 'Cambiar foto' : 'Elegir foto'}</button><button type="button" data-x="hace">Hacer foto</button>${lienzo ? '<button type="button" data-x="gira">Girar</button>' : ''}</div></div>
         <input type="file" accept="image/*" data-x="f1" hidden><input type="file" accept="image/*" capture="environment" data-x="f2" hidden>
         <label for="dibu-t">2. Explica el ejercicio</label><textarea id="dibu-t" rows="6" maxlength="3500" placeholder="Como se lo contarías a tu ayudante: quién ataca, quién defiende, qué se puede hacer y cómo se puntúa. En el móvil puedes dictarlo con el micrófono del teclado.">${esc(texto)}</textarea></div>
-      <div class="c">${av(error)}<h3>Tu dibujo, en la pizarra</h3><p>El planificador coloca a los jugadores, las zonas y las flechas, y prepara la ficha. Si algo no está claro, te lo pregunta antes de guardar.</p><button type="button" class="pri" data-x="ir">Pasar a la pizarra</button><p class="t" style="margin:10px 0 0">Está en pruebas: no gasta créditos.</p>${previo && previo.L ? '<hr><button type="button" class="dos" data-x="prev">Ver mi último dibujo</button>' : ''}</div></div>`;
+      <div class="c">${av(error)}<h3>Tu dibujo, en la pizarra</h3><p>El planificador coloca a los jugadores, las zonas y las flechas, y prepara la ficha. Si algo no está claro, te lo pregunta antes de guardar.</p>${sin ? `<p>Tienes ${C.cred(C.saldo().saldo)} y cada foto gasta ${E.coste}.</p>${A.htmlComprar(C.saldo())}` : `<button type="button" class="pri" data-x="ir">Pasar a la pizarra (${C.cred(E.coste)})</button><p class="t" style="margin:10px 0 0">Incluye hasta ${E.cambios} cambios. Si no sale, los créditos se devuelven.</p>`}${previo && previo.L ? '<hr><button type="button" class="dos" data-x="prev">Ver mi último dibujo</button>' : ''}</div></div>`;
     const t = $('#dibu-t'); t.oninput = () => texto = t.value;
     const coger = async f => { if (!f) return; try { lienzo = await preparar(f); foto = lienzo.toDataURL('image/jpeg', .85); if (v.vivo) pedir(); } catch (e) { A.avisa('No se ha podido abrir esa foto. Prueba con una en JPG o PNG.', 'error'); } };
     [['elige', 'f1'], ['hace', 'f2']].forEach(([b, i]) => { const e = $(`[data-x=${i}]`); e.onchange = () => coger(e.files[0]); $(`[data-x=${b}]`).onclick = () => e.click(); });
     const g = $('[data-x=gira]'); if (g) g.onclick = () => { lienzo = girar(lienzo); foto = lienzo.toDataURL('image/jpeg', .85); pedir(); $('[data-x=gira]').focus(); };
     const z = $('.fo'); z.ondragover = e => { e.preventDefault(); z.classList.add('enc'); }; z.ondragleave = () => z.classList.remove('enc'); z.ondrop = e => { e.preventDefault(); z.classList.remove('enc'); coger(e.dataTransfer.files[0]); };
-    const p = $('[data-x=prev]'); if (p) p.onclick = () => { texto = previo.texto || ''; poner(previo.L); ver(); };
-    $('[data-x=ir]').onclick = () => {
+    const p = $('[data-x=prev]'); if (p) p.onclick = () => { texto = previo.texto || ''; ref = previo.ref || ''; quedan = ref ? +previo.quedan || 0 : 0; atras = []; poner(previo.L); ver(); };
+    const ir = $('[data-x=ir]'); if (ir) ir.onclick = () => {
       if (!lienzo) { $('[data-x=elige]').focus(); return A.avisa('Elige primero la foto del dibujo.', 'warning'); }
       if (texto.trim().length < 15) { t.focus(); return A.avisa('Explica el ejercicio en una o dos frases.', 'warning'); }
-      trabajar({ accion: 'leer', foto: foto.split(',')[1], ancho: lienzo.width, alto: lienzo.height, texto }, 'Pasando tu dibujo a la pizarra', r => { atras = []; poner(r.lectura); guarda(); ver(); }, pedir);
+      const id = crypto.randomUUID();
+      trabajar({ accion: 'leer', peticion: id, foto: foto.split(',')[1], ancho: lienzo.width, alto: lienzo.height, texto }, 'Pasando tu dibujo a la pizarra', r => { atras = []; ref = id; quedan = r.quedan; poner(r.lectura); guarda(); previo = { L, texto, ref, quedan }; ver(); }, pedir);
     };
   }
   async function trabajar(cuerpo, titulo, bien, mal) {
     v.alVolver = null; K.innerHTML = `<div class="c" style="max-width:560px;margin:8vh auto 0"><h3>${esc(titulo)}</h3><div class="bar"><i></i></div><p role="status">Suele tardar menos de medio minuto. No cierres esta ventana.</p></div>`;
-    let r; try { r = await llamar(cuerpo); } catch (e) { r = null; } if (!v.vivo) return;
-    if (!r) return mal('Se ha cortado la conexión. Vuelve a intentarlo.'); if (r.error) return mal(fallo(r.error));
+    let r = null;
+    for (let k = 0; k < (cuerpo.accion === 'leer' ? 12 : 1) && v.vivo; k++) { // si se corta, se repite la misma petición, que no se cobra dos veces
+      try { r = await llamar(cuerpo); } catch (e) { r = null; } if (r && !(k && r.error === 'en_curso')) break; if (cuerpo.accion === 'leer') await new Promise(f => setTimeout(f, 6000));
+    }
+    if (r && r.saldo != null) A.avisaSaldo(r.saldo);
+    if (!v.vivo) { // cerró la ventana mientras se leía: la foto ya está pagada, así que se guarda para «el último dibujo»
+      if (r && r.lectura && cuerpo.accion === 'leer') try { localStorage.setItem(LS(), JSON.stringify({ L: r.lectura, texto: cuerpo.texto, ref: cuerpo.peticion, quedan: r.quedan })); } catch (e) { /* sin almacenamiento */ }
+      return;
+    } v.pon(); if (r && r.quedan != null && cuerpo.accion !== 'leer') { quedan = r.quedan; guarda(); }
+    if (!r) return mal(cuerpo.accion === 'leer' ? 'Se ha cortado la conexión. Si no se termina, tus créditos vuelven solos en unos minutos.' : 'Se ha cortado la conexión. Vuelve a intentarlo.'); if (r.error) return mal(fallo(r.error));
     try { bien(r); } catch (e) { console.error('[dibujo]', e); mal('No se ha podido dibujar en la pizarra. Vuelve a intentarlo.'); }
   }
   const dibujo = () => `<svg viewBox="0 0 800 500" role="img" aria-label="Dibujo de ${esc(nombre)}">${A.dibujo(aPizarra(L))}</svg>`;
@@ -173,16 +184,16 @@ async function abrir() {
     v.alVolver = null; const n = q => L.jugadores.filter(q).length, gk = n(j => j.portero), a = n(j => j.equipo === 'A' && !j.portero), b = n(j => j.equipo === 'B' && !j.portero), c = n(j => j.equipo === 'C' && !j.portero), S = C.saldo();
     const cuenta = [b ? `${a} contra ${b}` : C.cuantos(a, 'jugador', 'jugadores'), c && C.cuantos(c, 'comodín', 'comodines'), gk && C.cuantos(gk, 'portero', 'porteros')].filter(Boolean).join(' + ');
     K.innerHTML = `<div class="g"><div><div class="esc">${dibujo()}</div><dl class="dat"><div><dt>Jugadores</dt><dd>${esc(cuenta)}</dd></div><div><dt>Tema</dt><dd>${esc(L.ficha.tema)}</dd></div>${L.ficha.largo_m && L.ficha.ancho_m ? `<div><dt>Espacio</dt><dd>${esc(L.ficha.largo_m)} x ${esc(L.ficha.ancho_m)} m</dd></div>` : ''}${L.ficha.minutos ? `<div><dt>Tiempo</dt><dd>${esc(L.ficha.minutos)} min</dd></div>` : ''}</dl>${foto ? `<details class="mi"${window.innerWidth > 900 ? ' open' : ''}><summary>Tu foto, para comparar</summary><img alt="Foto del ejercicio dibujado a mano" src="${foto}"></details>` : ''}</div>
-      <div>${av(error)}<div class="c du"><h3>${L.preguntas.length ? 'Esto no ha quedado claro' : '¿Hay algo que corregir?'}</h3>${L.preguntas.length ? '<p>Contesta solo a lo que quieras.</p>' : ''}${L.preguntas.map((q, i) => `<label for="dibu-p${i}">${esc(q)}</label><input id="dibu-p${i}" data-p="${i}" maxlength="500" value="${esc(resp[i])}">`).join('')}
-        <label for="dibu-c">${L.preguntas.length ? 'Otra corrección (opcional)' : 'Escribe el cambio'}</label><textarea id="dibu-c" rows="2" maxlength="800" placeholder="Por ejemplo: falta un defensa a la derecha">${esc(cambio)}</textarea><button type="button" class="pri" data-x="corrige">Aplicar al dibujo y a la ficha</button>${atras.length ? '<button type="button" class="dos" data-x="des">Volver a la versión anterior</button>' : ''}</div>
+      <div>${av(error)}<div class="c du">${quedan < 1 ? '<h3>¿Hay algo que corregir?</h3><p>Ya no quedan cambios incluidos en esta foto. Puedes corregir la ficha aquí abajo y mover los jugadores a mano en la pizarra.</p>' : `<h3>${L.preguntas.length ? 'Esto no ha quedado claro' : '¿Hay algo que corregir?'}</h3>${L.preguntas.length ? '<p>Contesta solo a lo que quieras.</p>' : ''}${L.preguntas.map((q, i) => `<label for="dibu-p${i}">${esc(q)}</label><input id="dibu-p${i}" data-p="${i}" maxlength="500" value="${esc(resp[i])}">`).join('')}
+        <label for="dibu-c">${L.preguntas.length ? 'Otra corrección (opcional)' : 'Escribe el cambio'}</label><textarea id="dibu-c" rows="2" maxlength="800" placeholder="Por ejemplo: falta un defensa a la derecha">${esc(cambio)}</textarea><button type="button" class="pri" data-x="corrige">Aplicar al dibujo y a la ficha</button><p class="t" style="margin:8px 0 0">Sin gastar más créditos. ${quedan === 1 ? 'Te queda 1 cambio' : `Te quedan ${quedan} cambios`} con esta foto.</p>`}${atras.length ? '<button type="button" class="dos" data-x="des">Volver a la versión anterior</button>' : ''}</div>
       <div class="c"><label for="dibu-n">Nombre del ejercicio</label><input id="dibu-n" maxlength="90" value="${esc(nombre)}" style="margin:4px 0 12px"><label for="dibu-d">Explicación de la ficha</label><textarea id="dibu-d" rows="7" maxlength="4000">${esc(desc)}</textarea>
         <button type="button" class="ok" data-x="pizarra">Guardar y abrir en la pizarra</button><button type="button" class="dos" data-x="banco">Guardar solo en Mis ejercicios</button>${S && S.costes ? `<button type="button" class="dos" data-x="anima">Guardar y animar (${C.cred(S.costes.animar)})</button>` : ''}<p class="t" style="margin:8px 0 0">En la pizarra puedes mover cualquier ficha a mano.</p><hr><button type="button" class="dos" data-x="otra">Empezar con otra foto</button></div></div></div>`;
-    K.querySelectorAll('[data-p]').forEach(i => i.oninput = () => resp[+i.dataset.p] = i.value); $('#dibu-c').oninput = e => cambio = e.target.value; $('#dibu-n').oninput = e => { nombre = e.target.value; tocado = true; }; $('#dibu-d').oninput = e => { desc = e.target.value; tocado = true; };
+    K.querySelectorAll('[data-p]').forEach(i => i.oninput = () => resp[+i.dataset.p] = i.value); if ($('#dibu-c')) $('#dibu-c').oninput = e => cambio = e.target.value; $('#dibu-n').oninput = e => { nombre = e.target.value; tocado = true; }; $('#dibu-d').oninput = e => { desc = e.target.value; tocado = true; };
     const d = $('[data-x=des]'); if (d) d.onclick = () => { poner(atras.pop()); guarda(); ver(); };
-    $('[data-x=corrige]').onclick = () => {
+    const co = $('[data-x=corrige]'); if (co) co.onclick = () => {
       if (!cambio.trim() && !resp.some(x => x.trim())) { (K.querySelector('[data-p]') || $('#dibu-c')).focus(); return A.avisa(L.preguntas.length ? 'Contesta alguna pregunta o escribe el cambio.' : 'Escribe qué quieres cambiar.', 'warning'); }
       const l = tocado ? { ...L, ficha: { ...L.ficha, titulo: nombre, descripcion: desc.split('\n').map(x => x.trim()).filter(Boolean) } } : L; // lo que haya escrito a mano en la ficha también cuenta
-      trabajar({ accion: 'corregir', lectura: l, texto, respuestas: L.preguntas.map((q, i) => ({ pregunta: q, respuesta: resp[i] })), cambio }, 'Aplicando tus cambios', r => { atras.push(l); poner(r.lectura); guarda(); ver(); }, ver);
+      trabajar({ accion: 'corregir', peticion: ref, lectura: l, texto, respuestas: L.preguntas.map((q, i) => ({ pregunta: q, respuesta: resp[i] })), cambio }, 'Aplicando tus cambios', r => { atras.push(l); poner(r.lectura); guarda(); ver(); }, ver);
     };
     ['pizarra', 'banco', 'anima'].forEach(q => { const e = $(`[data-x=${q}]`); if (e) e.onclick = () => guardar(q, e); });
     $('[data-x=otra]').onclick = () => { lienzo = null; foto = ''; texto = ''; pedir(); }; v.el.scrollTop = 0;

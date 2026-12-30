@@ -227,7 +227,7 @@ async function pedirConsumo() {
   const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/ia_consumo', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jwt }, body: '{}' });
   const d = await r.json(); if (!r.ok || d.error || !Array.isArray(d.movimientos)) throw new Error(d.error || d.message || 'consumo'); return d;
 }
-const USOS = { rival: ['Informe de rival', 'Informes de rival'], partido: ['Informe del partido', 'Informes de partido'], jugador: ['Informe de jugador', 'Informes de jugador'], sesion: ['Sesión completa', 'Sesiones completas'], crear: ['3 propuestas de tarea', 'Propuestas de tarea'], ajustar: ['Cambio en una tarea', 'Cambios en tareas'], animar: ['Animación de un ejercicio', 'Animaciones'] };
+const USOS = { dibujo: ['Dibujo pasado a la pizarra', 'Dibujos pasados a la pizarra'], rival: ['Informe de rival', 'Informes de rival'], partido: ['Informe del partido', 'Informes de partido'], jugador: ['Informe de jugador', 'Informes de jugador'], sesion: ['Sesión completa', 'Sesiones completas'], crear: ['3 propuestas de tarea', 'Propuestas de tarea'], ajustar: ['Cambio en una tarea', 'Cambios en tareas'], animar: ['Animación de un ejercicio', 'Animaciones'] };
 function cuando(f) {
   const d = new Date(f), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((dia(new Date()) - dia(d)) / 864e5);
   return (n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })) + ', ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
