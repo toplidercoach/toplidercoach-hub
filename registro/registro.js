@@ -6,8 +6,11 @@
 var BASE = 'https://cqteodxyvavyroxeshoz.supabase.co', CLAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNxdGVvZHh5dmF2eXJveGVzaG96Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjUyNzc2OTksImV4cCI6MjA4MDg1MzY5OX0.8sJC6twae2pnrf8NDVlOV2KnSOhBC1RrqWC0IiuE614';
 var q = new URLSearchParams(location.search), PRUEBA = q.has('prueba'), FUNCION = PRUEBA ? 'registro' : 'registro/real';
 function enlace(x) { return '?' + (PRUEBA ? 'prueba' + (x ? '&' : '') : '') + (x || ''); }
+// Suscriptores de siempre: su cuenta y su suscripción están en WordPress. El plugin «tlc-baja» las enseña y las cancela.
+var WP = 'https://toplidercoach.com/wp-json/', MEMBRESIA = 'https://toplidercoach.com/registrarse/tu-membresia/';
 var app = document.getElementById('app'), eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 var PLANES = [['mensual', 'Mensual', 10.9, 'Se paga cada mes'], ['trimestral', 'Trimestral', 24, 'Cada 3 meses. Sale a 8 € al mes'], ['anual', 'Anual', 85, 'Cada año. Sale a 7,08 € al mes']];
+var TIENDA = { apple: ['App Store', 'https://apps.apple.com/account/subscriptions'], google: ['Google Play', 'https://play.google.com/store/account/subscriptions'] };
 var NOMBRE = {}; PLANES.forEach(function (p) { NOMBRE[p[0]] = p[1]; });
 var ERROR = {
   nombre: 'Escribe tu nombre.', correo: 'Revisa el correo, no parece correcto.', clave: 'La contraseña tiene que tener 8 caracteres o más.', condiciones: 'Tienes que aceptar las condiciones para seguir.',
@@ -125,14 +128,78 @@ function vuelta(id, veces) {
 }
 
 /* ---------- Tu cuenta ---------- */
+function fallo(codigo, estado) { var e = new Error(codigo); e.estado = estado; return e; }
+// Primero la cuenta del registro nuevo; si no lo es, la de siempre
+function identificar(correo, clave) {
+  return enviar('/auth/v1/token?grant_type=password', { email: correo, password: clave }).then(function (j) {
+    return funcion({ accion: 'cuenta' }, j.access_token).then(function (d) { dato('cuenta', j.access_token); return cuenta(d); });
+  }).catch(function (e) {
+    var otra = e.message === 'sin_suscripcion' || e.message === 'sesion';
+    if (PRUEBA || !(e.estado === 400 || otra)) throw e;
+    return entrarAntigua(correo, clave).catch(function (x) { throw otra && x.message === 'clave' ? fallo('sin_suscripcion', 404) : x; });
+  });
+}
+function entrarAntigua(usuario, clave) {
+  return fetch(WP + 'toplider/v1/auth', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: usuario, password: clave }) })
+    .then(function (r) { return r.json().then(function (j) {
+      if (j.success && j.supabase_jwt) { dato('antigua', j.supabase_jwt); return antigua(); }
+      if (r.status >= 500 || r.status === 429 || j.success) throw fallo('error', r.status);
+      throw fallo(/incorrect/i.test(j.message || '') ? 'clave' : 'terminada', r.status);
+    }); });
+}
+function whatsapp(texto) { return el('a', { href: 'https://wa.me/34611126983', target: '_blank', rel: 'noopener' }, texto); }
 function entrar(aviso) {
-  var c = el('input', { type: 'email', autocomplete: 'username' }), p = el('input', { type: 'password', autocomplete: 'current-password' }), b = el('button', { class: 'btn', type: 'submit' }, 'Entrar'), m = el('p', { class: 'mal', role: 'alert' }, aviso || '');
+  var c = el('input', { type: 'text', inputmode: 'email', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }), p = el('input', { type: 'password', autocomplete: 'current-password' }), b = el('button', { class: 'btn', type: 'submit' }, 'Entrar'), m = el('p', { class: 'mal', role: 'alert' }, aviso || '');
   poner([el('h1', {}, 'Entra en tu cuenta'), el('form', { novalidate: '', onsubmit: function (ev) {
-    ev.preventDefault(); b.disabled = true; m.textContent = '';
-    enviar('/auth/v1/token?grant_type=password', { email: c.value.trim(), password: p.value }).then(function (j) { dato('cuenta', j.access_token); return cuenta(); })
-      .catch(function (e) { b.disabled = false; m.textContent = e.estado === 400 ? 'El correo o la contraseña no son correctos.' : 'No se ha podido entrar. Prueba otra vez en un momento.'; });
-  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo', c]), el('label', {}, ['Contraseña', conOjo(p)])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: enlace('olvido') }, '¿Has olvidado la contraseña?')), el('p', { class: 'gris' }, ['¿Te suscribiste en toplidercoach.com? Tu cuenta sigue ', el('a', { href: 'https://toplidercoach.com/registrarse/tu-membresia/' }, 'en la web'), '.'])]);
+    ev.preventDefault(); m.textContent = ''; if (!c.value.trim() || !p.value) { m.textContent = 'Escribe tu correo y tu contraseña.'; (c.value.trim() ? p : c).focus(); return; } b.disabled = true;
+    identificar(c.value.trim(), p.value).catch(function (e) {
+      b.disabled = false;
+      if (e.message === 'terminada') m.replaceChildren('Tu suscripción de la web no está activa. Si te siguen cobrando, ', whatsapp('escríbenos por WhatsApp'), ' y lo paramos.');
+      else m.textContent = e.message === 'clave' || (PRUEBA && e.estado === 400) ? 'El correo o la contraseña no son correctos.' : e.message === 'sin_suscripcion' ? 'Esa cuenta no tiene una suscripción de la web.' : 'No se ha podido entrar. Prueba otra vez en un momento.';
+    });
+  } }, [el('div', { class: 'campos' }, [el('label', {}, ['Correo o usuario', c]), el('label', {}, ['Contraseña', conOjo(p)])]), el('div', { class: 'pagar' }, [m, b])]), el('p', {}, el('a', { href: enlace('olvido') }, '¿Has olvidado la contraseña?')), el('p', { class: 'gris' }, ['¿Te suscribiste en toplidercoach.com? Entra aquí con el mismo usuario y contraseña. Si la has olvidado, ', el('a', { href: MEMBRESIA + '?rcp_action=lostpassword' }, 'cámbiala en la web'), '.'])]);
   c.focus();
+}
+/* ---------- Tu cuenta, para los suscriptores de siempre ---------- */
+function pedirAntigua(accion, datos) {
+  return fetch(WP + 'tlc-baja/v1/' + accion, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ carnet: dato('antigua') }, datos)) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw fallo(j.error || j.code || 'error', r.status); return j; }); });
+}
+function salirAntigua() { dato('antigua', null); entrar(); }
+function enTiendas() {
+  return el('p', { class: 'gris' }, ['¿Pagas en la app? Esa suscripción se cancela en ', el('a', { href: TIENDA.apple[1], target: '_blank', rel: 'noopener' }, 'App Store'), ' o en ', el('a', { href: TIENDA.google[1], target: '_blank', rel: 'noopener' }, 'Google Play'), '. Borrar la app no la cancela.']);
+}
+function antigua(datos) {
+  return (datos ? Promise.resolve(datos) : pedirAntigua('cuenta')).then(function (d) {
+    var l = d.suscripciones, entra = l.length > 0;
+    poner([el('h1', {}, 'Tu cuenta'), el('p', { class: entra ? 'bien' : 'mal' }, entra ? 'Tienes acceso al planificador.' : 'Ahora mismo no tienes una suscripción activa en la web.'),
+      el('dl', {}, [el('dt', {}, 'Nombre'), el('dd', {}, d.nombre), el('dt', {}, 'Correo'), el('dd', {}, d.correo)])]
+      .concat(l.map(ficha), entra ? null : el('p', {}, ['Si te siguen cobrando, ', whatsapp('escríbenos por WhatsApp'), ' y lo paramos.']), enTiendas(),
+        el('div', { class: 'botones' }, [entra ? el('a', { class: 'btn', href: '../' }, 'Abrir el planificador') : null, el('a', { class: 'btn dos', href: MEMBRESIA }, 'Ver mi cuenta en la web'), el('button', { type: 'button', class: 'btn dos', onclick: salirAntigua }, 'Salir')])).filter(Boolean));
+  }).catch(function (e) {
+    if (e.estado === 401) { dato('antigua', null); entrar('Vuelve a entrar para seguir.'); return; }
+    // Sin el plugin, o si la web no contesta, se cancela donde siempre
+    poner([el('h1', {}, 'Tu cuenta'), el('p', {}, 'Tu suscripción se gestiona en toplidercoach.com. Entra allí con el mismo usuario y contraseña y cancélala en «Tu membresía».'), enTiendas(),
+      el('div', { class: 'botones' }, [el('a', { class: 'btn', href: MEMBRESIA }, 'Ir a «Tu membresía»'), el('button', { type: 'button', class: 'btn dos', onclick: salirAntigua }, 'Salir')])]);
+  });
+}
+function ficha(s) {
+  var m = el('p', { class: 'mal', role: 'alert' }), hasta = s.hasta ? dia(s.hasta) : null, b = null;
+  var est = s.renueva ? 'Activa' + (hasta ? '. Se renueva el ' + hasta : '') : s.via === 'otra' ? 'Activa, sin cobro automático en la web' + (hasta ? '. Acaba el ' + hasta : '') : 'Cancelada' + (hasta ? '. Tienes acceso hasta el ' + hasta : '');
+  // PayPal deja parar el cobro desde su propia web, por si aquí no se puede
+  function ayuda() { return s.via === 'paypal' ? ['Cancélala en PayPal: entra en ', el('a', { href: 'https://www.paypal.com/myaccount/autopay/', target: '_blank', rel: 'noopener' }, 'tus pagos automáticos'), ', elige TopLiderCoach y pulsa «Cancelar».'] : ['Para cancelarla, ', whatsapp('escríbenos por WhatsApp'), ' y lo hacemos nosotros.']; }
+  if (s.puede) b = el('button', { type: 'button', class: 'btn dos', onclick: function () {
+    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Aún no has cancelado. Si pulsas «Sí, cancelar», ' + (hasta ? 'seguirás teniendo acceso hasta el ' + hasta + ' y ' : '') + 'no se te cobrará más.'; return; }
+    b.disabled = true; m.textContent = '';
+    pedirAntigua('cancelar', { id: s.id }).then(antigua).catch(function (e) {
+      if (e.estado === 401) { dato('antigua', null); entrar('Vuelve a entrar para seguir. Aún no has cancelado.'); return; }
+      b.disabled = false;
+      if (e.message === 'no_cancelada') m.replaceChildren.apply(m, ['No se ha podido cancelar. '].concat(ayuda()));
+      else m.textContent = 'No sabemos si se ha cancelado. Vuelve a cargar esta página para comprobarlo.';
+    });
+  } }, 'Cancelar la suscripción');
+  return el('section', {}, [el('h2', {}, s.plan), el('dl', {}, [['Precio', s.precio > 0 ? eur.format(s.precio) : null], ['Pagas con', { tarjeta: 'Tarjeta', paypal: 'PayPal' }[s.via]], ['Suscripción', est]].filter(function (x) { return x[1]; }).flatMap(function (x) { return [el('dt', {}, x[0]), el('dd', {}, x[1])]; })),
+    m, b ? el('div', { class: 'botones' }, b) : s.renueva ? el('p', {}, ayuda()) : null]);
 }
 function olvido() {
   var c = el('input', { type: 'email', autocomplete: 'username' }), b = el('button', { class: 'btn', type: 'submit' }, 'Enviarme el enlace'), m = el('p', { class: 'mal', role: 'alert' });
@@ -156,6 +223,7 @@ function claveNueva(codigo) {
   p.focus();
 }
 function cuenta(datos) {
+  if (!datos && dato('antigua')) return antigua();
   var t = dato('cuenta'); if (!t) { entrar(); return Promise.resolve(); }
   return (datos ? Promise.resolve(datos) : funcion({ accion: 'cuenta' }, t)).then(function (d) {
     var m = el('p', { class: 'mal', role: 'alert' }), bot = d.entra ? [el('a', { class: 'btn', href: '../' }, 'Abrir el planificador'), boton('btn dos', 'Ver los contenidos de la web', function (b) { hacer('web', b, function (r) { location.href = r.ir; }); })] : [];
@@ -165,7 +233,8 @@ function cuenta(datos) {
     else {
       if (d.falta_direccion) bot.push(boton('btn', 'Completar mi dirección', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
       if (d.via === 'tarjeta') bot.push(boton('btn dos', 'Cambiar tarjeta y ver facturas', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
-      if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function (b) {
+      if (TIENDA[d.via]) bot.push(el('a', { class: 'btn dos', href: TIENDA[d.via][1], target: '_blank', rel: 'noopener' }, 'Gestionar en ' + TIENDA[d.via][0])); // quien paga en la app solo puede cancelar en su tienda
+      else if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function (b) {
         if (b.dataset.seguro) return hacer('cancelar', b, cuenta);
         b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Aún no has cancelado. Si pulsas «Sí, cancelar», seguirás teniendo acceso hasta el ' + dia(d.acceso_hasta) + ' y no se te cobrará más.';
       }));
@@ -174,10 +243,10 @@ function cuenta(datos) {
     var est = d.estado === 'cancelado' ? 'Terminada' : d.estado === 'pago_fallido' ? 'Ha fallado el último cobro. Cambia la tarjeta para no perder el acceso' : d.se_cancela ? 'Cancelada. Tienes acceso hasta el ' + dia(d.acceso_hasta) : 'Activa. Se renueva el ' + dia(d.acceso_hasta);
     poner([el('h1', {}, 'Tu cuenta'), el('p', { class: d.entra ? 'bien' : 'mal' }, d.entra ? 'Tienes acceso al planificador.' : 'Ahora mismo no tienes acceso al planificador.'),
       d.falta_direccion ? el('p', { class: 'mal' }, 'Nos falta tu dirección de facturación para calcular el IVA. Pulsa «Completar mi dirección» y escribe al menos tu país y tu código postal. El precio no cambia.') : null,
-      el('dl', {}, [['Nombre', d.nombre], ['Correo', d.correo], ['Plan', NOMBRE[d.plan]], ['Pagas con', d.via === 'tarjeta' ? 'Tarjeta' : 'PayPal'], ['Suscripción', est]].flatMap(function (x) { return [el('dt', {}, x[0]), el('dd', {}, x[1])]; })),
+      el('dl', {}, [['Nombre', d.nombre], ['Correo', d.correo], ['Plan', NOMBRE[d.plan]], ['Pagas con', TIENDA[d.via] ? TIENDA[d.via][0] : d.via === 'tarjeta' ? 'Tarjeta' : 'PayPal'], ['Suscripción', est]].flatMap(function (x) { return [el('dt', {}, x[0]), el('dd', {}, x[1])]; })),
       m, el('div', { class: 'botones' }, bot), d.pagos.length ? el('h2', {}, 'Tus pagos') : null,
       d.pagos.length ? el('table', {}, el('tbody', {}, d.pagos.map(function (p) { return el('tr', {}, [el('td', {}, dia(p.fecha)), el('td', {}, { cobrado: 'Cobrado', fallido: 'No se pudo cobrar', devuelto: 'Devuelto' }[p.estado]), el('td', {}, eur.format(p.importe))]); }))) : null].filter(Boolean));
-  }).catch(function (e) { if (e.estado === 401) { dato('cuenta', null); entrar('Vuelve a entrar para seguir.'); return; } if (e.message === 'sin_suscripcion') { entrar('Esa cuenta no tiene una suscripción de este registro.'); return; } poner([el('h1', {}, 'Tu cuenta'), el('p', { class: 'mal' }, queja(e))]); });
+  }).catch(function (e) { if (e.estado === 401) { dato('cuenta', null); entrar('Vuelve a entrar para seguir.'); return; } if (e.message === 'sin_suscripcion') { entrar('Esa cuenta no tiene una suscripción de la web.'); return; } poner([el('h1', {}, 'Tu cuenta'), el('p', { class: 'mal' }, queja(e))]); });
 }
 
 /* ---------- Empezar ---------- */
