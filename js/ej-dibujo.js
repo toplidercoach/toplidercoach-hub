@@ -1,8 +1,7 @@
 // ========== EJ-DIBUJO.JS — «Del dibujo a la pizarra» ==========
 // El entrenador sube la foto de un ejercicio dibujado a mano (cuaderno o pizarra del vestuario) y lo explica; el planificador
 // lo dibuja en la pizarra del HUB, pregunta lo que no está claro y lo guarda en Mis ejercicios.
-// EN PRUEBAS Y OCULTO: el botón solo sale en el navegador donde se haya abierto el HUB con ?dibujo=1 (con ?dibujo=0 se quita)
-// y la función dibujo-pizarra de Supabase solo contesta a la cuenta de administración.
+// Abierto a todos el 30/12/2026. Cada foto gasta créditos: el precio lo pone la función dibujo-pizarra de Supabase.
 // Se carga después de ej-animar-ia.js y ej-crear-ia.js, de los que usa la ventana, el dibujo, la miniatura y «Animar».
 (function () {
 'use strict';
@@ -120,7 +119,7 @@ async function llamar(cuerpo) {
   const r = await fetch(SUPABASE_URL + '/functions/v1/dibujo-pizarra', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + jwt }, body: JSON.stringify(cuerpo) });
   return JSON.parse(await r.text());
 }
-const FALLO = { cambios: 'Ya has usado todos los cambios que incluye esta foto. Lo que falte puedes moverlo a mano en la pizarra.', en_curso: 'Tienes otra petición en marcha. Espera a que termine.', sin_saldo: 'No te quedan créditos suficientes.', no_ejercicio: 'No se distingue un ejercicio en la foto y no se te ha cobrado nada. Prueba con otra más de frente, con luz y con el dibujo ocupando casi toda la imagen.', grande: 'La foto pesa demasiado. Prueba con otra.', tope: 'Hoy se ha llegado al límite de fotos de esta prueba. Mañana vuelve a estar disponible.', ocupada: 'El planificador está saturado en este momento. No se te ha cobrado nada; prueba en unos minutos.', devuelto: 'No se terminó y se te han devuelto los créditos. Vuelve a intentarlo.' };
+const FALLO = { cambios: 'Ya has usado todos los cambios que incluye esta foto. Lo que falte puedes moverlo a mano en la pizarra.', en_curso: 'Tienes otra petición en marcha. Espera a que termine.', sin_saldo: 'No te quedan créditos suficientes.', no_ejercicio: 'No se distingue un ejercicio en la foto y no se te ha cobrado nada. Prueba con otra más de frente, con luz y con el dibujo ocupando casi toda la imagen.', grande: 'La foto pesa demasiado. Prueba con otra.', tope: 'Hoy se ha llegado al límite diario del planificador. Mañana vuelve a estar disponible. No se te ha cobrado nada.', ocupada: 'El planificador está saturado en este momento. No se te ha cobrado nada; prueba en unos minutos.', devuelto: 'No se terminó y se te han devuelto los créditos. Vuelve a intentarlo.' };
 const fallo = e => FALLO[e] || (e === 'sesion' || e === 'cerrado' ? A.fallo(e) : 'No ha salido bien y no se te ha cobrado nada. Vuelve a intentarlo.');
 // La foto se endereza según el móvil, se reduce y se convierte a JPEG antes de enviarla
 async function preparar(archivo) {
@@ -223,12 +222,11 @@ function animar(id, f) {
 }
 
 /* ---------- 4. Botón, en la fila de arriba de la Pizarra ---------- */
-function activo() { try { const q = new URLSearchParams(location.search).get('dibujo'); if (q !== null) localStorage.setItem('ej_dibujo', q === '1' ? '1' : '0'); return localStorage.getItem('ej_dibujo') === '1'; } catch (e) { return false; } }
 function boton() {
   const g = document.getElementById('eic-barra'); if (!g || document.getElementById('dibu-piz')) return; const b = document.createElement('button');
   b.type = 'button'; b.id = 'dibu-piz'; b.title = 'Sube la foto de un ejercicio dibujado a mano y pásalo a la pizarra'; b.textContent = 'Desde foto'; b.onclick = abrir; g.insertBefore(b, g.children[1] || null); if (typeof ejFranjaAjustar === 'function') ejFranjaAjustar();
 }
-window.ejDibujo = { aPizarra, aFicha, flechasAlPrincipio };
-function init() { if (!activo()) return; window.ejDibujo.abrir = abrir; let p = false; new MutationObserver(() => { if (!p) { p = true; setTimeout(() => { p = false; boton(); }, 60); } }).observe(document.body, { childList: true, subtree: true }); boton(); }
+window.ejDibujo = { abrir, aPizarra, aFicha, flechasAlPrincipio, coste: 3 }; // coste: solo para la lista de precios de ej-crear-ia.js
+function init() { let p = false; new MutationObserver(() => { if (!p) { p = true; setTimeout(() => { p = false; boton(); }, 60); } }).observe(document.body, { childList: true, subtree: true }); boton(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

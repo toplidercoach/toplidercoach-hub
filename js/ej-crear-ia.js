@@ -256,6 +256,7 @@ const FUNCIONES = D => { const c = S.costes; return [
   [c.crear, 'Planificador y Pizarra', 'Diseñar una tarea', 'Escribes lo que quieres entrenar y eliges entre tres tareas dibujadas.', 'tareas diseñadas'],
   [c.ajustar, 'Planificador y Pizarra', 'Cambiar una tarea con una frase', 'Por ejemplo: «hazla más corta» o «añade un comodín».', ''],
   [c.animar, 'Planificador y Pizarra', 'Animar un ejercicio', 'Pone en movimiento a los jugadores y el balón de tu dibujo.', 'animaciones'],
+  [window.ejDibujo && window.ejDibujo.coste, 'Pizarra > Desde foto', 'Pasar un dibujo a la pizarra', 'Subes la foto de un ejercicio hecho a mano, lo explicas y sale dibujado con su ficha. Incluye 5 cambios.', 'dibujos pasados a la pizarra'],
   [window.rdLector && D && D.coste_rival, 'Gestión de Competición > Rellenar datos', 'Informe de rival', 'Metes las actas y rellena Rivales, Análisis de Rivales y Plan de Partido. Incluye el informe para descargar.', 'informes de rival'],
   [window.paPartido && D && D.coste_partido, 'Gestión de Competición > Rellenar datos', 'Informe de nuestro partido', 'Metes los archivos del GPS y los pantallazos de estadísticas y sale el informe del partido, con sus gráficos.', 'informes de partido'],
   [window.paPartido && D && D.coste_jugador, 'Gestión de Competición > Rellenar datos', 'Informe GPS de un jugador', 'Sale del informe del partido: sus datos, su puesto en el equipo y sus partidos anteriores.', 'informes de jugador']].filter(x => x[0]); };
