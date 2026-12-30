@@ -11,6 +11,49 @@ const de = id => { const e = document.getElementById(id); return e ? String(e.va
 const PARTES = { calentamiento: ['Calentamiento', 'calentamiento', '#d97706'], principal: ['Parte principal', 'principal', '#7c3aed'], final: ['Parte final', 'enfriamiento', '#0891b2'] };
 const PAUSA = 2; // minutos entre una tarea y la siguiente, los mismos que se piden al servidor
 const EJEMPLOS = ['Mejorar la presión tras pérdida', 'Salida de balón desde el portero', 'Ataque por bandas y llegada al área'];
+// Tipos de tarea para que las sesiones no se parezcan. En «Variado» se proponen dos por tarea, dejando fuera los de las últimas veces.
+// trabajo: primeras tareas de la parte principal; juego: la última, la más parecida al partido
+const TIPOS = {
+  calentamiento: ['rueda de pases con movimiento', 'rondo', 'juego lúdico de persecución con balón', 'circuito de estaciones con balón y coordinación', 'duelos suaves de uno contra uno', 'juego con las manos que termina con el pie', 'posesión con cambio de zona', 'técnica por parejas o tríos', 'fútbol-tenis', 'reacción y salidas cortas con balón', 'secuencia de pases por puestos', 'conducciones con señales del entrenador'],
+  trabajo: ['juego de posición por zonas', 'oleadas seguidas de ataque y defensa', 'estaciones a la vez con rotación', 'superioridades que crecen: 2 contra 1, 3 contra 2, 4 contra 3', 'juego de tres equipos', 'automatismos por puestos con poca oposición', 'ataque contra defensa en su zona real del campo', 'posesión con dirección hacia dos fondos', 'duelos y finalización', 'juego de cambio de campo al robar', 'secuencias que empiezan desde un saque o un envío del entrenador', 'defensa en inferioridad con repliegue'],
+  juego: ['partido por zonas o carriles', 'torneo de campos pequeños', 'partido con cuatro porterías', 'partido con superioridad que cambia de lado', 'ataque contra defensa por líneas completas', 'partido de tres equipos con relevo', 'partido con marcador y minuto simulados', 'partido con una regla distinta en cada serie', 'partido en campo muy largo o muy ancho', 'partido con porteros y apoyos por fuera'],
+  final: ['balón parado', 'concurso de finalización', 'torneo corto', 'retos por equipos con puntos', 'centros y remate', 'duelos con portería', 'partido libre corto', 'contraataques cronometrados', 'uno contra uno con el portero', 'juego de precisión y vuelta a la calma'],
+};
+// En prueba: solo se ve con ?variado=1 (se quita con ?variado=0). Para abrirlo a todos: const NUEVO = true
+const NUEVO = (() => { try { const x = new URLSearchParams(location.search).get('variado'); if (x === '1') localStorage.setItem('ej_variado', '1'); if (x === '0') localStorage.removeItem('ej_variado'); return localStorage.getItem('ej_variado') === '1'; } catch (e) { return false; } })();
+const mayus = x => x[0].toUpperCase() + x.slice(1);
+const LT = () => 'ej_sesion_tipos_' + K.quien();
+const usados = () => { try { return JSON.parse(localStorage.getItem(LT()) || '{}') || {}; } catch (e) { return {}; } };
+// Dos tipos al azar de una lista, sin los recientes
+function sortea(k, u) {
+  const l = TIPOS[k], rec = (u[k] || []).filter(x => l.includes(x)).slice(-Math.floor(l.length / 2)), libres = l.filter(x => !rec.includes(x)), r = [];
+  while (r.length < 2 && libres.length) r.push(libres.splice(Math.floor(Math.random() * libres.length), 1)[0]);
+  u[k] = rec.concat(r); return r;
+}
+// Objetivo del entrenador, tipos de tarea y lo hecho hace poco, sin pasar de lo que admite el servidor
+const TOPE = 1200;
+function conVariedad(objetivo, partes, elegido, hechas) {
+  const u = usados(), l = [], di = (t, k, e) => l.push(`${t}: ${e ? e + ' (lo pide el entrenador)' : sortea(k, u).join(', o ')}`);
+  for (let i = 1; i <= partes.calentamiento; i++) di('Calentamiento' + (partes.calentamiento > 1 ? ' ' + i : ''), 'calentamiento', i === 1 && elegido.calentamiento);
+  for (let i = 1; i <= partes.principal; i++) di('Principal ' + i, i === partes.principal ? 'juego' : 'trabajo', (TIPOS.juego.includes(elegido.principal) ? i === partes.principal : i === 1) && elegido.principal);
+  if (partes.final) di('Final', 'final', elegido.final);
+  let x = objetivo; const t = ` /// TIPO DE CADA TAREA. Manda el objetivo: si un tipo no encaja con él, con el día o con los jugadores, usa otro distinto. Las tareas de la sesión no se parecen entre sí. ${l.join('. ')}.`;
+  if (x.length + t.length <= TOPE) x += t;
+  const cab = ' /// YA HECHO HACE POCO. No repitas estas tareas ni su mecánica: '; let h = '';
+  for (const y of hechas) { if (x.length + cab.length + h.length + y.length + 3 > TOPE) break; h += (h ? '; ' : '') + y; }
+  return { texto: h ? x + cab + h + '.' : x, usados: u };
+}
+// Tareas de las últimas sesiones guardadas del equipo antes de esa fecha. Se quita la que lleve el nombre de un jugador
+async function hechasAntes(fecha) {
+  if (typeof clubId === 'undefined' || !clubId || typeof supabaseClient === 'undefined') return { sesiones: 0, tareas: [] };
+  try {
+    let q = supabaseClient.from('training_sessions').select('session_date, warm_up, main_part, cool_down').eq('club_id', clubId); if (fecha) q = q.lt('session_date', fecha);
+    const { data, error } = await q.order('session_date', { ascending: false }).limit(6); if (error || !Array.isArray(data)) return { sesiones: 0, tareas: [] };
+    const nombres = plantilla().flatMap(g => g.jugadores).map(sp => String(sp.players && sp.players.name || '').trim().toLowerCase()).filter(x => x.length > 2);
+    const t = data.flatMap(s => ['main_part', 'warm_up', 'cool_down'].flatMap(k => (Array.isArray(s[k]) ? s[k] : []).map(e => String(e && e.titulo || '').trim().slice(0, 70)))).filter(x => x && !nombres.some(n => x.toLowerCase().includes(n)));
+    return { sesiones: data.length, tareas: [...new Set(t)] };
+  } catch (e) { return { sesiones: 0, tareas: [] }; }
+}
 const LS = () => 'ej_sesion_ia_' + K.quien();
 const leer = () => { try { return JSON.parse(localStorage.getItem(LS()) || 'null'); } catch (e) { return null; } };
 
@@ -18,9 +61,9 @@ const CSS = `#eia .q input{min-width:0;color-scheme:dark}#eia .q label{min-width
 #eia .eis-g{display:flex;align-items:center;gap:10px;margin:0;font-size:13px;font-weight:700;color:#c4b5fd}#eia .eis-g button{min-height:30px;padding:2px 10px;font-size:13px}
 #eia .eis-cab{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px;padding:0}#eia .eis-cab div{background:#1b2639;border-radius:10px;padding:12px 14px}#eia .eis-cab dd{margin:0;font-size:24px;font-weight:700;color:#fff;line-height:1.2}#eia .eis-cab dt{font-size:13px;color:#a9b6c9}
 #eia .eis-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#eia .eis-t{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;background:#1b2639;border-radius:12px}#eia .eis-t:hover{border-color:#a78bfa;background:#223049}#eia .eis-t svg{display:block;width:100%;height:auto;aspect-ratio:8/5}#eia .eis-t>span{display:grid;gap:6px;padding:12px 14px 14px}#eia .eis-t b{font-size:17px;color:#fff;line-height:1.25}#eia .eis-t small{font-size:14px;color:#a9b6c9}
-#eia .eis-p{justify-self:start;font-style:normal;font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:3px 9px}#eia .eis-chk{display:flex;gap:9px;align-items:flex-start;margin:0 0 12px;font-size:14px;cursor:pointer}#eia .eis-chk input{width:20px;min-height:20px;height:20px;margin:0;flex:none}#eia .c textarea{margin:4px 0 12px}
+#eia .eis-p{justify-self:start;font-style:normal;font-size:13px;font-weight:700;color:#fff;border-radius:6px;padding:3px 9px}#eia .eis-chk{display:flex;gap:9px;align-items:flex-start;margin:0 0 12px;font-size:14px;cursor:pointer}#eia .eis-chk input{width:20px;min-height:20px;height:20px;margin:0;flex:none}#eia .eis-l.tres{grid-template-columns:repeat(3,minmax(0,1fr))}#eia .eis-ti{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}#eia .eis-ti select{width:100%;text-overflow:ellipsis}#eia .eis-chk[hidden]{display:none}#eia .c textarea{margin:4px 0 12px}
 #eis-entrada{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:12px 16px;margin:0 0 16px}#eis-entrada p{margin:0;flex:1 1 260px;font:14px/1.4 Inter,system-ui,sans-serif;color:#4c1d95}#eis-entrada button{min-height:44px;border:0;border-radius:9px;background:#7c3aed;color:#fff;font:700 15px Inter,system-ui,sans-serif;padding:0 18px;cursor:pointer}#eis-entrada button:hover{background:#6d28d9}#eis-entrada button:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}
-@media (max-width:900px){#eia .eis-l{grid-template-columns:1fr}}@media (max-width:599px){#eia .eis-cab{grid-template-columns:1fr 1fr}#eis-entrada button{width:100%}}`;
+@media (max-width:900px){#eia .eis-l,#eia .eis-l.tres{grid-template-columns:1fr}}@media (max-width:599px){#eia .eis-ti{grid-template-columns:1fr}#eia .eis-cab{grid-template-columns:1fr 1fr}#eis-entrada button{width:100%}}`;
 function estilos() { if (document.getElementById('eis-css')) return; const s = document.createElement('style'); s.id = 'eis-css'; s.textContent = CSS; document.head.appendChild(s); }
 
 // Plantilla del equipo por puestos, como en la ficha. Los lesionados salen, pero sin marcar
@@ -40,7 +83,8 @@ async function abrir() {
   const C = v.cuerpo, $ = v.$, grupos = plantilla(), todos = grupos.flatMap(g => g.jugadores), previo = leer();
   const enFicha = typeof jugadoresSeleccionados !== 'undefined' ? jugadoresSeleccionados.map(String) : [];
   const van = new Set(enFicha.length ? enFicha : todos.filter(sp => !lesionado(sp)).map(sp => String(sp.id)));
-  const F = { objetivo: de('sesion-objetivo'), fecha: de('sesion-fecha'), hora: de('sesion-hora'), md: de('sesion-md'), micro: de('sesion-microciclo'), cat: de('sesion-categoria'), rpe: de('sesion-rpe'), min: '80', medios: '', jug: '', por: '', cal: '1', pri: '2', fin: '1' };
+  const F = { objetivo: de('sesion-objetivo'), fecha: de('sesion-fecha'), hora: de('sesion-hora'), md: de('sesion-md'), micro: de('sesion-microciclo'), cat: de('sesion-categoria'), rpe: de('sesion-rpe'), min: '80', medios: '', jug: '', por: '', cal: '1', pri: '2', fin: '1', tcal: '', tpri: '', tfin: '' };
+  let antes = { sesiones: 0, tareas: [] }, seguir = true; const mirar = async () => { const f = F.fecha, r = await hechasAntes(f); if (f === F.fecha) { antes = r; const e = $('#eis-ant'); if (e) { e.hidden = !r.tareas.length; e.querySelector('span').textContent = textoAntes(); } } }, textoAntes = () => `No repetir lo que ya hiciste en ${antes.sesiones === 1 ? 'tu última sesión' : `tus últimas ${antes.sesiones} sesiones`} (${K.cuantos(antes.tareas.length, 'tarea', 'tareas')}).`;
   let ses = null, datos = null, ctx = '', cambio = '', quitar = false; const atras = new Map(); // versiones anteriores de cada tarea
   const guarda = () => { try { localStorage.setItem(LS(), JSON.stringify({ ses, datos, ctx, F })); } catch (e) { /* sin almacenamiento */ } };
   const av = e => (e ? `<div class="av" role="alert">${e}</div>` : '');
@@ -50,18 +94,20 @@ async function abrir() {
 
   function pedir(error) {
     v.alVolver = () => pedir(); const c = K.saldo().costes.sesion, cab = grupos.map((g, i) => `<p class="eis-g">${esc(g.nombre)} <span data-n="${i}"></span><button type="button" data-g="${i}">Todos</button></p><div class="eis-j">${g.jugadores.map(sp => `<button type="button" data-j="${esc(sp.id)}">${esc(sp.players && sp.players.name || 'Sin nombre')}<small>${esc(sp._posCode || '')}${lesionado(sp) ? ' · lesión' : ''}</small></button>`).join('')}</div>`).join('');
-    const campo = (k, t, x) => `<label>${t}<input data-f="${k}" ${x} value="${esc(F[k])}"></label>`, nu = (k, t, a, b) => `<label>${t}<select data-f="${k}">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(n => `<option${String(n) === F[k] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+    const campo = (k, t, x) => `<label>${t}<input data-f="${k}" ${x} value="${esc(F[k])}"></label>`, nu = (k, t, a, b) => `<label>${t}<select data-f="${k}">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(n => `<option${String(n) === F[k] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`, ti = (k, t, l) => `<label>${t}<select data-f="${k}"><option value="">Variado</option>${l.map(x => `<option value="${esc(x)}"${x === F[k] ? ' selected' : ''}>${esc(mayus(x))}</option>`).join('')}</select></label>`;
     C.innerHTML = `<div class="g"><div class="c"><label for="eis-o">¿Qué quieres trabajar en esta sesión?</label><textarea id="eis-o" rows="3" maxlength="1200" placeholder="El objetivo general, con tus palabras">${esc(F.objetivo)}</textarea><div class="ej">${EJEMPLOS.map(x => `<button type="button">${esc(x)}</button>`).join('')}</div>
       <h3>La sesión</h3><div class="q">${campo('fecha', 'Fecha', 'type="date"')}${campo('hora', 'Hora', 'type="time"')}${campo('md', 'Día (MD)', 'maxlength="8" placeholder="MD-3"')}${campo('min', 'Minutos en total', 'type="number" min="20" max="180"')}${campo('cat', 'Equipo o categoría', 'maxlength="40" placeholder="Juvenil A"')}${campo('rpe', 'RPE buscado', 'type="number" min="1" max="10" step="0.5" placeholder="Lo propone"')}</div>
       <h3 style="margin-top:18px">Las partes</h3><div class="q">${nu('cal', 'Tareas de calentamiento', 1, 2)}${nu('pri', 'Tareas de parte principal', 1, 3)}${nu('fin', 'Tareas de parte final', 0, 1)}</div>
+      ${NUEVO ? `<div class="q eis-ti">${ti('tcal', 'Tipo de calentamiento', TIPOS.calentamiento)}${ti('tpri', 'Tipo de parte principal', TIPOS.trabajo.concat(TIPOS.juego))}${ti('tfin', 'Tipo de parte final', TIPOS.final)}</div><p class="t" style="margin:8px 0 0">«Variado» cambia el tipo de tarea en cada sesión para que no se parezcan.</p><label class="eis-chk" id="eis-ant" style="margin-top:12px"${antes.tareas.length ? '' : ' hidden'}><input type="checkbox"${seguir ? ' checked' : ''}><span>${textoAntes()}</span></label>` : ''}
       <label for="eis-m" style="display:block;margin-top:14px">Espacio y material que tienes (si quieres)</label><textarea id="eis-m" rows="2" maxlength="300" placeholder="Por ejemplo: medio campo, 2 porterías grandes y 4 pequeñas">${esc(F.medios)}</textarea>
       <h3>Jugadores que entrenan: <span id="eis-n"></span></h3>${todos.length ? cab : `<div class="q">${campo('jug', 'Jugadores de campo', 'type="number" min="1" max="40"')}${campo('por', 'Porteros', 'type="number" min="0" max="6"')}</div>`}</div>
       <div class="c">${av(error)}<h3>La sesión entera, lista para revisar</h3><p>El planificador encadena las tareas hacia tu objetivo, las dibuja en tu pizarra y rellena la ficha. Tú la revisas, cambias lo que quieras y la guardas.</p>${K.falta(c) ? `<p>Tienes ${K.cred(K.saldo().saldo)} y preparar una sesión gasta ${c}.</p>${A.htmlComprar(K.saldo())}` : `<button type="button" class="pri" data-x="ir">Preparar la sesión (${K.cred(c)})</button><p class="t" style="margin:10px 0 0">Si no sale, los créditos se devuelven.</p>`}${ses || previo && previo.ses ? '<hr><button type="button" class="dos" data-x="prev">Ver mi última sesión preparada</button>' : ''}</div></div>`;
+    if (NUEVO) $('#eis-ant input').onchange = e => seguir = e.target.checked;
     const o = $('#eis-o'); o.oninput = () => F.objetivo = o.value; $('#eis-m').oninput = e => F.medios = e.target.value;
     C.querySelectorAll('.ej button').forEach((b, i) => b.onclick = () => { o.value = F.objetivo = EJEMPLOS[i]; o.focus(); });
     const pinta = () => { const r = reparto(); $('#eis-n').textContent = `${r.campo}${r.por ? ` + ${K.cuantos(r.por, 'portero', 'porteros')}` : ''}`; C.querySelectorAll('[data-j]').forEach(b => b.setAttribute('aria-pressed', van.has(b.dataset.j))); grupos.forEach((g, i) => { const n = g.jugadores.filter(s => van.has(String(s.id))).length; $(`[data-n="${i}"]`).textContent = `${n} de ${g.jugadores.length}`; $(`[data-g="${i}"]`).textContent = n === g.jugadores.length ? 'Ninguno' : 'Todos'; }); };
     C.querySelectorAll('[data-f]').forEach(i => i.oninput = i.onchange = () => { F[i.dataset.f] = i.value; pinta(); });
-    $('[data-f=fecha]').onchange = async e => { const f = F.fecha = e.target.value; if (!f) return; const d = await diaDe(f); if (F.fecha !== f || !v.vivo) return; F.md = d.md; F.micro = d.micro; const m = $('[data-f=md]'); if (m) m.value = F.md; };
+    $('[data-f=fecha]').onchange = async e => { const f = F.fecha = e.target.value; if (NUEVO) mirar(); if (!f) return; const d = await diaDe(f); if (F.fecha !== f || !v.vivo) return; F.md = d.md; F.micro = d.micro; const m = $('[data-f=md]'); if (m) m.value = F.md; };
     C.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const id = b.dataset.j; if (!van.delete(id)) van.add(id); pinta(); });
     C.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const l = grupos[+b.dataset.g].jugadores.map(s => String(s.id)), ya = l.every(i => van.has(i)); l.forEach(i => ya ? van.delete(i) : van.add(i)); pinta(); }); pinta();
     const pr = $('[data-x=prev]'); if (pr) pr.onclick = () => { if (!ses) { ({ ses, datos, ctx } = previo); Object.assign(F, previo.F); } resumen(); };
@@ -69,8 +115,9 @@ async function abrir() {
       if (F.objetivo.trim().length < 8) { o.focus(); return A.avisa('Escribe qué quieres trabajar.', 'warning'); }
       const r = reparto(), min = +F.min; if (r.campo < 1) return A.avisa('Elige a los jugadores que entrenan.', 'warning'); if (!(min >= 20 && min <= 180)) { $('[data-f=min]').focus(); return A.avisa('Pon los minutos, entre 20 y 180.', 'warning'); }
       const d = { jugadores: r.campo, porteros: r.por, puestos: r.puestos, minutos: min, dia: F.md, edad: F.cat, rpe: F.rpe, medios: F.medios, partes: { calentamiento: +F.cal, principal: +F.pri, final: +F.fin } }; // de los jugadores solo salen cantidades, nunca nombres
-      K.trabajar(v, { accion: 'sesion', objetivo: F.objetivo.trim(), datos: d }, 'Preparando tu sesión', x => {
-        ses = x.sesion; datos = d; atras.clear(); quitar = false; ctx = `Tarea de una sesión con este objetivo: ${F.objetivo.trim()}. Jugadores de campo: ${d.jugadores}. Porteros: ${d.porteros}.${d.dia ? ` Día: ${d.dia}.` : ''}${d.edad ? ` Edad o categoría: ${d.edad}.` : ''}`; guarda(); resumen();
+      const previas = ses ? ses.tareas.map(q => q.tarea.titulo) : [], va = !NUEVO ? { texto: F.objetivo.trim(), usados: usados() } : conVariedad(F.objetivo.trim(), d.partes, { calentamiento: F.tcal, principal: F.tpri, final: F.tfin }, [...new Set(previas.concat(seguir ? antes.tareas : []))]);
+      K.trabajar(v, { accion: 'sesion', objetivo: va.texto, datos: d }, 'Preparando tu sesión', x => {
+        ses = x.sesion; datos = d; atras.clear(); try { localStorage.setItem(LT(), JSON.stringify(va.usados)); } catch (e) { /* sin almacenamiento */ } quitar = false; ctx = `Tarea de una sesión con este objetivo: ${F.objetivo.trim()}. Jugadores de campo: ${d.jugadores}. Porteros: ${d.porteros}.${d.dia ? ` Día: ${d.dia}.` : ''}${d.edad ? ` Edad o categoría: ${d.edad}.` : ''}`; guarda(); resumen();
       }, pedir, 'Son varias tareas con sus dibujos: puede tardar dos o tres minutos.');
     };
   }
@@ -96,12 +143,25 @@ async function abrir() {
     v.alVolver = () => ver(q); const t = q.tarea, [a, l] = K.espacio(t), c = K.saldo().costes.ajustar, li = x => x.map(y => `<li>${esc(y)}</li>`).join(''), ant = atras.get(q) || [];
     C.innerHTML = `<div class="g"><div><div class="esc">${K.svg(t)}</div><dl class="dat"><div><dt>Parte</dt><dd>${PARTES[q.parte][0]}</dd></div><div><dt>Jugadores</dt><dd>${esc(quienes(q))}</dd></div><div><dt>Espacio</dt><dd>${n1(l)} x ${n1(a)} m</dd></div><div><dt>Tiempo</dt><dd>${esc(K.tiempo(t))}</dd></div><div><dt>Total</dt><dd>${dura(q)} min</dd></div></dl>
       <div class="fi"><div><h3>Objetivo</h3><p>${esc(t.objetivo)}</p><h3>Cómo se juega</h3><ol>${li(t.reglas)}</ol></div><div>${t.claves.length ? `<h3>En qué fijarse</h3><ul>${li(t.claves)}</ul>` : ''}${t.variantes.length ? `<h3>Variantes</h3><ul>${li(t.variantes)}</ul>` : ''}</div></div></div>
-      <div class="c">${av(error)}${aviso(q) ? `<div class="av">${esc(aviso(q))}</div>` : ''}<label for="eis-tn">Nombre de la tarea</label><input id="eis-tn" maxlength="90" value="${esc(t.titulo)}" style="margin:4px 0 12px"><button type="button" class="pri" data-x="lista">Volver a la sesión</button><hr><label for="eis-c">Pedir un cambio</label><textarea id="eis-c" rows="3" maxlength="600" placeholder="Por ejemplo: que dure 15 minutos y con dos porterías">${esc(cambio)}</textarea>${K.falta(c) ? `<p>Cada cambio gasta ${K.cred(c)} y tienes ${K.cred(K.saldo().saldo)}.</p>${A.htmlComprar(K.saldo())}` : `<button type="button" style="width:100%" data-x="cambia">Cambiar la tarea (${K.cred(c)})</button>`}${ant.length ? '<button type="button" class="dos" data-x="des">Volver a la versión anterior</button>' : ''}${ses.tareas.length > 1 ? '<button type="button" class="dos" data-x="fuera">Quitar esta tarea de la sesión</button>' : ''}</div></div>`;
+      <div class="c">${av(error)}${aviso(q) ? `<div class="av">${esc(aviso(q))}</div>` : ''}<label for="eis-tn">Nombre de la tarea</label><input id="eis-tn" maxlength="90" value="${esc(t.titulo)}" style="margin:4px 0 12px"><button type="button" class="pri" data-x="lista">Volver a la sesión</button><hr><label for="eis-c">Pedir un cambio</label><textarea id="eis-c" rows="3" maxlength="600" placeholder="Por ejemplo: que dure 15 minutos y con dos porterías">${esc(cambio)}</textarea>${K.falta(c) ? `<p>Cada cambio gasta ${K.cred(c)} y tienes ${K.cred(K.saldo().saldo)}.</p>${A.htmlComprar(K.saldo())}` : `<button type="button" style="width:100%" data-x="cambia">Cambiar la tarea (${K.cred(c)})</button>`}${!NUEVO || K.falta(K.saldo().costes.crear) ? '' : `<hr><h3>¿No te convence?</h3><p>El planificador te da tres tareas de otro tipo para esta parte y eliges.</p><button type="button" style="width:100%" data-x="ops">Ver 3 opciones distintas (${K.cred(K.saldo().costes.crear)})</button>`}${q.ops ? '<button type="button" class="dos" data-x="vops">Volver a las 3 opciones que ya tienes</button>' : ''}${ant.length ? '<button type="button" class="dos" data-x="des">Volver a la versión anterior</button>' : ''}${ses.tareas.length > 1 ? '<button type="button" class="dos" data-x="fuera">Quitar esta tarea de la sesión</button>' : ''}</div></div>`;
     $('#eis-tn').oninput = e => { t.titulo = e.target.value; delete q.id; guarda(); }; $('#eis-c').oninput = e => cambio = e.target.value; $('[data-x=lista]').onclick = () => resumen();
     const d = $('[data-x=des]'); if (d) d.onclick = () => { q.tarea = ant.pop(); delete q.id; guarda(); ver(q); }; const x = $('[data-x=fuera]'); if (x) x.onclick = () => { ses.tareas.splice(ses.tareas.indexOf(q), 1); guarda(); resumen(); };
     const k = $('[data-x=cambia]'); if (k) k.onclick = () => { if (!cambio.trim()) { $('#eis-c').focus(); return A.avisa('Escribe qué quieres cambiar.', 'warning'); }
       K.trabajar(v, { accion: 'ajustar', pedido: ctx + (q.grupos > 1 ? ` El dibujo es un grupo y se monta ${q.grupos} veces a la vez.` : ''), tarea: t, cambio }, 'Cambiando la tarea', r => { atras.set(q, ant.concat(t)); q.tarea = r.tareas[0]; delete q.id; cambio = ''; guarda(); ver(q); }, e => ver(q, e)); };
+    const op = $('[data-x=ops]'); if (op) op.onclick = () => {
+      const e = K.cuenta(t), u = usados(), k = q.parte === 'principal' ? (ses.tareas.filter(x => x.parte === 'principal').pop() === q ? 'juego' : 'trabajo') : q.parte, tipos = sortea(k, u).concat(sortea(k, u));
+      const p = `${ctx} Esta tarea es de la parte: ${PARTES[q.parte][0].toLowerCase()}. En el dibujo: ${e.txt}.${q.grupos > 1 ? ` Es un grupo y se monta ${q.grupos} veces a la vez.` : ''} Dura ${dura(q)} minutos en total, con descansos. Las tres son de tipos distintos entre sí, por ejemplo: ${[...new Set(tipos)].join('; ')}. No repitas estas tareas ni su mecánica: ${ses.tareas.map(x => x.tarea.titulo).join('; ')}.`;
+      K.trabajar(v, { accion: 'crear', pedido: p.slice(0, 1500) }, 'Buscando tres opciones distintas', r => { try { localStorage.setItem(LT(), JSON.stringify(u)); } catch (x) { /* sin almacenamiento */ } q.ops = r.tareas; guarda(); opciones(q); }, x => ver(q, x)); };
+    const vo = $('[data-x=vops]'); if (vo) vo.onclick = () => opciones(q);
     v.el.scrollTop = 0; $('[data-x=lista]').focus({ preventScroll: true });
+  }
+
+  // Tres tareas para el mismo hueco. La que había se guarda y se puede recuperar
+  function opciones(q) {
+    v.alVolver = () => opciones(q);
+    C.innerHTML = `<h3>${PARTES[q.parte][0]}: elige una</h3><p>Ahora tienes «${esc(q.tarea.titulo)}». Si la cambias, podrás volver a ella.</p><div class="eis-l tres">${q.ops.map(t => `<button type="button" class="eis-t">${K.svg(t)}<span><b>${esc(t.titulo)}</b><small>${esc(t.resumen)}</small><small>${esc(K.cuenta(t).txt)}</small><small>${n1(K.espacio(t)[1])} x ${n1(K.espacio(t)[0])} m · ${esc(K.tiempo(t))}</small></span></button>`).join('')}</div><button type="button" class="dos" data-x="deja" style="margin-top:14px">Dejar la que tengo</button>`;
+    C.querySelectorAll('.eis-t').forEach((b, i) => b.onclick = () => { atras.set(q, (atras.get(q) || []).concat(q.tarea)); q.tarea = q.ops[i]; q.ops = null; delete q.id; guarda(); ver(q); });
+    $('[data-x=deja]').onclick = () => ver(q); v.el.scrollTop = 0; $('.eis-t').focus({ preventScroll: true });
   }
 
   async function usar(b) {
@@ -125,14 +185,14 @@ async function abrir() {
       A.avisa('Ficha rellena. Revísala y pulsa «Guardar Sesión».', 'success');
     } catch (e) { if (v.vivo) resumen('No se ha podido pasar a la ficha: ' + esc(e && e.message || e)); }
   }
-  pedir();
+  pedir(); if (NUEVO) mirar();
 }
 
 function poner() {
   if (document.getElementById('eis-entrada')) return; const c = document.querySelector('#planificador-crear > .card'); if (!c) return;
   estilos(); const d = document.createElement('div'); d.id = 'eis-entrada'; d.innerHTML = '<p><b>¿Sin tiempo para montarla?</b> Di qué quieres trabajar y quién entrena, y el planificador te prepara la sesión entera para revisarla.</p><button type="button">Preparar sesión completa</button>'; d.querySelector('button').onclick = abrir; c.before(d);
 }
-window.ejSesionIA = { abrir };
+window.ejSesionIA = { abrir, conVariedad };
 const init = () => { if (A.activo()) poner(); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
