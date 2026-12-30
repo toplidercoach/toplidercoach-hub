@@ -3,7 +3,7 @@ import http from 'node:http'; import fs from 'node:fs'; import { execFileSync } 
 const [, , SIM, DIR] = process.argv; fs.mkdirSync(DIR, { recursive: true });
 const nota = t => { console.log(t); fs.appendFileSync(DIR + '/notas.txt', t + '\n'); };
 const hacer = n => SIM === 'prueba' ? nota('(foto ' + n + ')') : execFileSync('xcrun', ['simctl', 'io', SIM, 'screenshot', '--type=png', `${DIR}/${n}.png`], { stdio: 'ignore', timeout: 60000 });
-const tope = setTimeout(() => { nota('Se acabó el tiempo'); try { hacer('99-final'); } catch (e) { nota(e.message); } process.exit(0); }, 8 * 60000);
+const tope = setTimeout(() => { nota('Se acabó el tiempo'); try { hacer('99-final'); } catch (e) { nota(e.message); } process.exit(0); }, 14 * 60000);
 http.createServer((q, s) => {
   let c = ''; q.on('data', d => c += d); q.on('end', () => {
     const [, que, n] = q.url.split('/');

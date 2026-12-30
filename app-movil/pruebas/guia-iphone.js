@@ -35,13 +35,13 @@
         const caja = $$('body *').filter(e => e.scrollHeight > e.clientHeight + 200 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 300)[0] || document.scrollingElement;
         for (let i = 1; i < 3; i++) { caja.scrollTop = i * (innerHeight - 120); await foto('02-portada-' + i); }
       });
-      await paso('suscribirme', async () => { $$('button, a').filter(b => /Suscribirme/.test(b.textContent) && b.getBoundingClientRect().width).pop().click(); await w(4000); await foto('03-suscribirse'); });
+      await paso('suscribirme', async () => { $('.ho-botones .ho-ir').click(); await w(4000); await foto('03-suscribirse'); });
       entrar(100000017, 'demo.entrenador', 'Roberto Cifuentes', 'entrenador');
     },
     async () => {
       await w(9000); await foto('10-dashboard');
       await paso('menu', async () => { await bajar(600); await foto('11-dashboard-2'); await bajar(0); });
-      await paso('menu inferior', async () => { const m = $$('body *').filter(e => !e.children.length && e.textContent.trim() === 'Menú' && e.getBoundingClientRect().width).pop(); const b = m.closest('button') || m; b.click(); await w(1200); await foto('12-menu'); b.click(); await w(800); });
+      await paso('menu inferior', async () => { const m = $$('body *').filter(e => !e.children.length && e.textContent.trim() === 'Menú' && e.getBoundingClientRect().width).pop(); const b = m.closest('button') || m; b.click(); await w(1200); await foto('12-menu'); $$('button').filter(x => /^[×✕✖]$/.test(x.textContent.trim()) && x.getBoundingClientRect().width).pop().click(); await w(800); });
       await paso('crear', async () => { await ir('planificador'); await foto('15-crear-sesion'); await bajar(500); await foto('16-crear-sesion-2'); await sub('Asistencia'); await foto('17-asistencia'); });
       await paso('calendario', async () => { await ir('planificador'); await sub('Calendario'); await foto('20-calendario'); });
       await paso('periodizacion', async () => { await sub('Periodización'); await foto('21-periodizacion'); });

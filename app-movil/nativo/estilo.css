@@ -2,7 +2,7 @@
    Césped oscuro #0B2A1A · césped #14572F · cal #F0F3EC · tinta #17251B · naranja #FF7A1A · lima #F4E84A
    Letra Archivo: 13px para leer, 12px para lo secundario; los números y los títulos, en su versión estrecha */
 .app-nativa { --cesped0: #0b2a1a; --cesped: #14572f; --verde: #17693a; --cal: #f0f3ec; --papel: #fff; --tinta: #17251b; --gris: #5c6b60; --raya: #d9e0d3; --naranja: #ff7a1a; --lima: #f4e84a; }
-.app-nativa body { background: var(--cal); }
+.app-nativa, .app-nativa body { background: var(--cal); }
 .app-nativa #login-container, .app-nativa #app-container, .app-nativa #app-container *:not(text):not(tspan):not(textPath), .app-nativa #tlc-drawer, .app-nativa #tlc-drawer *, .app-nativa #app-barra button, #app-lista, #app-lista *, #app-pestanas button, #app-dialogo, #app-dialogo *, #app-aviso { font-family: 'Archivo App', system-ui, sans-serif !important; }
 .app-nativa body.app-dentro::before { background: var(--cesped0); }
 

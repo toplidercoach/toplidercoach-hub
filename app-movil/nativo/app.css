@@ -487,7 +487,9 @@
 /* Safari da un ancho fijo a las fechas y las horas, y se montan unas encima de otras */
 .app-ios input:is([type=date], [type=time], [type=month], [type=datetime-local]) { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; box-sizing: border-box; text-align: left; }
 .app-ios input::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
-.app-ios .filtro-grupo input:is([type=date], [type=time]) { display: block; line-height: 32px; padding-top: 0; padding-bottom: 0; }
+.app-ios input:is([type=date], [type=time]) { display: inline-flex; align-items: center; }
+.app-ios .filtro-grupo input:is([type=date], [type=time]) { display: flex; padding-top: 0; padding-bottom: 0; }
+.app-ios input.app-sin-fecha::-webkit-date-and-time-value { display: none; }
 /* Una fecha sin poner sale en blanco: se dice qué va ahí */
 .app-ios input.app-sin-fecha::before { content: attr(data-pista); color: #6b7568; }
 /* Las flechas de Safari son negras y no se ven sobre el verde oscuro */

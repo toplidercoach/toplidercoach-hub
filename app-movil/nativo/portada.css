@@ -97,8 +97,9 @@ body.app-home #app-home {
 .ho-legal button { min-height: 44px; padding: 0; border: 0; background: none; color: #fff; font-size: 14px; text-decoration: underline; }
 
 /* Las dos puertas, siempre a mano */
-.ho-botones { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 620px; margin: 0 auto; padding: 8px 12px calc(8px + var(--app-abajo)); background: #0b2a1a; }
-.ho-en-planes .ho-ir { visibility: hidden; }
+.ho-botones { position: sticky; bottom: 0; z-index: 3; display: flex; gap: 8px; max-width: 620px; margin: 0 auto; padding: 8px 12px calc(8px + var(--app-abajo)); background: #0b2a1a; }
+.ho-botones > * { flex: 1 1 0; }
+.ho-en-planes .ho-botones .ho-ir { display: none; }
 .app-pagando #app-home .ho-pagar, .app-pagando #app-home .ho-restaurar, .app-pagando #app-home .ho-terminar { opacity: .55; }
 
 /* Abierta desde el Menú por quien ya es cliente: sin planes ni botones de acceso */
