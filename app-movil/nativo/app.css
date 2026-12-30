@@ -496,3 +496,6 @@
 .app-ios :is(.app-header, .dash-hero-season) select { -webkit-appearance: none; appearance: none; padding-right: 26px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4.5l4 4 4-4'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 9px center !important; }
 .app-nativa .evento-item { border-radius: 0 !important; }
 .app-nativa #app-semana { hyphens: none; }
+/* Safari pinta las fechas en azul sobre gris si la pantalla no dice otra cosa */
+:where(.app-ios) input:where([type=date], [type=time]) { background-color: #fff; color: #17251b; }
+.app-nativa .modal-body > .seccion-modal { overflow: visible !important; border-radius: 0 !important; }
