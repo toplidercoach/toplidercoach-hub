@@ -3901,10 +3901,12 @@ function msUrlADataUrl(url) {
 }
 
 // ============================================================
-// PDF RESUMIDO DE SESIÓN — ficha apaisada de un folio
-// Cabecera con datos, fila de tipos de tarea y cuadrícula de tarjetas
-// (dibujo arriba a todo el ancho, objetivo debajo, franja de datos).
-// 4 tareas -> 2x2 · 5-6 tareas -> 3x2 · más de 6 -> hojas de 6.
+// PDF RESUMIDO DE SESIÓN — «la hoja de campo», apaisada y en un folio
+// Arriba, el nombre de la sesión y sus minutos. Debajo, la regla del
+// minuto a minuto. Después, las tarjetas: número, título, lo que dura,
+// dibujo, los datos que estén rellenos y la explicación (o los equipos).
+// 1 tarea -> a todo el ancho · 2 a 4 -> 2 columnas, con el texto al lado del dibujo
+// 5 o 6 tareas -> 3 columnas · más de 6 -> hojas de 6.
 // ============================================================
 async function exportarSesionPDFResumida(id) {
     const { jsPDF } = window.jspdf;
@@ -3913,8 +3915,9 @@ async function exportarSesionPDFResumida(id) {
     const { data: club } = await supabaseClient.from('clubs').select('name, logo_url').eq('id', clubId).single();
     if (!s) { showToast('No se encontró la sesión'); return; }
 
-    const NAVY = [15, 23, 42], AMBER = [245, 158, 11], GREY = [100, 116, 139], LINE = [203, 213, 225], SOFT = [241, 245, 249];
-    const W = 297, H = 210, M = 8, CW = W - 2 * M;
+    const INK = [15, 23, 42], TEXTO = [51, 65, 85], GREY = [100, 116, 139], LINE = [203, 213, 225], SOFT = [241, 245, 249];
+    const FASE = [[217, 119, 6], [109, 40, 217], [13, 148, 136]];   // calentamiento, parte principal, vuelta a la calma
+    const W = 297, H = 210, M = 9, CW = W - 2 * M;
     const limpiar = t => (t || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/[^\x00-\x7F\xA0-\xFF\u0100-\u017F]/g, '').replace(/\s+/g, ' ').trim();
     const recortar = (txt, maxW) => { let t = txt || ''; if (doc.getTextWidth(t) <= maxW) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > maxW) t = t.slice(0, -1); return t + '…'; };
     const fecha = new Date(s.session_date + 'T12:00:00').toLocaleDateString('es-ES');
@@ -3963,65 +3966,88 @@ async function exportarSesionPDFResumida(id) {
     const escudo = club && club.logo_url ? await cargarImagen(club.logo_url) : null;
     const noAptos = await planNoAptosSesion(s);
 
-    function celda(x, y, w, h, etiqueta, valor, fill) {
-        if (fill) { doc.setFillColor(...fill); doc.rect(x, y, w, h, 'F'); }
-        doc.setDrawColor(...LINE); doc.rect(x, y, w, h);
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(...GREY); doc.text(recortar(etiqueta.toUpperCase(), w - 2), x + w / 2, y + 3, { align: 'center' });
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...NAVY);
-        doc.text(recortar(String(valor || '—'), w - 2), x + w / 2, y + h - 2, { align: 'center' });
-    }
+    // ---------- Dibujo: «la hoja de campo» ----------
+    const fases = { 'Calentamiento': FASE[0], 'Parte principal': FASE[1], 'Vuelta a la calma': FASE[2] };
+    const colorDe = t => fases[t.seccion] || FASE[1];
+    const suave = (c, k) => c.map(v => Math.round(v + (255 - v) * k));
+    const tiempoDe = t => { const p = planTareaPartes(t); return p.series > 1 ? (p.series + ' \u00D7 ' + planNum(p.min) + "'" + (p.desc ? ' + ' + planNum(p.desc) + "'" : '')) : ((t.duracion || 0) + "'"); };
+    const textoDe = t => limpiar(String(t.objetivo || '').replace(/[0-9#*]\uFE0F?\u20E3/g, ' ')).replace(/^descripci[oó]n( del ejercicio)?\s*:?\s*/i, '');
+    // Minuto en que empieza y acaba cada tarea (la pausa anterior va antes del inicio)
+    let reloj = 0; const tramos = tareas.map(t => { const pausa = tlcPausa(t), ini = reloj + pausa, fin = ini + (t.duracion || 0); reloj = fin; return { pausa: pausa, ini: ini, fin: fin }; });
+    const dFecha = new Date(s.session_date + 'T12:00:00');
+    const fechaLarga = (dFecha.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + ' ' + dFecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')).toUpperCase();
 
     function cabecera(pagina, total) {
-        doc.setFillColor(...NAVY); doc.rect(0, 0, W, 18, 'F');
         let tx = M;
-        if (escudo) { try { doc.addImage(escudo.data, 'JPEG', M, 2.5, 13, 13); tx = M + 16; } catch (e) {} }
-        doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-        doc.text(limpiar(s.name).toUpperCase().slice(0, 60), tx, 8.5);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-        doc.text((club && club.name ? limpiar(club.name) + '  ·  ' : '') + 'Sesión resumida' + (total > 1 ? '  ·  Hoja ' + pagina + ' de ' + total : ''), tx, 14);
-        doc.setTextColor(...AMBER); doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-        doc.text(duracionTotal + ' min  ·  ' + tareas.length + ' tareas', W - M, 8.5, { align: 'right' });
-        doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-        doc.text(fecha + (s.session_time ? '  ·  ' + s.session_time.substring(0, 5) : ''), W - M, 14, { align: 'right' });
-        const y = 20.5, h = 8;
-        const cols = [['Microciclo', s.microciclo || '—'], ['Sesión', limpiar(s.name)], ['Fecha', fecha], ['Categoría', datosPDF.categoria || '—'], ['Temporada', datosPDF.temporada || '—'], ['Entrenador', datosPDF.entrenador || '—']];
-        if (s.objective) cols.push(['Objetivo de la sesión', limpiar(s.objective)]);
-        const ws = cols.map(c => c[0].startsWith('Objetivo') ? 3 : 1), tot = ws.reduce((a, b) => a + b, 0);
-        let x = M; cols.forEach((c, i) => { const cw = CW * ws[i] / tot; celda(x, y, cw, h, c[0], c[1], SOFT); x += cw; });
-        return y + h + 2;
-    }
-
-    function tarea(t, img, idx, x, y, w, h, cols) {
-        doc.setDrawColor(...LINE); doc.setFillColor(255, 255, 255); doc.rect(x, y, w, h, 'FD');
-        // Barra de título
-        doc.setFillColor(...NAVY); doc.rect(x, y, w, 6.5, 'F');
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...AMBER);
-        const secTxt = t.seccion.toUpperCase(); const secW = doc.getTextWidth(secTxt);
-        doc.text(secTxt, x + w - 2, y + 4.5, { align: 'right' });
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(cols === 3 ? 8 : 9); doc.setTextColor(255, 255, 255);
-        doc.text(recortar('TAREA ' + (idx + 1) + '  ·  ' + limpiar(t.titulo), w - secW - 6), x + 2, y + 4.6);
-        // Zonas: dibujo arriba, texto abajo, franja al pie
-        const eqS = ((t.equipos && t.equipos.series) || []).filter(sr => (sr.equipos || []).some(e => e.jugadores && e.jugadores.length) || (sr.comodines || []).length); const strip = 8.5, textH = eqS.length ? (cols === 3 ? 24 : 26) : (cols === 3 ? 16 : 18);
-        const iy = y + 7.5, ih = h - 7.5 - textH - strip - 1, pad = 1.5;
-        if (img) {
-            const r = Math.min((w - 2 * pad) / img.w, (ih - 2 * pad) / img.h); const dw = img.w * r, dh = img.h * r;
-            try { doc.addImage(img.data, 'JPEG', x + (w - dw) / 2, iy + pad + (ih - 2 * pad - dh) / 2, dw, dh); } catch (e) {}
-        } else {
-            doc.setFillColor(...SOFT); doc.rect(x + pad, iy + pad, w - 2 * pad, ih - 2 * pad, 'F');
-            doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GREY); doc.text('Sin dibujo', x + w / 2, iy + ih / 2, { align: 'center' });
+        if (escudo) { try { const r = Math.min(14 / escudo.w, 14 / escudo.h); doc.addImage(escudo.data, 'JPEG', M, 8.5 + (14 - escudo.h * r) / 2, escudo.w * r, escudo.h * r); tx = M + 17; } catch (e) {} }
+        // Derecha: los minutos de la sesión, en grande, y la fecha a su lado
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...GREY);
+        doc.text('min', W - M, 16.2, { align: 'right' }); const wMin = doc.getTextWidth('min');
+        doc.setFontSize(27); doc.setTextColor(...INK); const totTxt = String(duracionTotal);
+        doc.text(totTxt, W - M - wMin - 1.2, 16.2, { align: 'right' }); const wTot = doc.getTextWidth(totTxt) + wMin + 1.2;
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY);
+        doc.text(tareas.length + (tareas.length === 1 ? ' tarea' : ' tareas'), W - M, 21, { align: 'right' });
+        const xd = W - M - Math.max(wTot, 16) - 5;
+        doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.line(xd, 9, xd, 21.5);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...INK);
+        doc.text(fechaLarga, xd - 4, 13.2, { align: 'right' }); const wFecha = doc.getTextWidth(fechaLarga);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GREY);
+        const sub2 = [s.session_time ? s.session_time.substring(0, 5) + ' h' : '', total > 1 ? 'Hoja ' + pagina + ' de ' + total : ''].filter(Boolean).join('  \u00B7  ');
+        doc.text(sub2 || 'Sesi\u00F3n resumida', xd - 4, 18, { align: 'right' });
+        // Izquierda: el nombre de la sesión y, debajo, de quién es
+        const anchoNombre = xd - 4 - wFecha - 8 - tx;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.setTextColor(...INK);
+        doc.text(recortar(limpiar(s.name), anchoNombre), tx, 15.6);
+        const quien = [club && club.name ? limpiar(club.name) : '', datosPDF.categoria, datosPDF.temporada, datosPDF.entrenador, s.microciclo ? 'Microciclo ' + limpiar(String(s.microciclo)) : ''].map(v => limpiar(String(v || ''))).filter(Boolean);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GREY);
+        doc.text(recortar(quien.filter((v, i) => quien.indexOf(v) === i).join('  \u00B7  '), anchoNombre), tx, 20.8);
+        doc.setDrawColor(...INK); doc.setLineWidth(0.5); doc.line(M, 24.2, W - M, 24.2);
+        let y = 26.2;
+        if (s.objective) {
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(...FASE[1]); doc.text('OBJETIVO', M, y + 2.6);
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...INK); doc.text(recortar(limpiar(s.objective), CW - 16), M + 14, y + 2.7);
+            y += 5.2;
         }
-        const ty = iy + ih + 1, tx = x + 2, tw = w - 4;
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(...GREY); doc.text(eqS.length ? 'EQUIPOS' : 'OBJETIVO / DESCRIPCIÓN', tx, ty + 2.6);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(cols === 3 ? 6.8 : 7.4); doc.setTextColor(...NAVY);
-        const lineas = doc.splitTextToSize(limpiar(t.objetivo) || '—', tw); const lh = cols === 3 ? 2.9 : 3.1; const maxL = Math.max(1, Math.floor((textH - 4) / lh));
-        const mostrar = lineas.slice(0, maxL); if (lineas.length > maxL) mostrar[maxL - 1] = recortar(mostrar[maxL - 1] + '…', tw);
-        if (!eqS.length) { doc.text(mostrar, tx, ty + 6, { lineHeightFactor: 1.12 }); } else { const nomDe = id => { const j = (s.players || []).find(p => String(p.id) === String(id)); return j ? ((j.shirt_number ? j.shirt_number + '.' : '') + limpiar(j.name)) : '?'; }; const pal = [[24, 95, 165], [163, 45, 45], [15, 110, 86], [133, 79, 11], [124, 58, 237], [157, 23, 77]]; const fsE = cols === 3 ? 6.2 : 6.8, lhE = cols === 3 ? 2.75 : 3.0, maxE = Math.max(1, Math.floor((textH - 4) / lhE)); let ly = ty + 6, usadas = 0, corte = false; eqS.forEach((sr, si) => { const pre = eqS.length > 1 ? 'S' + (si + 1) + ' ' : ''; const filas = (sr.equipos || []).map((e, i) => { const pt = (e.peto && typeof EQ_PETOS !== 'undefined' && EQ_PETOS[e.peto]) ? EQ_PETOS[e.peto] : null; return { tit: pre + e.nombre + (pt ? ' (' + pt.nombre.toLowerCase() + ')' : '') + ' (' + (e.jugadores || []).length + ')', jug: e.jugadores || [], col: pt ? pt.rgb : pal[i % pal.length], bl: e.peto === 'blanco' }; }); if ((sr.comodines || []).length) filas.push({ tit: pre + 'Comodines (' + sr.comodines.length + ')', jug: sr.comodines, col: [107, 114, 128], bl: false }); filas.filter(f => f.jug.length).forEach(f => { if (corte) return; doc.setFontSize(fsE); doc.setFont('helvetica', 'bold'); const tit = f.tit + ':'; const wT = doc.getTextWidth(tit) + 1.5; doc.setFont('helvetica', 'normal'); let ls = doc.splitTextToSize(f.jug.map(nomDe).join(', '), tw - 4 - wT); if (usadas + ls.length > maxE) { ls = ls.slice(0, Math.max(0, maxE - usadas)); if (!ls.length) { corte = true; return; } ls[ls.length - 1] = recortar(ls[ls.length - 1] + '…', tw - 4 - wT); corte = true; } doc.setFillColor(f.col[0], f.col[1], f.col[2]); doc.setDrawColor(150, 150, 150); doc.circle(tx + 1.2, ly - 0.9, 1.1, f.bl ? 'FD' : 'F'); doc.setFont('helvetica', 'bold'); doc.setTextColor(...NAVY); doc.text(tit, tx + 3.2, ly); doc.setFont('helvetica', 'normal'); doc.text(ls, tx + 3.2 + wT, ly, { lineHeightFactor: lhE / (fsE * 0.3528) }); ly += ls.length * lhE; usadas += ls.length; }); }); }
-        const fy = y + h - strip;
-        const datos = [['Tiempo', planTareaPartes(t).series > 1 ? (planTareaPartes(t).series + ' x ' + planNum(planTareaPartes(t).min) + "'" + (planTareaPartes(t).desc ? ' +' + planNum(planTareaPartes(t).desc) + "'" : '')) : ((t.duracion || 0) + "'")], ['Jugadores', t.jugadores || '—'], ['Espacio', t.espacio || '—'], ['Tema', t.tema || '—']];
-        const cw = w / datos.length; datos.forEach((d, i) => celda(x + i * cw, fy, cw, strip, d[0], d[1], SOFT));
+        return y;
     }
 
-        // Franja compacta de jugadores disponibles (solo en la primera hoja)
+    // El minuto a minuto: una regla con toda la sesión; cada tarea ocupa lo que dura
+    function regla(y, desde, hasta) {
+        const esc = CW / Math.max(1, duracionTotal), yb = y + 4.2, hb = 6.2;
+        // rótulos de fase
+        let i0 = 0;
+        while (i0 < tareas.length) {
+            let i1 = i0; while (i1 + 1 < tareas.length && tareas[i1 + 1].seccion === tareas[i0].seccion) i1++;
+            const xa = M + (tramos[i0].ini - tramos[i0].pausa) * esc, xb = M + tramos[i1].fin * esc, col = colorDe(tareas[i0]);
+            const minF = tramos[i1].fin - (tramos[i0].ini - tramos[i0].pausa);
+            doc.setFont('helvetica', 'bold'); doc.setFontSize(5.8); doc.setTextColor(...col);
+            const rot = tareas[i0].seccion.toUpperCase() + '  \u00B7  ' + minF + "'";
+            if (i1 === tareas.length - 1 && doc.getTextWidth(rot) > xb - xa - 1 && i0 > 0) doc.text(rot, W - M, y + 2.6, { align: 'right' });
+            else doc.text(recortar(rot, xb - xa - 1), xa, y + 2.6);
+            i0 = i1 + 1;
+        }
+        tareas.forEach((t, i) => {
+            const tr = tramos[i], col = colorDe(t), aqui = i >= desde && i < hasta;
+            const xp = M + (tr.ini - tr.pausa) * esc, x = M + tr.ini * esc, w = Math.max(0.6, (tr.fin - tr.ini) * esc - 0.5);
+            if (tr.pausa) { doc.setFillColor(...SOFT); doc.rect(xp, yb + 1.6, tr.pausa * esc - 0.5, hb - 3.2, 'F'); }
+            doc.setFillColor(...suave(col, aqui ? 0.82 : 0.93)); doc.rect(x, yb, w, hb, 'F');
+            doc.setFillColor(...(aqui ? col : suave(col, 0.55))); doc.rect(x, yb, Math.min(w, 5.4), hb, 'F');
+            if (w >= 4) { doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(255, 255, 255); doc.text(String(i + 1), x + Math.min(w, 5.4) / 2, yb + 4.25, { align: 'center' }); }
+            if (w > 16) {
+                doc.setFont('helvetica', 'bold'); doc.setFontSize(6.6); doc.setTextColor(...(aqui ? INK : GREY));
+                const tt = tiempoDe(t), wt = doc.getTextWidth(tt); doc.text(tt, x + w - 1.5, yb + 4.1, { align: 'right' });
+                doc.setFont('helvetica', 'normal');
+                if (w - 5.4 - wt - 6 > 8) doc.text(recortar(limpiar(t.tema || t.titulo), w - 5.4 - wt - 5), x + 7, yb + 4.1);
+            }
+        });
+        // marcas de minuto en cada cambio de tarea
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(5.6); doc.setTextColor(...GREY);
+        let ultimaX = -99; const marcas = [0].concat(tramos.map(tr => tr.fin));
+        marcas.forEach((m, i) => { const x = M + m * esc, fin = i === marcas.length - 1; if (!fin && x - ultimaX < 7) return; if (fin && x - ultimaX < 7) return; doc.text(m + "'", fin ? W - M : x, yb + hb + 2.6, fin ? { align: 'right' } : {}); ultimaX = x; });
+        return yb + hb + 5;
+    }
+
+    // Jugadores disponibles y no aptos (solo en la primera hoja)
     function disponibles(yIni) {
         const lista = Array.isArray(s.players) ? s.players.filter(j => j && j.name) : [];
         if (!lista.length) return yIni;
@@ -4035,8 +4061,7 @@ async function exportarSesionPDFResumida(id) {
         };
         grupos.forEach(g => anadirGrupo(g[0], lista.filter(j => g[1].indexOf(planPosCodigo(j.position)) > -1).sort(porDorsal)));
         anadirGrupo('OTROS', lista.filter(j => !usados.has(j)).sort(porDorsal));
-        // Medir y repartir en lineas
-        const nPor = lista.filter(j => planPosCodigo(j.position) === 'POR').length; const rotDisp = 'DISPONIBLES (' + lista.length + ') ' + (lista.length - nPor) + '+' + nPor; doc.setFont('helvetica', 'bold'); doc.setFontSize(6); const FS = 6.8, LH = 3.4, x0 = Math.max(M + 26, M + 2 + doc.getTextWidth(rotDisp) + 3), xMax = M + CW - 2;
+        const nPor = lista.filter(j => planPosCodigo(j.position) === 'POR').length; const rotDisp = 'DISPONIBLES ' + lista.length + '  (' + (lista.length - nPor) + '+' + nPor + ')'; doc.setFont('helvetica', 'bold'); doc.setFontSize(6); const FS = 6.8, LH = 3.4, x0 = Math.max(M + 26, M + doc.getTextWidth(rotDisp) + 4), xMax = M + CW;
         piezas.forEach(pz => { doc.setFont('helvetica', pz.b ? 'bold' : 'normal'); doc.setFontSize(pz.b ? 6.2 : FS); pz.w = doc.getTextWidth(pz.t); });
         let px = x0, linea = 0;
         piezas.forEach((pz, i) => {
@@ -4046,7 +4071,6 @@ async function exportarSesionPDFResumida(id) {
             pz.x = px; pz.l = linea;
             px += pz.w + (pz.b ? 1.8 : 2.6);
         });
-        // No aptos para entrenar: en su propia fila, debajo de los disponibles
         const piezasNA = [], lineaNA0 = linea + 1;
         if (noAptos.length) {
             doc.setFont('helvetica', 'normal'); doc.setFontSize(FS);
@@ -4058,48 +4082,130 @@ async function exportarSesionPDFResumida(id) {
                 px += w + 2.6;
             });
         }
-        // Dibujar (pegada a la fila de tipos de tareas)
-        const y0 = yIni - 2, alto = (linea + 1) * LH + 2.4;
-        doc.setFillColor(255, 255, 255); doc.setDrawColor(...LINE); doc.rect(M, y0, CW, alto, 'FD');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(...GREY);
-        doc.text(rotDisp, M + 2, y0 + 3.8);
+        const y0 = yIni - 1.2, alto = (linea + 1) * LH + 1.6;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(...INK);
+        doc.text(rotDisp, M, y0 + 3.2);
         piezas.forEach(pz => {
             doc.setFont('helvetica', pz.b ? 'bold' : 'normal'); doc.setFontSize(pz.b ? 6.2 : FS);
-            if (pz.b) doc.setTextColor(180, 83, 9); else doc.setTextColor(...NAVY);
-            doc.text(pz.t, pz.x, y0 + 3.8 + pz.l * LH);
+            if (pz.b) doc.setTextColor(...FASE[1]); else doc.setTextColor(...TEXTO);
+            doc.text(pz.t, pz.x, y0 + 3.2 + pz.l * LH);
         });
         if (piezasNA.length) {
-            doc.setDrawColor(...LINE); doc.line(M, y0 + 1.3 + lineaNA0 * LH, M + CW, y0 + 1.3 + lineaNA0 * LH);
             doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(185, 28, 28);
-            doc.text('NO APTOS (' + noAptos.length + ')', M + 2, y0 + 3.8 + lineaNA0 * LH);
+            doc.text('NO APTOS ' + noAptos.length, M, y0 + 3.2 + lineaNA0 * LH);
             doc.setFont('helvetica', 'normal'); doc.setFontSize(FS); doc.setTextColor(127, 29, 29);
-            piezasNA.forEach(pz => doc.text(pz.t, pz.x, y0 + 3.8 + pz.l * LH));
+            piezasNA.forEach(pz => doc.text(pz.t, pz.x, y0 + 3.2 + pz.l * LH));
         }
-        return y0 + alto + 2;
+        doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, y0 + alto + 0.6, W - M, y0 + alto + 0.6);
+        return y0 + alto + 3;
     }
-    const porPagina = tareas.length <= 4 ? 4 : 6, total = Math.ceil(tareas.length / porPagina);
+
+    // Equipos de la tarea (si los tiene): mismo contenido que antes, dentro de la caja que se le da
+    function equipos(eqS, tx, ty, tw, altoMax, fsE, lhE) {
+        const nomDe = id => { const j = (s.players || []).find(p => String(p.id) === String(id)); return j ? ((j.shirt_number ? j.shirt_number + '.' : '') + limpiar(j.name)) : '?'; };
+        const pal = [[24, 95, 165], [163, 45, 45], [15, 110, 86], [133, 79, 11], [124, 58, 237], [157, 23, 77]];
+        const maxE = Math.max(1, Math.floor(altoMax / lhE)); let ly = ty, usadas = 0, corte = false;
+        eqS.forEach((sr, si) => {
+            const pre = eqS.length > 1 ? 'S' + (si + 1) + ' ' : '';
+            const filas = (sr.equipos || []).map((e, i) => { const pt = (e.peto && typeof EQ_PETOS !== 'undefined' && EQ_PETOS[e.peto]) ? EQ_PETOS[e.peto] : null; return { tit: pre + e.nombre + (pt ? ' (' + pt.nombre.toLowerCase() + ')' : '') + ' (' + (e.jugadores || []).length + ')', jug: e.jugadores || [], col: pt ? pt.rgb : pal[i % pal.length], bl: e.peto === 'blanco' }; });
+            if ((sr.comodines || []).length) filas.push({ tit: pre + 'Comodines (' + sr.comodines.length + ')', jug: sr.comodines, col: [107, 114, 128], bl: false });
+            filas.filter(f => f.jug.length).forEach(f => {
+                if (corte) return;
+                doc.setFontSize(fsE); doc.setFont('helvetica', 'bold'); const tit = f.tit + ':'; const wT = doc.getTextWidth(tit) + 1.5; doc.setFont('helvetica', 'normal');
+                let ls = doc.splitTextToSize(f.jug.map(nomDe).join(', '), tw - 4 - wT);
+                if (usadas + ls.length > maxE) { ls = ls.slice(0, Math.max(0, maxE - usadas)); if (!ls.length) { corte = true; return; } ls[ls.length - 1] = recortar(ls[ls.length - 1] + '\u2026', tw - 4 - wT); corte = true; }
+                doc.setFillColor(f.col[0], f.col[1], f.col[2]); doc.setDrawColor(150, 150, 150); doc.setLineWidth(0.2); doc.circle(tx + 1.2, ly - 0.9, 1.1, f.bl ? 'FD' : 'F');
+                doc.setFont('helvetica', 'bold'); doc.setTextColor(...INK); doc.text(tit, tx + 3.2, ly);
+                doc.setFont('helvetica', 'normal'); doc.setTextColor(...TEXTO); doc.text(ls, tx + 3.2 + wT, ly, { lineHeightFactor: lhE / (fsE * 0.3528) });
+                ly += ls.length * lhE; usadas += ls.length;
+            });
+        });
+    }
+
+    // Párrafo que ocupa como mucho el alto que se le da; si no cabe, acaba en puntos suspensivos
+    function parrafo(txt, tx, ty, tw, altoMax, fs, lh) {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(fs); doc.setTextColor(...TEXTO);
+        const lineas = doc.splitTextToSize(txt || '\u2014', tw), maxL = Math.max(1, Math.floor(altoMax / lh));
+        const mostrar = lineas.slice(0, maxL); if (lineas.length > maxL) mostrar[maxL - 1] = recortar(mostrar[maxL - 1] + '\u2026', tw);
+        doc.text(mostrar, tx, ty, { lineHeightFactor: lh / (fs * 0.3528) });
+    }
+
+    function tarea(t, img, idx, x, y, w, h, cols, conDatos) {
+        const col = colorDe(t), tr = tramos[idx], pad = 3, ancha = cols <= 2;
+        doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, w, h, 1.8, 1.8, 'FD');
+        // Número de la tarea
+        doc.setFillColor(...col); doc.roundedRect(x + pad, y + pad, 8.4, 8.4, 1.5, 1.5, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(255, 255, 255); doc.text(String(idx + 1), x + pad + 4.2, y + pad + 5.9, { align: 'center' });
+        // Arriba a la derecha: lo que dura y en qué minutos cae
+        const tt = tiempoDe(t); doc.setFontSize(tt.length > 5 ? 10.5 : 14); doc.setTextColor(...INK);
+        doc.text(tt, x + w - pad, y + pad + 4.6, { align: 'right' }); const wT = doc.getTextWidth(tt);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(...GREY); const minTxt = 'min ' + tr.ini + '\u2013' + tr.fin;
+        doc.text(minTxt, x + w - pad, y + pad + 8, { align: 'right' }); const wD = Math.max(wT, doc.getTextWidth(minTxt));
+        // Fase y título (hasta dos líneas)
+        const xt = x + pad + 8.4 + 2.6, wt = w - pad - (xt - x) - wD - 3.5;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(5.6); doc.setTextColor(...col); doc.text(t.seccion.toUpperCase(), xt, y + pad + 1.9);
+        const fsT = ancha ? 10 : 8.6, lhT = ancha ? 3.9 : 3.4; doc.setFontSize(fsT); doc.setTextColor(...INK);
+        let lt = doc.splitTextToSize(limpiar(t.titulo) || 'Tarea ' + (idx + 1), wt); if (lt.length > 2) { lt = lt.slice(0, 2); lt[1] = recortar(lt[1] + '\u2026', wt); }
+        doc.text(lt, xt, y + pad + 5.6, { lineHeightFactor: lhT / (fsT * 0.3528) });
+        const cab = pad + 5.6 + lhT + 2.4;   // alto fijo de la cabecera: todas las tarjetas quedan alineadas
+        // Datos de la tarea: solo los que están rellenos
+        const datos = [['Jugadores', t.jugadores], ['Espacio', t.espacio], ['Tema', t.tema], ['Material', t.material]].map(d => [d[0], limpiar(String(d[1] == null ? '' : d[1]))]).filter(d => d[1]).slice(0, ancha ? 4 : 3);
+        const eqS = ((t.equipos && t.equipos.series) || []).filter(sr => (sr.equipos || []).some(e => e.jugadores && e.jugadores.length) || (sr.comodines || []).length);
+        const dibujo = (bx, by, bw, bh) => {
+            if (img) { const r = Math.min(bw / img.w, bh / img.h), dw = img.w * r, dh = img.h * r; try { doc.addImage(img.data, 'JPEG', bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh); } catch (e) {} }
+            else { doc.setFillColor(...SOFT); doc.roundedRect(bx, by, bw, bh, 1.2, 1.2, 'F'); doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GREY); doc.text('Sin dibujo', bx + bw / 2, by + bh / 2 + 1, { align: 'center' }); }
+        };
+        const rotulo = (txt, rx, ry) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(5.4); doc.setTextColor(...GREY); doc.text(txt.toUpperCase(), rx, ry); };
+        if (ancha) {
+            // Tarjeta ancha: a la izquierda el dibujo, sus datos y renglones para apuntar; a la derecha, la explicación
+            const iw = (w - 2 * pad) * (cols === 1 ? 0.66 : 0.6), altoCol = h - cab - pad, ihMax = altoCol - (datos.length ? 8.4 : 0);
+            const ih = img ? Math.min(ihMax, iw * img.h / img.w) : Math.min(ihMax, iw * 0.6);
+            if (img) { const r = Math.min(iw / img.w, ih / img.h); try { doc.addImage(img.data, 'JPEG', x + pad, y + cab, img.w * r, img.h * r); } catch (e) {} } else dibujo(x + pad, y + cab, iw, ih);
+            let ly = y + cab + ih + 2.2;
+            if (datos.length) {
+                const an = iw / datos.length;
+                datos.forEach((d, i) => { const dx = x + pad + i * an; if (i) { doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(dx - 1.5, ly, dx - 1.5, ly + 5.6); } rotulo(d[0], dx, ly + 1.7); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.8); doc.setTextColor(...INK); doc.text(recortar(d[1], an - 3), dx, ly + 5.3); });
+                ly += 8.4;
+            }
+            // Si sobra sitio bajo el dibujo, renglones para apuntar a mano en el campo
+            const sobra = y + h - pad - ly;
+            if (sobra >= 9) {
+                rotulo('Apuntes', x + pad, ly + 1.8); doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.setLineDashPattern([0.5, 1], 0);
+                for (let ry = ly + 6.4; ry <= y + h - pad - 0.4; ry += 5.2) doc.line(x + pad, ry, x + pad + iw, ry);
+                doc.setLineDashPattern([], 0);
+            }
+            const cx = x + pad + iw + 4.5, cw = x + w - pad - cx, cy = y + cab + 0.4;
+            if (eqS.length) { rotulo('Equipos', cx, cy + 1.6); equipos(eqS, cx, cy + 5.4, cw + 4, y + h - pad - cy - 5, 6.8, 3.0); }
+            else parrafo(textoDe(t), cx, cy + 2.2, cw, y + h - pad - cy - 1.5, 7.4, 3.2);
+        } else {
+            // Tarjeta estrecha: el dibujo arriba, los datos en una línea y la explicación debajo
+            const hd = conDatos ? 7.2 : 0, ht = eqS.length ? 21 : 13.2, ih = h - cab - hd - ht - pad - 1.2;
+            dibujo(x + pad, y + cab, w - 2 * pad, ih);
+            let cy = y + cab + ih + 1.6; const cx = x + pad, cw = w - 2 * pad;
+            if (datos.length) {
+                const an = cw / datos.length;
+                datos.forEach((d, i) => { const dx = cx + i * an; if (i) { doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(dx - 1.5, cy, dx - 1.5, cy + 5.6); } rotulo(d[0], dx, cy + 1.7); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.6); doc.setTextColor(...INK); doc.text(recortar(d[1], an - 3), dx, cy + 5.2); });
+            }
+            cy += hd;
+            if (eqS.length) { rotulo('Equipos', cx, cy + 1.8); equipos(eqS, cx, cy + 5.2, cw + 4, y + h - pad - cy - 4.6, 6.2, 2.75); }
+            else parrafo(textoDe(t), cx, cy + 2.6, cw, y + h - pad - cy - 0.8, 6.9, 2.95);
+        }
+    }
+
+    const porPagina = 6, total = Math.ceil(tareas.length / porPagina);
     for (let p = 0; p < total; p++) {
         if (p > 0) doc.addPage();
-        let y = cabecera(p + 1, total);
         const lote = tareas.slice(p * porPagina, (p + 1) * porPagina);
-        const cols = lote.length <= 4 ? 2 : 3, rows = Math.ceil(lote.length / cols);
-        // Fila tareas / tipos
-        const lw = 26, tw = (CW - lw) / lote.length;
-        doc.setFillColor(...NAVY); doc.rect(M, y, CW, 5.5, 'F');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(255, 255, 255); doc.text('TAREAS', M + 2, y + 3.9);
-        lote.forEach((t, i) => doc.text('TAREA ' + (p * porPagina + i + 1), M + lw + i * tw + tw / 2, y + 3.9, { align: 'center' }));
-        y += 5.5;
-        doc.setFillColor(...SOFT); doc.setDrawColor(...LINE); doc.rect(M, y, CW, 5.5, 'FD');
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(6); doc.setTextColor(...GREY); doc.text('TIPOS DE TAREAS', M + 2, y + 3.8);
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...NAVY);
-        lote.forEach((t, i) => doc.text(recortar(limpiar(t.tema || t.titulo), tw - 3), M + lw + i * tw + tw / 2, y + 3.8, { align: 'center' }));
-        y += 7.5;
-        // Cuadrícula
-        if (p === 0) y = disponibles(y); const gap = 3, cw = (CW - gap * (cols - 1)) / cols, ch = (H - 6 - y - gap * (rows - 1)) / rows;
-        lote.forEach((t, i) => { const c = i % cols, r = Math.floor(i / cols); tarea(t, imgs[p * porPagina + i], p * porPagina + i, M + c * (cw + gap), y + r * (ch + gap), cw, ch, cols); });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...GREY);
-        doc.text('Generado con TopLiderCoach · toplidercoach.com', M, H - 2.5);
-        if (s.notes && p === total - 1) doc.text(recortar('Notas: ' + limpiar(s.notes), 180), W - M, H - 2.5, { align: 'right' });
+        let y = cabecera(p + 1, total);
+        y = regla(y, p * porPagina, p * porPagina + lote.length);
+        if (p === 0) y = disponibles(y);
+        const cols = lote.length === 1 ? 1 : lote.length <= 4 ? 2 : 3, rows = Math.max(1, Math.ceil(lote.length / cols));
+        const gap = 3.5, cw = (CW - gap * (cols - 1)) / cols, ch = Math.min((H - 8 - y - gap * (rows - 1)) / rows, cols === 3 ? 110 : cols === 2 ? 100 : 150);
+        const conDatos = lote.some(t => [t.jugadores, t.espacio, t.tema, t.material].some(v => limpiar(String(v == null ? '' : v))));
+        lote.forEach((t, i) => { const c = i % cols, r = Math.floor(i / cols); tarea(t, imgs[p * porPagina + i], p * porPagina + i, M + c * (cw + gap), y + r * (ch + gap), cw, ch, cols, conDatos); });
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(6.2); doc.setTextColor(...GREY);
+        doc.text('TopLiderCoach \u00B7 toplidercoach.com', M, H - 3.5);
+        if (s.notes && p === total - 1) doc.text(recortar('Notas: ' + limpiar(s.notes), 190), W - M, H - 3.5, { align: 'right' });
     }
     doc.save('sesion_resumida_' + (s.name || 'sesion').replace(/\s+/g, '_') + '.pdf');
 }
