@@ -1,0 +1,12 @@
+10-dashboard: ancho 375 alto 667 se sale: nada
+11-dashboard-2: ancho 375 alto 667 se sale: nada
+20-calendario: ancho 375 alto 667 se sale: nada
+21-periodizacion: ancho 375 alto 667 se sale: nada
+30-biblioteca: ancho 375 alto 667 se sale: nada
+31-ejercicio: ancho 375 alto 667 se sale: nada
+40-partidos: ancho 375 alto 667 se sale: nada
+50-pizarra: ancho 375 alto 667 se sale: nada
+Fase 2 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+60-gps: ancho 375 alto 667 se sale: nada
+61-gps-sesion: ancho 375 alto 667 se sale: nada
+Recorrido completo

@@ -1,0 +1,18 @@
+Fase 0 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+01-portada: ancho 402 alto 874 se sale: nada
+02-portada-1: ancho 402 alto 874 se sale: nada
+02-portada-2: ancho 402 alto 874 se sale: nada
+02-portada-3: ancho 402 alto 874 se sale: nada
+Fase 1 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+10-dashboard: ancho 402 alto 874 se sale: nada
+11-dashboard-2: ancho 402 alto 874 se sale: nada
+20-calendario: ancho 402 alto 874 se sale: nada
+21-periodizacion: ancho 402 alto 874 se sale: nada
+30-biblioteca: ancho 402 alto 874 se sale: nada
+31-ejercicio: ancho 402 alto 874 se sale: nada
+40-partidos: ancho 402 alto 874 se sale: nada
+50-pizarra: ancho 402 alto 874 se sale: nada
+Fase 2 Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148
+60-gps: ancho 402 alto 874 se sale: nada
+61-gps-sesion: ancho 402 alto 874 se sale: nada
+Recorrido completo
