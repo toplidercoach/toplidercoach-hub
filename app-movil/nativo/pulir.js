@@ -36,4 +36,16 @@ export function montarPulir() {
   const caja = document.getElementById('app-container');
   new MutationObserver(ms => { const v = new Set(); ms.forEach(m => m.addedNodes.forEach(n => v.add(n))); v.forEach(repasar); }).observe(caja, { childList: true, subtree: true });
   repasar(caja);
+  if (document.documentElement.classList.contains('app-ios')) fechasVacias();
+}
+// En iPhone una fecha sin poner es un hueco en blanco
+function fechasVacias() {
+  const mirar = () => document.querySelectorAll('input[type=date], input[type=time]').forEach(i => {
+    if (!i.dataset.pista) i.dataset.pista = i.type === 'date' ? 'dd/mm/aaaa' : 'hh:mm';
+    i.classList.toggle('app-sin-fecha', !i.value);
+  });
+  let t; const luego = () => { clearTimeout(t); t = setTimeout(mirar, 250); };
+  ['click', 'input', 'change'].forEach(e => document.addEventListener(e, luego, true));
+  new MutationObserver(luego).observe(document.body, { childList: true, subtree: true });
+  mirar();
 }

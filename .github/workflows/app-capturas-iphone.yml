@@ -1,4 +1,4 @@
-# Abre la app en iPhone simulados de Apple, con el club de demostración, y guarda las capturas en la rama capturas-iphone.
+# Abre la app en iPhone simulados de Apple, con el club de demostración, y guarda las capturas en la rama capturas-(modelo).
 # Se pone en marcha al cambiar app-movil/capturas-iphone.txt. No publica nada.
 name: App móvil (capturas de iPhone)
 on:
@@ -16,6 +16,9 @@ jobs:
   capturas:
     runs-on: macos-26-intel
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { movil: ["iPhone 17", "iPhone SE (3rd generation)"] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,23 +41,20 @@ jobs:
         run: |
           APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/*-iphonesimulator/App.app)
           ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          for M in "iPhone 17" "iPhone SE (3rd generation)"; do
-            N=$(echo "$M" | tr -cd 'A-Za-z0-9' | cut -c1-9); D="$RUNNER_TEMP/fotos/$N"
-            S=$(xcrun simctl create "tlc-$N" "$M") || continue
-            xcrun simctl boot "$S"; xcrun simctl bootstatus "$S" -b
-            xcrun simctl spawn "$S" defaults write -g AppleLanguages -array es-ES || true
-            xcrun simctl spawn "$S" defaults write -g AppleLocale es_ES || true
-            xcrun simctl status_bar "$S" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
-            xcrun simctl install "$S" "$APP"
-            node pruebas/fotos-iphone.mjs "$S" "$D" & P=$!
-            sleep 1; xcrun simctl launch "$S" "$ID" -AppleLanguages "(es-ES)" -AppleLocale es_ES; wait $P || true
-            xcrun simctl shutdown "$S"
-          done
-          ls -R "$RUNNER_TEMP/fotos"
-      - name: Guardar en la rama capturas-iphone
+          M="${{ matrix.movil }}"; N=$(echo "$M" | tr -cd 'A-Za-z0-9' | cut -c1-9); D="$RUNNER_TEMP/fotos"; mkdir -p "$D"
+          echo "RAMA=capturas-$N" >> "$GITHUB_ENV"
+          S=$(xcrun simctl create "tlc-$N" "$M"); xcrun simctl boot "$S"; xcrun simctl bootstatus "$S" -b
+          xcrun simctl status_bar "$S" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$S" "$APP"
+          node pruebas/fotos-iphone.mjs "$S" "$D" & P=$!
+          until nc -z 127.0.0.1 8123; do sleep 1; done
+          xcrun simctl launch "$S" "$ID" -AppleLanguages "(es-ES)" -AppleLocale es_ES
+          for i in 1 2 3; do xcrun simctl io "$S" screenshot "$D/00-arranque-$i.png" || true; done
+          wait $P || true; ls "$D"
+      - name: Guardar en la rama de capturas
         if: always()
         run: |
-          cd "$RUNNER_TEMP/fotos"; git init -q -b capturas-iphone
+          cd "$RUNNER_TEMP/fotos"; git init -q -b "$RAMA"
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git commit -qm "Capturas del iPhone simulado (club de demostración)"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas-iphone
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$RAMA"

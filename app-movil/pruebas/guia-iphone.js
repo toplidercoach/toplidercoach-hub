@@ -33,17 +33,20 @@
       await w(7000); await foto('01-portada');
       await paso('portada', async () => {
         const caja = $$('body *').filter(e => e.scrollHeight > e.clientHeight + 200 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 300)[0] || document.scrollingElement;
-        for (let i = 1; i < 4; i++) { caja.scrollTop = i * (innerHeight - 120); await foto('02-portada-' + i); }
+        for (let i = 1; i < 3; i++) { caja.scrollTop = i * (innerHeight - 120); await foto('02-portada-' + i); }
       });
+      await paso('suscribirme', async () => { $$('button, a').filter(b => /Suscribirme/.test(b.textContent) && b.getBoundingClientRect().width).pop().click(); await w(4000); await foto('03-suscribirse'); });
       entrar(100000017, 'demo.entrenador', 'Roberto Cifuentes', 'entrenador');
     },
     async () => {
       await w(9000); await foto('10-dashboard');
       await paso('menu', async () => { await bajar(600); await foto('11-dashboard-2'); await bajar(0); });
+      await paso('menu inferior', async () => { const m = $$('body *').filter(e => !e.children.length && e.textContent.trim() === 'Menú' && e.getBoundingClientRect().width).pop(); const b = m.closest('button') || m; b.click(); await w(1200); await foto('12-menu'); b.click(); await w(800); });
+      await paso('crear', async () => { await ir('planificador'); await foto('15-crear-sesion'); await bajar(500); await foto('16-crear-sesion-2'); await sub('Asistencia'); await foto('17-asistencia'); });
       await paso('calendario', async () => { await ir('planificador'); await sub('Calendario'); await foto('20-calendario'); });
       await paso('periodizacion', async () => { await sub('Periodización'); await foto('21-periodizacion'); });
       await paso('biblioteca', async () => { await ir('biblioteca'); await w(4000); await foto('30-biblioteca'); ($('.ejb-c') || $('#lista-ejercicios .ejercicio-card')).click(); await w(4500); await foto('31-ejercicio'); });
-      await paso('partidos', async () => { await ir('matchstats'); await foto('40-partidos'); });
+      await paso('partidos', async () => { await bajar(0); await ir('matchstats'); await foto('40-partidos'); $$('.vista-modulo.active button').find(b => /Nuevo Partido/.test(b.textContent)).click(); await w(1500); await foto('41-nuevo-partido'); });
       await paso('pizarra', async () => { await ir('pizarra'); await w(3000); await foto('50-pizarra'); });
       entrar(100000014, 'demo.direccion', 'Dirección Rapid Alianza', 'direccion');
     },

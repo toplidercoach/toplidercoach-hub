@@ -1,2 +1,3 @@
 Una línea por petición de capturas del iPhone simulado:
 30-12-2026 primera vista
+30-12-2026 con las fechas y flechas de iPhone arregladas
