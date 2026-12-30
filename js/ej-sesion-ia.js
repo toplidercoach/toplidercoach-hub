@@ -19,8 +19,8 @@ const TIPOS = {
   juego: ['partido por zonas o carriles', 'torneo de campos pequeños', 'partido con cuatro porterías', 'partido con superioridad que cambia de lado', 'ataque contra defensa por líneas completas', 'partido de tres equipos con relevo', 'partido con marcador y minuto simulados', 'partido con una regla distinta en cada serie', 'partido en campo muy largo o muy ancho', 'partido con porteros y apoyos por fuera'],
   final: ['balón parado', 'concurso de finalización', 'torneo corto', 'retos por equipos con puntos', 'centros y remate', 'duelos con portería', 'partido libre corto', 'contraataques cronometrados', 'uno contra uno con el portero', 'juego de precisión y vuelta a la calma'],
 };
-// En prueba: solo se ve con ?variado=1 (se quita con ?variado=0). Para abrirlo a todos: const NUEVO = true
-const NUEVO = (() => { try { const x = new URLSearchParams(location.search).get('variado'); if (x === '1') localStorage.setItem('ej_variado', '1'); if (x === '0') localStorage.removeItem('ej_variado'); return localStorage.getItem('ej_variado') === '1'; } catch (e) { return false; } })();
+// Tipos variados, no repetir y 3 opciones: abierto a todos el 30/12/2026. Para volver a ocultarlo: false
+const NUEVO = true;
 const mayus = x => x[0].toUpperCase() + x.slice(1);
 const LT = () => 'ej_sesion_tipos_' + K.quien();
 const usados = () => { try { return JSON.parse(localStorage.getItem(LT()) || '{}') || {}; } catch (e) { return {}; } };
