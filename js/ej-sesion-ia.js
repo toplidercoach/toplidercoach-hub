@@ -77,8 +77,21 @@ async function diaDe(fecha) {
   try { pon([fecha, '', '']); await pdzAutoRellenar(); r = { md: de('sesion-md'), micro: de('sesion-microciclo') }; } finally { pon(antes); } return r;
 }
 
-async function abrir() {
-  estilos(); const v = K.ventana('Preparar sesión completa'); if (!v) return;
+// Guarda las tareas en Mis ejercicios y las deja listas para los bloques de la ficha: [[bloque, ejercicio], ...]
+async function aBloques(ses, guarda) {
+  const nuevas = [];
+  for (const q of ses.tareas) { // primero se guardan todas; si una falla, no se toca nada y al repetir no se duplican
+    const f = K.aFicha(q.tarea); f.thumbnail_svg = await K.miniatura(f.board_data); if (q.grupos > 1) f.description += `\nSe monta ${q.grupos} veces a la vez.`;
+    if (!q.id) { const r = await supabaseClient.from('custom_exercises').insert([f]).select('id'); if (r.error) throw r.error; q.id = r.data[0].id; guarda(); }
+    const e = { id: q.id, titulo: f.name, duracion: f.duration_min, imagen: await K.imagen(f.thumbnail_svg), objetivo: f.objectives + '\n\n' + f.description, entrenador: '', equipo: '', jugadores: f.players_count * q.grupos, espacio: f.field_width + 'x' + f.field_length + ' m', tema: f.tema, material: f.materials };
+    Object.assign(e, K.ritmo(q.tarea)); if (nuevas.length) e.pausaAntes = PAUSA; nuevas.push([PARTES[q.parte][1], e]);
+  }
+  return nuevas;
+}
+
+// op: una sesión de la semana (ej-semana-ia.js) para revisarla y cambiarla aquí. { titulo, ses, datos, ctx, F, guarda, volver }
+async function abrir(op) {
+  op = op && op.ses ? op : null; estilos(); const v = K.ventana(op ? op.titulo : 'Preparar sesión completa'); if (!v) return;
   if (!(await K.arrancar(v))) return;
   const C = v.cuerpo, $ = v.$, grupos = plantilla(), todos = grupos.flatMap(g => g.jugadores), previo = leer();
   const enFicha = typeof jugadoresSeleccionados !== 'undefined' ? jugadoresSeleccionados.map(String) : [];
@@ -86,7 +99,7 @@ async function abrir() {
   const F = { objetivo: de('sesion-objetivo'), fecha: de('sesion-fecha'), hora: de('sesion-hora'), md: de('sesion-md'), micro: de('sesion-microciclo'), cat: de('sesion-categoria'), rpe: de('sesion-rpe'), min: '80', medios: '', jug: '', por: '', cal: '1', pri: '2', fin: '1', tcal: '', tpri: '', tfin: '' };
   let antes = { sesiones: 0, tareas: [] }, seguir = true; const mirar = async () => { const f = F.fecha, r = await hechasAntes(f); if (f === F.fecha) { antes = r; const e = $('#eis-ant'); if (e) { e.hidden = !r.tareas.length; e.querySelector('span').textContent = textoAntes(); } } }, textoAntes = () => `No repetir lo que ya hiciste en ${antes.sesiones === 1 ? 'tu última sesión' : `tus últimas ${antes.sesiones} sesiones`} (${K.cuantos(antes.tareas.length, 'tarea', 'tareas')}).`;
   let ses = null, datos = null, ctx = '', cambio = '', quitar = false; const atras = new Map(); // versiones anteriores de cada tarea
-  const guarda = () => { try { localStorage.setItem(LS(), JSON.stringify({ ses, datos, ctx, F })); } catch (e) { /* sin almacenamiento */ } };
+  const guarda = () => { if (op) return op.guarda(); try { localStorage.setItem(LS(), JSON.stringify({ ses, datos, ctx, F })); } catch (e) { /* sin almacenamiento */ } };
   const av = e => (e ? `<div class="av" role="alert">${e}</div>` : '');
   const elegidos = () => todos.filter(sp => van.has(String(sp.id)));
   const reparto = () => { if (!todos.length) return { campo: +F.jug || 0, por: +F.por || 0, puestos: '' }; const e = elegidos(), por = e.filter(s => s._posCode === 'POR').length; return { campo: e.length - por, por, puestos: grupos.map(g => { const n = g.jugadores.filter(s => van.has(String(s.id))).length; return n && g.nombre.toLowerCase() + ' ' + n; }).filter(Boolean).join(', ') }; };
@@ -133,10 +146,10 @@ async function abrir() {
       <div class="g"><div><div class="eis-l">${ses.tareas.map(q => { const h = `<button type="button" class="eis-t">${K.svg(q.tarea)}<span>${chapa(q, ini)}<b>${esc(q.tarea.titulo)}</b><small>${esc(q.tarea.resumen)}</small><small>${esc(quienes(q))}</small><small>${n1(K.espacio(q.tarea)[1])} x ${n1(K.espacio(q.tarea)[0])} m · ${esc(K.tiempo(q.tarea))}</small>${aviso(q) ? `<small style="color:#fde68a">${esc(aviso(q))}</small>` : ''}${NUEVO ? '<em class="eis-m">Verla, cambiarla o pedir 3 opciones</em>' : ''}</span></button>`; ini += dura(q) + PAUSA; return h; }).join('')}</div>
         <div class="c" style="margin-top:14px"><h3>Si faltan jugadores</h3><p>${esc(ses.si_faltan)}</p><h3>Para el entrenador</h3><ul>${ses.notas.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
       <div class="c">${av(error)}${Math.abs(tot - datos.minutos) > 5 ? `<div class="av">Pediste ${datos.minutos} minutos y salen ${tot}. Puedes ajustar series y minutos en la ficha.</div>` : ''}<label for="eis-nom">Nombre de la sesión</label><input id="eis-nom" maxlength="90" value="${esc(ses.nombre)}" style="margin:4px 0 12px"><label for="eis-obj">Objetivo</label><textarea id="eis-obj" rows="3" maxlength="500">${esc(ses.objetivo)}</textarea><label for="eis-mat">Material</label><textarea id="eis-mat" rows="3">${esc(ses.material.join(', '))}</textarea>
-      ${hay ? `<label class="eis-chk"><input type="checkbox" id="eis-q"${quitar ? ' checked' : ''}><span>Quitar ${hay === 1 ? 'la tarea que ya hay' : `las ${hay} tareas que ya hay`} en la ficha. Si no lo marcas, estas se añaden detrás.</span></label>` : ''}<button type="button" class="ok" data-x="usar">Pasar a mi ficha</button><p class="t" style="margin:8px 0 0">No gasta créditos. Toca una tarea para verla entera y cambiarla antes. Las tareas también quedan en Mis ejercicios.</p><hr><button type="button" class="dos" data-x="otra">Preparar otra sesión</button></div></div>`;
-    C.querySelectorAll('.eis-t').forEach((b, i) => b.onclick = () => { cambio = ''; ver(ses.tareas[i]); }); $('[data-x=otra]').onclick = () => pedir();
+      ${hay && !op ? `<label class="eis-chk"><input type="checkbox" id="eis-q"${quitar ? ' checked' : ''}><span>Quitar ${hay === 1 ? 'la tarea que ya hay' : `las ${hay} tareas que ya hay`} en la ficha. Si no lo marcas, estas se añaden detrás.</span></label>` : ''}${op ? '<button type="button" class="ok" data-x="usar">Volver a la semana</button><p class="t" style="margin:8px 0 0">Los cambios se quedan guardados. Toca una tarea para verla entera y cambiarla.</p>' : '<button type="button" class="ok" data-x="usar">Pasar a mi ficha</button><p class="t" style="margin:8px 0 0">No gasta créditos. Toca una tarea para verla entera y cambiarla antes. Las tareas también quedan en Mis ejercicios.</p><hr><button type="button" class="dos" data-x="otra">Preparar otra sesión</button>'}</div></div>`;
+    C.querySelectorAll('.eis-t').forEach((b, i) => b.onclick = () => { cambio = ''; ver(ses.tareas[i]); }); if (!op) $('[data-x=otra]').onclick = () => pedir();
     $('#eis-nom').oninput = e => { ses.nombre = e.target.value; guarda(); }; $('#eis-obj').oninput = e => { ses.objetivo = e.target.value; guarda(); }; $('#eis-mat').oninput = e => { ses.material = [e.target.value]; guarda(); };
-    const q = $('#eis-q'); if (q) q.onchange = () => quitar = q.checked; $('[data-x=usar]').onclick = e => usar(e.currentTarget); v.el.scrollTop = 0; $('[data-x=usar]').focus({ preventScroll: true });
+    const q = $('#eis-q'); if (q) q.onchange = () => quitar = q.checked; $('[data-x=usar]').onclick = e => op ? (v.cerrar(), op.volver()) : usar(e.currentTarget); v.el.scrollTop = 0; $('[data-x=usar]').focus({ preventScroll: true });
   }
 
   function ver(q, error) {
@@ -169,13 +182,7 @@ async function abrir() {
     if (ses.tareas.some(q => !q.tarea.titulo.trim())) return A.avisa('Hay una tarea sin nombre. Tócala y ponle uno.', 'warning');
     b.disabled = true; b.textContent = 'Pasando a tu ficha…';
     try {
-      const nuevas = [];
-      for (const q of ses.tareas) { // primero se guardan todas; si una falla, la ficha no se toca y al repetir no se duplican
-        const f = K.aFicha(q.tarea); f.thumbnail_svg = await K.miniatura(f.board_data); if (q.grupos > 1) f.description += `\nSe monta ${q.grupos} veces a la vez.`;
-        if (!q.id) { const r = await supabaseClient.from('custom_exercises').insert([f]).select('id'); if (r.error) throw r.error; q.id = r.data[0].id; guarda(); }
-        const e = { id: q.id, titulo: f.name, duracion: f.duration_min, imagen: await K.imagen(f.thumbnail_svg), objetivo: f.objectives + '\n\n' + f.description, entrenador: '', equipo: '', jugadores: f.players_count * q.grupos, espacio: f.field_width + 'x' + f.field_length + ' m', tema: f.tema, material: f.materials };
-        Object.assign(e, K.ritmo(q.tarea)); if (nuevas.length) e.pausaAntes = PAUSA; nuevas.push([PARTES[q.parte][1], e]);
-      }
+      const nuevas = await aBloques(ses, guarda);
       if (quitar) Object.values(PARTES).forEach(p => sesion[p[1]] = []); nuevas.forEach(([s, e]) => (sesion[s] = sesion[s] || []).push(e));
       const pon = (id, x) => { const e = document.getElementById(id); if (e && x !== '' && x != null) e.value = x; };
       pon('sesion-nombre', ses.nombre.trim()); pon('sesion-fecha', F.fecha); pon('sesion-hora', F.hora); pon('sesion-md', F.md); pon('sesion-microciclo', F.micro); pon('sesion-categoria', F.cat); pon('sesion-rpe', F.rpe || ses.rpe); pon('sesion-objetivo', ses.objetivo.trim()); pon('sesion-material', ses.material.join(', '));
@@ -185,14 +192,15 @@ async function abrir() {
       A.avisa('Ficha rellena. Revísala y pulsa «Guardar Sesión».', 'success');
     } catch (e) { if (v.vivo) resumen('No se ha podido pasar a la ficha: ' + esc(e && e.message || e)); }
   }
+  if (op) { ({ ses, datos, ctx } = op); Object.assign(F, op.F); return resumen(); }
   pedir(); if (NUEVO) mirar();
 }
 
 function poner() {
   if (document.getElementById('eis-entrada')) return; const c = document.querySelector('#planificador-crear > .card'); if (!c) return;
-  estilos(); const d = document.createElement('div'); d.id = 'eis-entrada'; d.innerHTML = '<p><b>¿Sin tiempo para montarla?</b> Di qué quieres trabajar y quién entrena, y el planificador te prepara la sesión entera para revisarla.</p><button type="button">Preparar sesión completa</button>'; d.querySelector('button').onclick = abrir; c.before(d);
+  estilos(); const d = document.createElement('div'); d.id = 'eis-entrada'; d.innerHTML = '<p><b>¿Sin tiempo para montarla?</b> Di qué quieres trabajar y quién entrena, y el planificador te prepara la sesión entera para revisarla.</p><button type="button">Preparar sesión completa</button>'; d.querySelector('button').onclick = () => abrir(); c.before(d);
 }
-window.ejSesionIA = { abrir, conVariedad };
+window.ejSesionIA = { abrir, conVariedad, aBloques, hechasAntes, plantilla, lesionado, estilos, PARTES, PAUSA };
 const init = () => { if (A.activo()) poner(); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

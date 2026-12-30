@@ -121,15 +121,15 @@ async function arrancar(v) { // saldo primero: si la cuenta no puede usar la IA,
 const svg = t => `<svg viewBox="0 0 800 500" role="img" aria-label="Dibujo de ${esc(t.titulo)}">${ids(A.dibujo(aPizarra(t)))}</svg>`;
 let serie = 0; const ids = h => { const p = 'p' + (++serie) + '-'; return h.replace(/id="ia-/g, `id="${p}`).replace(/url\(#ia-/g, `url(#${p}`).replace(/href="#ia-/g, `href="#${p}`); }; // cada dibujo con sus propios identificadores
 async function trabajar(v, cuerpo, titulo, bien, mal, espera) { // pide algo al servidor con la ventana en espera
-  v.alVolver = null; cuerpo.peticion = crypto.randomUUID();
+  v.alVolver = null; const sigue = !!cuerpo.peticion; if (!sigue) cuerpo.peticion = crypto.randomUUID(); // con una petición ya hecha se recoge su resultado sin volver a cobrar
   v.cuerpo.innerHTML = `<div class="c" style="max-width:560px;margin:8vh auto 0"><h3>${esc(titulo)}</h3><div class="bar"><i></i></div><p role="status">${espera || 'Puede tardar uno o dos minutos.'} No cierres esta ventana.</p></div>`;
   let r = null;
   for (let k = 0; k < 20 && v.vivo; k++) { // si se corta la conexión se repite la misma petición, que no se cobra dos veces
     try { r = await A.llamar(cuerpo); } catch (e) { r = null; }
-    if (r && !(k && r.error === 'en_curso')) break;
+    if (r && !((k || sigue) && r.error === 'en_curso')) break;
     await new Promise(f => setTimeout(f, 8000));
   }
-  if (r && r.saldo != null && S) S.saldo = r.saldo; pinSaldo(); if (!v.vivo) return; v.pon();
+  if (r && r.saldo != null && S) S.saldo = r.saldo; pinSaldo(); cuerpo.fallo = r ? r.error || '' : 'corte'; if (!v.vivo) return; v.pon();
   if (!r) return mal('Se ha cortado la conexión. Si la petición no se termina, tus créditos vuelven solos en unos minutos.');
   if (r.error) return mal(esc(r.error === 'no_posible' ? 'No queda claro qué quieres entrenar. No se te ha cobrado nada. Cuéntalo con más detalle.' : A.fallo(r.error)));
   bien(r);
