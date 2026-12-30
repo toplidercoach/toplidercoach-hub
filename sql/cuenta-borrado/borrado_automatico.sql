@@ -1,5 +1,5 @@
 -- Borrado automático de las cuentas que lo pidieron (app o club.toplidercoach.com/web/eliminar-cuenta.html).
--- SIN ACTIVAR: preparado y probado en una copia el 30-12-2026. Para activarlo: publicar la función cuenta-borrado y aplicar este archivo.
+-- Activado en la base de datos real el 30-12-2026 (migración cuentas_borrado_automatico), con el sí del dueño.
 -- Cada noche, cuentas_borrado_noche() elimina las peticiones que cumplen 30 días. Va con la función cuenta-borrado, que quita los archivos.
 -- No se borra sola: una cuenta de administración, una que aún se renueva en la web o el dueño de un club de pago. Esas avisan por correo.
 -- Se conservan pagos y facturas. El usuario de WordPress se elimina a mano: el correo final dice cuál.
