@@ -253,6 +253,7 @@ function detalle(x) { // título y explicación de un movimiento
 // Todo lo que gasta créditos: [precio, dónde está, nombre, para qué sirve, cómo se dice en plural]
 const FUNCIONES = D => { const c = S.costes; return [
   [window.ejSesionIA && c.sesion, 'Planificador > Crear Sesión', 'Preparar una sesión completa', 'Dices qué quieres trabajar y quién entrena, y te propone calentamiento, parte principal y final con sus dibujos.', 'sesiones completas'],
+  [window.ejSemanaIA && window.ejSemanaIA.visible && c.semana, 'Planificador > Crear Sesión', 'Preparar la semana, por cada sesión', 'Reparte la semana según tus partidos y prepara todas las sesiones de una vez. Desde 2 sesiones, cada una sale más barata que suelta.', 'sesiones si preparas semanas enteras'],
   [c.crear, 'Planificador y Pizarra', 'Diseñar una tarea', 'Escribes lo que quieres entrenar y eliges entre tres tareas dibujadas.', 'tareas diseñadas'],
   [c.ajustar, 'Planificador y Pizarra', 'Cambiar una tarea con una frase', 'Por ejemplo: «hazla más corta» o «añade un comodín».', ''],
   [c.animar, 'Planificador y Pizarra', 'Animar un ejercicio', 'Pone en movimiento a los jugadores y el balón de tu dibujo.', 'animaciones'],
