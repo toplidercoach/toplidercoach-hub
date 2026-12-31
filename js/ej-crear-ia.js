@@ -67,7 +67,8 @@ async function miniatura(bd) {
 const imagen = m => (!m ? '' : m.indexOf('data:') === 0 ? m : ejSvgToPng(m));
 
 /* ---------- 2. Ventana ---------- */
-const CSS = `#eia.crea .g2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}#eia.crea .prop{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;background:#1b2639;border-radius:12px}#eia.crea .prop:hover{border-color:#a78bfa;background:#223049}#eia.crea .prop svg,#eia.crea .esc svg{display:block;width:100%;height:auto;aspect-ratio:8/5}
+const CSS = `[data-cr]::after{content:attr(data-cr);display:inline-block;margin-left:8px;padding:3px 8px;border-radius:99px;background:#fef3c7;color:#78350f;font:700 12px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;vertical-align:middle}#eic-barra [data-cr]::after,.eia-b[data-cr]::after{margin-left:6px;padding:2px 6px;font-size:11px}#eic-barra [data-cr]{position:relative}.ej-module:is(.ej-fr3,.ej-fr4) #eic-barra [data-cr]::after{position:absolute;top:-8px;right:-3px;margin:0;padding:1px 5px;font-size:10px;z-index:1}#eis-entrada [data-cr]{padding-top:6px;padding-bottom:6px}
+#eia.crea .g2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}#eia.crea .prop{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;background:#1b2639;border-radius:12px}#eia.crea .prop:hover{border-color:#a78bfa;background:#223049}#eia.crea .prop svg,#eia.crea .esc svg{display:block;width:100%;height:auto;aspect-ratio:8/5}
 #eia.crea .prop>span{padding:12px 14px 14px;display:grid;gap:6px}#eia.crea .prop b{font-size:17px;color:#fff;line-height:1.25}#eia.crea .prop small{font-size:14px;color:#a9b6c9}#eia.crea .prop em{font-style:normal;color:#c4b5fd;font-weight:600}
 #eia.crea .q{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}#eia.crea .q label{font-weight:600;font-size:14px;display:grid;gap:4px}#eia input,#eia select{width:100%;font:inherit;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:8px;min-height:42px;padding:8px 10px}
 #eia.crea .ej{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 18px}#eia.crea .ej button{font-size:14px;text-align:left}#eia.crea .dat{display:flex;flex-wrap:wrap;gap:6px 22px;margin:14px 0 4px;padding:0}#eia.crea .dat div{display:grid}#eia.crea .dat dt{font-size:13px;color:#a9b6c9}#eia.crea .dat dd{margin:0;color:#fff;font-weight:600}
@@ -91,7 +92,7 @@ const EJEMPLOS = ['Transiciones tras pérdida para un MD-4', 'Rondo 5 contra 2 c
 let S = null; // último saldo recibido del servidor
 const LS = () => 'ej_crear_ia_' + quien();
 const leer = () => { try { return JSON.parse(localStorage.getItem(LS()) || 'null'); } catch (e) { return null; } };
-const pinSaldo = () => { pinArriba(); document.querySelectorAll('.eic-s').forEach(b => { const h = S ? '<span class="lar">Créditos: </span>' + S.saldo + '<span class="cor"> cr.</span>' : 'Créditos'; if (b.innerHTML !== h) b.innerHTML = h; b.setAttribute('aria-label', S ? `Tienes ${cred(S.saldo)}. Ver detalle` : 'Ver tus créditos'); }); };
+const pinSaldo = () => { pinArriba(); marcar(); document.querySelectorAll('.eic-s').forEach(b => { const h = S ? '<span class="lar">Créditos: </span>' + S.saldo + '<span class="cor"> cr.</span>' : 'Créditos'; if (b.innerHTML !== h) b.innerHTML = h; b.setAttribute('aria-label', S ? `Tienes ${cred(S.saldo)}. Ver detalle` : 'Ver tus créditos'); }); };
 // Saldo y compra, siempre a la vista en el planificador y en la pizarra
 function marcador() { const d = document.createElement('div'); d.className = 'eic-cr'; d.innerHTML = '<button type="button" class="eic-s" title="Ver tus créditos y en qué los has gastado"></button><button type="button" class="com" title="Comprar créditos" aria-label="Comprar créditos">Comprar<span class="lar2"> créditos</span></button>'; d.querySelector('.eic-s').onclick = () => creditos(); d.querySelector('.com').onclick = () => creditos('comprar'); return d; }
 let pidiendo = false; const saldoInicial = () => { if (S || pidiendo || typeof usuario === 'undefined' || !usuario) return; pidiendo = true; pedirSaldo().then(() => pidiendo = false); };
@@ -250,17 +251,34 @@ function detalle(x) { // título y explicación de un movimiento
   if (x.accion === 'partido') return [t, x.terminado ? '' : 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos > Nuestro partido.'];
   return [t, x.accion === 'rival' ? 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos.' : x.tareas ? x.tareas.filter(Boolean).join(' · ') : ''];
 }
-// Todo lo que gasta créditos: [precio, dónde está, nombre, para qué sirve, cómo se dice en plural]
+// LA LISTA ÚNICA de lo que gasta créditos. Lo que se añade aquí sale solo en la sección «Créditos», en el «Ayudante» del planificador y,
+// si lleva «en», con su etiqueta de precio en el botón.
+// [precio, dónde está, nombre, para qué sirve, cómo se dice en plural, { grupo, boton, abre: qué abre desde el Ayudante, nombre y precio: si allí se dicen de otra forma, en: botones con etiqueta, eti: texto de la etiqueta }]
 const FUNCIONES = D => { const c = S.costes; return [
-  [window.ejSesionIA && c.sesion, 'Planificador > Crear Sesión', 'Preparar una sesión completa', 'Dices qué quieres trabajar y quién entrena, y te propone calentamiento, parte principal y final con sus dibujos.', 'sesiones completas'],
-  [window.ejSemanaIA && window.ejSemanaIA.visible && c.semana, 'Planificador > Crear Sesión', 'Preparar la semana, por cada sesión', 'Reparte la semana según tus partidos y prepara todas las sesiones de una vez. Desde 2 sesiones, cada una sale más barata que suelta.', 'sesiones si preparas semanas enteras'],
-  [c.crear, 'Planificador y Pizarra', 'Diseñar una tarea', 'Escribes lo que quieres entrenar y eliges entre tres tareas dibujadas.', 'tareas diseñadas'],
-  [c.ajustar, 'Planificador y Pizarra', 'Cambiar una tarea con una frase', 'Por ejemplo: «hazla más corta» o «añade un comodín».', ''],
-  [c.animar, 'Planificador y Pizarra', 'Animar un ejercicio', 'Pone en movimiento a los jugadores y el balón de tu dibujo.', 'animaciones'],
-  [window.ejDibujo && window.ejDibujo.coste, 'Pizarra > Desde foto', 'Pasar un dibujo a la pizarra', 'Subes la foto de un ejercicio hecho a mano, lo explicas y sale dibujado con su ficha. Incluye 5 cambios.', 'dibujos pasados a la pizarra'],
-  [window.rdLector && D && D.coste_rival, 'Gestión de Competición > Rellenar datos', 'Informe de rival', 'Metes las actas y rellena Rivales, Análisis de Rivales y Plan de Partido. Incluye el informe para descargar.', 'informes de rival'],
-  [window.paPartido && D && D.coste_partido, 'Gestión de Competición > Rellenar datos', 'Informe de nuestro partido', 'Metes los archivos del GPS y los pantallazos de estadísticas y sale el informe del partido, con sus gráficos.', 'informes de partido'],
-  [window.paPartido && D && D.coste_jugador, 'Gestión de Competición > Rellenar datos', 'Informe GPS de un jugador', 'Sale del informe del partido: sus datos, su puesto en el equipo y sus partidos anteriores.', 'informes de jugador']].filter(x => x[0]); };
+  [window.ejSesionIA && c.sesion, 'Planificador > Crear Sesión', 'Preparar una sesión completa', 'Dices qué quieres trabajar y quién entrena, y te propone calentamiento, parte principal y final con sus dibujos.', 'sesiones completas', { grupo: 'Entrenamientos', boton: 'Preparar sesión', abre: () => irA('planificador', 'crear', () => window.ejSesionIA.abrir()), en: '#eis-entrada button:not(.ese-b)' }],
+  [window.ejSemanaIA && window.ejSemanaIA.visible && c.semana, 'Planificador > Crear Sesión', 'Preparar la semana, por cada sesión', 'Reparte la semana según tus partidos y prepara todas las sesiones de una vez. Desde 2 sesiones, cada una sale más barata que suelta.', 'sesiones si preparas semanas enteras', { grupo: 'Entrenamientos', boton: 'Preparar la semana', abre: () => irA('planificador', 'crear', () => window.ejSemanaIA.abrir()), nombre: 'Preparar la semana', en: '#eis-entrada .ese-b', precio: cred(c.semana) + ' por sesión', eti: c.semana + ' por sesión' }],
+  [c.crear, 'Planificador y Pizarra', 'Diseñar una tarea', 'Escribes lo que quieres entrenar y eliges entre tres tareas dibujadas.', 'tareas diseñadas', { grupo: 'Ejercicios', boton: 'Diseñar tarea', abre: () => irA('planificador', 'crear', () => crear('principal')), en: '.eic-an,#eic-piz' }],
+  [c.ajustar, 'Planificador y Pizarra', 'Cambiar una tarea con una frase', 'Por ejemplo: «hazla más corta» o «añade un comodín».', '', { grupo: 'Ejercicios', nota: 'Sale al abrir una tarea que hayas diseñado.' }],
+  [c.animar, 'Planificador y Pizarra', 'Animar un ejercicio', 'Pone en movimiento a los jugadores y el balón de tu dibujo.', 'animaciones', { grupo: 'Ejercicios', boton: 'Ir a la Pizarra', abre: () => irA('pizarra', '', () => (ejP.players.length ? A.desdePizarra() : A.avisa('Dibuja un ejercicio o abre uno tuyo y pulsa «Animar», en la fila de arriba.', 'info'))), en: '.eia-b,#eia-piz' }],
+  [window.ejDibujo && window.ejDibujo.coste, 'Pizarra > Desde foto', 'Pasar un dibujo a la pizarra', 'Subes la foto de un ejercicio hecho a mano, lo explicas y sale dibujado con su ficha. Incluye 5 cambios.', 'dibujos pasados a la pizarra', { grupo: 'Ejercicios', boton: 'Subir una foto', abre: () => irA('pizarra', '', () => window.ejDibujo.abrir()), en: '#dibu-piz' }],
+  [window.rdLector && D && D.coste_rival, 'Gestión de Competición > Rellenar datos', 'Informe de rival', 'Metes las actas y rellena Rivales, Análisis de Rivales y Plan de Partido. Incluye el informe para descargar.', 'informes de rival', { grupo: 'Partidos', boton: 'Preparar un rival', abre: () => irA('matchstats', 'rellenar', () => pulsa('.rd-que [data-que=rival]')) }],
+  [window.paPartido && D && D.coste_partido, 'Gestión de Competición > Rellenar datos', 'Informe de nuestro partido', 'Metes los archivos del GPS y los pantallazos de estadísticas y sale el informe del partido, con sus gráficos.', 'informes de partido', { grupo: 'Partidos', boton: 'Preparar un partido', abre: () => irA('matchstats', 'rellenar', () => pulsa('.rd-que [data-que=partido]')) }],
+  [window.paPartido && D && D.coste_jugador, 'Gestión de Competición > Rellenar datos', 'Informe GPS de un jugador', 'Sale del informe del partido: sus datos, su puesto en el equipo y sus partidos anteriores.', 'informes de jugador', { grupo: 'Partidos', nota: 'Sale al final del informe de nuestro partido.' }]].filter(x => x[0]); };
+const pulsa = q => { const b = document.querySelector(q); if (b) b.click(); };
+// Lleva a la sección donde vive la función y, cuando está puesta, la abre
+function irA(modulo, sub, luego) {
+  pulsa(`.main-tabs > .main-tab[onclick*="cambiarModulo('${modulo}'"]`); if (sub) pulsa(`#modulo-${modulo} .sub-tab[onclick*="'${sub}'"]`);
+  window.scrollTo(0, 0); let n = 0; const t = setInterval(() => { if (modulo !== 'pizarra' || document.getElementById('eic-barra') && document.getElementById('ej-svg') || ++n > 40) { clearInterval(t); luego(); } }, 100);
+}
+// Etiqueta con el precio en los botones que gastan créditos. Va por CSS (data-cr), así que no cambia el texto del botón
+// El Ayudante y las etiquetas, en prueba: solo se ven con ?ayudante=1 (se quitan con ?ayudante=0). Para abrirlo a todos: const AYUDANTE = true
+const AYUDANTE = (() => { try { const x = new URLSearchParams(location.search).get('ayudante'); if (x === '1') localStorage.setItem('ej_ayudante', '1'); if (x === '0') localStorage.removeItem('ej_ayudante'); return localStorage.getItem('ej_ayudante') === '1'; } catch (e) { return false; } })();
+function marcar() {
+  if (!AYUDANTE || !S || !S.costes) return; let piz = false; const pon = (b, t) => { if (b.dataset.cr !== t) { b.dataset.cr = t; if (b.closest('#eic-barra')) piz = true; } };
+  FUNCIONES().forEach(([n, , , , , o]) => { if (o && o.en) document.querySelectorAll(o.en).forEach(b => pon(b, o.eti || (b.matches('#eic-barra button,.eia-b') ? n + ' cr.' : cred(n)))); });
+  document.querySelectorAll('#modulo-matchstats .sub-tab[onclick*="\'rellenar\'"]').forEach(b => pon(b, 'créditos'));
+  if (piz && typeof ejFranjaAjustar === 'function') ejFranjaAjustar();
+}
 // El panel de créditos, igual en la ventana y en la sección del menú
 function panel(caja, ver, irControl) {
   let D = null, falla = false; const vive = () => caja.isConnected;
@@ -307,7 +325,7 @@ function poner() {
     const f = document.createElement('div'), n = document.createElement('button'); f.className = 'eic-fila'; n.type = 'button'; n.className = 'eic-an'; n.textContent = 'Diseñar tarea'; n.title = 'Escribe qué quieres entrenar y elige entre tres tareas'; n.onclick = () => crear(m[1]);
     b.replaceWith(f); f.append(b, n);
   });
-  ponerPizarra(); ponerSeccion(); ponerArriba();
+  ponerPizarra(); ponerSeccion(); ponerArriba(); marcar();
   const bar = document.getElementById('plan-barra'); // la barra de abajo del planificador, que no se mueve al bajar
   if (bar && !document.getElementById('tlc-cred') && !document.getElementById('eic-saldo')) { const d = marcador(); d.id = 'eic-saldo'; bar.insertBefore(d, bar.children[2] || null); pinSaldo(); saldoInicial(); }
 }
@@ -341,6 +359,6 @@ function init() { if (!A.activo()) return; estilos();
   document.addEventListener('ia-saldo', e => { if (S) { S.saldo = e.detail; pinSaldo(); if (enSeccion() && recarga) recarga(); } }); ESTRECHA.addEventListener('change', ponerArriba);
   let ult = Date.now(); window.addEventListener('focus', () => { if (S && Date.now() - ult > 20000 && !document.getElementById('eia')) { ult = Date.now(); pedirSaldo().then(() => { if (enSeccion() && recarga) recarga(); }); } }); // al volver de pagar en otra pestaña
   let p = false; const rev = () => { p = false; poner(); }; new MutationObserver(() => { if (!p) { p = true; setTimeout(rev, 60); } }).observe(document.body, { childList: true, subtree: true }); rev(); document.addEventListener('hubReady', () => { if (document.querySelector('.eic-cr')) saldoInicial(); }); }
-window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana, arrancar, trabajar, svg, espacio, total, ritmo, tiempo, cuenta, cuantos, cred, miniatura, imagen, quien, falta: coste => S.saldo < coste, saldo: () => S };
+window.ejCrearIA = { crear, creditos, aPizarra, aFicha, ventana, arrancar, trabajar, svg, espacio, total, ritmo, tiempo, cuenta, cuantos, cred, miniatura, imagen, quien, falta: coste => S.saldo < coste, saldo: () => S, funciones: FUNCIONES, ayudante: AYUDANTE, pedirSaldo, pedirConsumo };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
