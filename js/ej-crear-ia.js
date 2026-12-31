@@ -272,8 +272,8 @@ function irA(modulo, sub, luego) {
   window.scrollTo(0, 0); let n = 0; const t = setInterval(() => { if (modulo !== 'pizarra' || document.getElementById('eic-barra') && document.getElementById('ej-svg') || ++n > 40) { clearInterval(t); luego(); } }, 100);
 }
 // Etiqueta con el precio en los botones que gastan créditos. Va por CSS (data-cr), así que no cambia el texto del botón
-// El Ayudante y las etiquetas, en prueba: solo se ven con ?ayudante=1 (se quitan con ?ayudante=0). Para abrirlo a todos: const AYUDANTE = true
-const AYUDANTE = (() => { try { const x = new URLSearchParams(location.search).get('ayudante'); if (x === '1') localStorage.setItem('ej_ayudante', '1'); if (x === '0') localStorage.removeItem('ej_ayudante'); return localStorage.getItem('ej_ayudante') === '1'; } catch (e) { return false; } })();
+// El Ayudante y las etiquetas, abiertos a todos el 31/12/2026. Para ocultarlos: const AYUDANTE = false
+const AYUDANTE = true;
 function marcar() {
   if (!AYUDANTE || !S || !S.costes) return; let piz = false; const pon = (b, t) => { if (b.dataset.cr !== t) { b.dataset.cr = t; if (b.closest('#eic-barra')) piz = true; } };
   FUNCIONES().forEach(([n, , , , , o]) => { if (o && o.en) document.querySelectorAll(o.en).forEach(b => pon(b, o.eti || (b.matches('#eic-barra button,.eia-b') ? n + ' cr.' : cred(n)))); });
