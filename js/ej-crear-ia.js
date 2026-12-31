@@ -251,7 +251,7 @@ function detalle(x) { // título y explicación de un movimiento
   if (x.accion === 'partido') return [t, x.terminado ? '' : 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos > Nuestro partido.'];
   return [t, x.accion === 'rival' ? 'Pagado y sin terminar. Síguelo en Gestión de Competición > Rellenar datos.' : x.tareas ? x.tareas.filter(Boolean).join(' · ') : ''];
 }
-// LA LISTA ÚNICA de lo que gasta créditos. Lo que se añade aquí sale solo en la sección «Créditos», en el «Ayudante» del planificador y,
+// LA LISTA ÚNICA de lo que gasta créditos. Lo que se añade aquí sale solo en la sección «Créditos», en el «Ayudante» del menú y,
 // si lleva «en», con su etiqueta de precio en el botón.
 // [precio, dónde está, nombre, para qué sirve, cómo se dice en plural, { grupo, boton, abre: qué abre desde el Ayudante, nombre y precio: si allí se dicen de otra forma, en: botones con etiqueta, eti: texto de la etiqueta }]
 const FUNCIONES = D => { const c = S.costes; return [
@@ -267,7 +267,8 @@ const FUNCIONES = D => { const c = S.costes; return [
 const pulsa = q => { const b = document.querySelector(q); if (b) b.click(); };
 // Lleva a la sección donde vive la función y, cuando está puesta, la abre
 function irA(modulo, sub, luego) {
-  pulsa(`.main-tabs > .main-tab[onclick*="cambiarModulo('${modulo}'"]`); if (sub) pulsa(`#modulo-${modulo} .sub-tab[onclick*="'${sub}'"]`);
+  const pes = document.querySelector(`.main-tab[onclick*="cambiarModulo('${modulo}'"]`); if (!pes || pes.dataset.cmLocked === '1') return A.avisa('Tu club no te ha dado acceso a esa sección.', 'warning');
+  pes.click(); if (sub) pulsa(`#modulo-${modulo} .sub-tab[onclick*="'${sub}'"]`);
   window.scrollTo(0, 0); let n = 0; const t = setInterval(() => { if (modulo !== 'pizarra' || document.getElementById('eic-barra') && document.getElementById('ej-svg') || ++n > 40) { clearInterval(t); luego(); } }, 100);
 }
 // Etiqueta con el precio en los botones que gastan créditos. Va por CSS (data-cr), así que no cambia el texto del botón
