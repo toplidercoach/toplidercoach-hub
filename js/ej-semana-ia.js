@@ -2,12 +2,11 @@
 // 1) El plan: qué días se entrena, qué se trabaja cada día según los días al partido anterior y al siguiente,
 //    jugadores, espacio, minutos y esfuerzo. Lo calcula este archivo con reglas fijas: no gasta créditos.
 // 2) Las sesiones: una petición «sesion» por día, con el plan de ese día. Se revisan y se guardan todas juntas.
-// Se carga después de ej-sesion-ia.js. En prueba: solo se ve con ?semana=1 (se quita con ?semana=0).
+// Se carga después de ej-sesion-ia.js. Abierta a todos el 31/12/2026 (para ocultarla: VISIBLE = false).
 (function () {
 'use strict';
 const A = window.ejAnimarIA, K = window.ejCrearIA, E = window.ejSesionIA, Q = window.ejEquiposIA; if (!A || !K || !E || !Q) return;
-// Para abrirlo a todos: const VISIBLE = true
-const VISIBLE = (() => { try { const x = new URLSearchParams(location.search).get('semana'); if (x === '1') localStorage.setItem('ej_semana', '1'); if (x === '0') localStorage.removeItem('ej_semana'); return localStorage.getItem('ej_semana') === '1'; } catch (e) { return false; } })();
+const VISIBLE = true;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const D = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, dia = f => new Date(f + 'T12:00:00'), mas = (f, n) => { const d = dia(f); d.setDate(d.getDate() + n); return iso(d); };
