@@ -70,9 +70,10 @@ function huecos(t) {
 }
 
 // jugadores: [{ id, cod, sec, nombre, pos }]. cod y sec son códigos de puesto; pos es [altura, lado] en el sistema del equipo, si se ha colocado
-function repartir(t, grupos, jugadores) {
+// suerte: true reparte al azar, sin mirar puestos; los porteros siguen en las porterías
+function repartir(t, grupos, jugadores, suerte) {
   const campoDe = e => t.jugadores.filter(j => !j.portero && j.equipo === e).length, tercero = campoDe('comodin') >= 4 && campoDe('comodin') >= Math.max(campoDe('mi'), campoDe('rival')) - 1; // tres equipos: el tercero se dibuja como comodín
-  const h = huecos(t), azar = 0.03, G = Array.from({ length: grupos }, (_, i) => i), nombres = { mi: 'Mi equipo', rival: 'Rival', comodin: tercero ? 'Tercer equipo' : 'Comodines' }, tipos = [...new Set(t.jugadores.filter(j => !j.portero).map(j => j.equipo))], eq = new Map();
+  const h = suerte ? null : huecos(t), azar = 0.03, G = Array.from({ length: grupos }, (_, i) => i), nombres = { mi: 'Mi equipo', rival: 'Rival', comodin: tercero ? 'Tercer equipo' : 'Comodines' }, tipos = [...new Set(t.jugadores.filter(j => !j.portero).map(j => j.equipo))], eq = new Map();
   const clave = (g, e) => g + e, nom = (g, e) => (grupos > 1 ? `Grupo ${g + 1}` + (tipos.length > 1 ? ' · ' + nombres[e].toLowerCase() : '') : tipos.length > 1 ? nombres[e] : 'Todos');
   for (const g of G) for (const e of ['mi', 'rival', 'comodin']) { const n = t.jugadores.filter(j => j.equipo === e).length; if (n) eq.set(clave(g, e), { nombre: nom(g, e), e, cabe: t.jugadores.filter(j => j.equipo === e && !j.portero).length, gk: t.jugadores.filter(j => j.equipo === e && j.portero).length, jugadores: [], n: { def: 0, med: 0, ata: 0 } }); }
   const E = [...eq.values()], por = mezcla(jugadores.filter(j => j.cod === 'POR')), campo = mezcla(jugadores.filter(j => j.cod !== 'POR')), lleno = x => (x.cabe ? x.campo / x.cabe : 9), raros = []; E.forEach(x => x.campo = 0);
@@ -85,6 +86,9 @@ function repartir(t, grupos, jugadores) {
     const mas = campo.length > S.length, A = mas ? S.map(s => campo.map(j => coste(j, s))) : campo.map(j => S.map(s => coste(j, s))), r = asigna(A), pares = mas ? r.map((k, i) => [campo[k], S[i]]) : r.map((k, i) => [campo[i], S[k]]), dentro = new Set();
     for (const [j, s] of pares) { mete(s.x, j); dentro.add(j); if (tipos.length > 1 && !s.h.libre && s.x.e !== 'comodin') { const l = s.h.alto < .33 ? 'def' : s.h.alto < .7 ? 'med' : 'ata', suyas = [j.pos, P[j.cod], P[j.sec]].filter(Boolean); if (suyas.length && Math.min(...suyas.map(c => Math.abs(c[0] - s.h.alto))) > .36) raros.push(`${j.nombre} (${NOMBRE[lin(j)]}) hace de ${NOMBRE[l]}`); } }
     sobran = campo.filter(j => !dentro.has(j));
+  } else if (suerte) {
+    const c = tercero ? [] : E.filter(x => x.e === 'comodin'); for (const x of c) while (x.campo < x.cabe && sobran.length) mete(x, sobran.shift());
+    for (let x; sobran.length && (x = E.filter(y => y.campo < y.cabe).sort((a, b) => lleno(a) - lleno(b))[0]);) mete(x, sobran.shift());
   } else { // comodines primero, mejor centrocampistas; después cada línea al equipo que menos tiene de ella
     const c = tercero ? [] : E.filter(x => x.e === 'comodin'); for (const x of c) while (x.campo < x.cabe && sobran.length) { const j = sobran.find(y => lin(y) === 'med') || sobran[0]; mete(x, j); sobran = sobran.filter(y => y !== j); }
     const resto = []; for (const l of ['def', 'ata', 'med']) for (const j of sobran.filter(y => lin(y) === l)) { const x = E.filter(y => (tercero || y.e !== 'comodin') && y.campo < y.cabe).sort((a, b) => a.n[l] / a.cabe - b.n[l] / b.cabe || lleno(a) - lleno(b))[0]; x ? mete(x, j) : resto.push(j); } sobran = resto;
