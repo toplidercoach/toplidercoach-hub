@@ -47,6 +47,8 @@ jobs:
           [ -n "$DE_LA_CLAVE" ] && [ "$DE_LA_CLAVE" = "$DEL_ARCHIVO" ] || { echo "::error::El archivo está firmado con otra clave"; exit 1; }
           # La huella es pública: es la que enseña Play Console en «Certificado de la clave de subida»
           echo "::notice::Firmado bien. Huella SHA-1 de la clave de subida: $DEL_ARCHIVO"
+          # El certificado también es público (va dentro de cada archivo firmado): es el que pide Google para cambiar la clave de subida
+          echo "::notice title=Certificado de subida::$(keytool -printcert -rfc -jarfile "$AAB" | sed -n '/BEGIN CERT/,/END CERT/p' | sed '/END CERT/q' | grep -v CERTIFICATE | tr -d '[:space:]')"
       - uses: actions/upload-artifact@v4
         with:
           name: app-google-play
