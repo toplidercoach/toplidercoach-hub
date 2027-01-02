@@ -178,6 +178,10 @@ function baja(hasta, cancelar, volver) {
   poner([el('h1', {}, '¿Seguro que quieres irte?'), el('p', { class: 'gris' }, 'Aún no has cancelado. Si cancelas, ' + (hasta ? 'seguirás teniendo acceso hasta el ' + hasta + ' y ' : '') + 'no se te cobrará más.'), f]);
   scrollTo(0, 0);
 }
+// Apunta el motivo en la base de datos con la sesión del cliente. Si falla, no importa: la baja sigue adelante.
+function apuntarMotivo(r, token, ref) {
+  return enviar('/rest/v1/rpc/registro_motivo_baja', { p_motivo: r.motivo, p_comentario: r.comentario || null, p_ref: ref == null ? null : String(ref) }, token).catch(function () {});
+}
 function pedirAntigua(accion, datos) {
   return fetch(WP + 'tlc-baja/v1/' + accion, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ carnet: dato('antigua') }, datos)) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw fallo(j.error || j.code || 'error', r.status); return j; }); });
@@ -207,9 +211,7 @@ function ficha(s) {
   function ayuda() { return s.via === 'paypal' ? ['Cancélala en PayPal: entra en ', el('a', { href: 'https://www.paypal.com/myaccount/autopay/', target: '_blank', rel: 'noopener' }, 'tus pagos automáticos'), ', elige TopLiderCoach y pulsa «Cancelar».'] : ['Para cancelarla, ', whatsapp('escríbenos por WhatsApp'), ' y lo hacemos nosotros.']; }
   if (s.puede) b = el('button', { type: 'button', class: 'btn dos', onclick: function () {
     baja(hasta, function (r) {
-      // El motivo se guarda aparte; si eso falla, la baja sigue adelante
-      return funcion({ accion: 'motivo', motivo: r.motivo, comentario: r.comentario, plan: s.plan, ref: s.id }, dato('antigua')).catch(function () {})
-        .then(function () { return pedirAntigua('cancelar', { id: s.id }); }).then(antigua, function (e) {
+      return apuntarMotivo(r, dato('antigua'), s.id).then(function () { return pedirAntigua('cancelar', { id: s.id }); }).then(antigua, function (e) {
           if (e.estado === 401) { dato('antigua', null); entrar('Vuelve a entrar para seguir. Aún no has cancelado.'); return; }
           throw e.message === 'no_cancelada' ? ['No se ha podido cancelar. '].concat(ayuda()) : 'No sabemos si se ha cancelado. Vuelve a cargar esta página para comprobarlo.';
         });
@@ -253,7 +255,7 @@ function cuenta(datos) {
       if (TIENDA[d.via]) bot.push(el('a', { class: 'btn dos', href: TIENDA[d.via][1], target: '_blank', rel: 'noopener' }, 'Gestionar en ' + TIENDA[d.via][0])); // quien paga en la app solo puede cancelar en su tienda
       else if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function () {
         baja(dia(d.acceso_hasta), function (r) {
-          return funcion({ accion: 'cancelar', motivo: r.motivo, comentario: r.comentario }, t).then(cuenta, function (e) {
+          return apuntarMotivo(r, t).then(function () { return funcion({ accion: 'cancelar' }, t); }).then(cuenta, function (e) {
             if (e.estado === 401) { dato('cuenta', null); entrar('Vuelve a entrar para seguir. Aún no has cancelado.'); return; }
             throw e;
           });
