@@ -121,7 +121,7 @@ function alta(volver, opciones) {
 function vuelta(id, veces) {
   if (!veces) poner([el('h1', {}, 'Confirmando tu pago…'), el('p', { class: 'gris' }, 'Tarda unos segundos. No cierres esta página.')]);
   funcion({ accion: 'estado', alta: id, pase: dato('pase') }).then(function (r) {
-    if (r.entra) return poner([el('h1', {}, 'Ya tienes acceso'), el('p', {}, ['Tu plan ' + NOMBRE[r.plan].toLowerCase() + ' está activo. Entra con el correo ', el('b', {}, r.correo), ' y la contraseña que acabas de elegir.']), el('div', { class: 'botones' }, el('a', { class: 'btn', href: enlace('cuenta') }, 'Entrar en mi cuenta'))]);
+    if (r.entra) return poner([el('h1', {}, 'Ya tienes acceso'), el('p', {}, ['Tu plan ' + NOMBRE[r.plan].toLowerCase() + ' está activo. Entra con el correo ', el('b', {}, r.correo), ' y la contraseña que acabas de elegir.']), el('div', { class: 'botones' }, el('a', { class: 'btn', href: '../' }, 'Abrir el planificador'))]);
     if (veces >= 12) return poner([el('h1', {}, 'El pago aún no está confirmado'), el('p', {}, 'Si has terminado de pagar, espera un minuto y vuelve a mirar. No pagues otra vez.'), el('div', { class: 'botones' }, [el('button', { class: 'btn', onclick: function () { vuelta(id, 0); } }, 'Volver a mirar'), el('a', { class: 'btn dos', href: enlace('') }, 'Volver al registro')])]);
     setTimeout(function () { vuelta(id, (veces || 0) + 1); }, 2500);
   }).catch(function (e) { poner([el('h1', {}, 'No se ha podido comprobar el pago'), el('p', { class: 'mal' }, queja(e)), el('div', { class: 'botones' }, el('button', { class: 'btn', onclick: function () { vuelta(id, 0); } }, 'Volver a mirar'))]); });
