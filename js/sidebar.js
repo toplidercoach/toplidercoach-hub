@@ -44,11 +44,8 @@
     };
     var GRUPOS = { campo: 'Club Campo', oficina: 'Club Oficina' };
     var WEB = [
-        { label: 'Ejercicios',   url: 'https://toplidercoach.com/temas-entrenamiento/',       ico: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>' },
-        { label: 'Entrenadores', url: 'https://toplidercoach.com/entrenadores-referencia-3/', ico: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>' },
         { label: 'Tienda',       url: 'https://toplidercoach.com/tienda-toplidercoach/',      ico: '<path d="M6 6h15l-1.5 9h-12zM6 6L5 3H2M9 20a1 1 0 1 0 0 .1M18 20a1 1 0 1 0 0 .1"/>' },
         { label: 'Tu cuenta',    url: 'https://toplidercoach.com/registrarse/tu-membresia/',  ico: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5a6 6 0 0 1 11 0"/>' },
-        { label: 'Web',          url: 'https://toplidercoach.com/',                          ico: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>' }
     ];
 
     function $(s, r) { return (r || document).querySelector(s); }
