@@ -161,6 +161,23 @@ function entrar(aviso) {
   c.focus();
 }
 /* ---------- Tu cuenta, para los suscriptores de siempre ---------- */
+/* ---------- Antes de cancelar: por qué se va ---------- */
+var MOTIVOS = [['precio', 'Es caro para mí'], ['poco_uso', 'No lo uso lo suficiente'], ['falta_algo', 'Me falta algo que necesito'], ['dificil', 'Me resulta difícil de usar'], ['temporal', 'Solo lo necesitaba una temporada'], ['otra_herramienta', 'Me voy a otra herramienta'], ['otro', 'Otro motivo']];
+// «cancelar» recibe { motivo, comentario }, hace la baja y pinta la pantalla que toque. Si no se puede, rechaza con el texto que hay que enseñar.
+function baja(hasta, cancelar, volver) {
+  var m = el('p', { class: 'mal', role: 'alert' }), c = el('input', { type: 'text', maxlength: '500', autocomplete: 'off' }), b = el('button', { class: 'btn dos', type: 'submit' }, 'Cancelar la suscripción');
+  var f = el('form', { novalidate: '', onsubmit: function (ev) {
+    ev.preventDefault(); m.textContent = '';
+    var r = f.querySelector('input[name=motivo]:checked');
+    if (!r) { m.textContent = 'Elige un motivo para poder cancelar.'; f.querySelector('input[name=motivo]').focus(); return; }
+    b.disabled = true;
+    cancelar({ motivo: r.value, comentario: c.value.trim() }).catch(function (x) { b.disabled = false; m.replaceChildren.apply(m, x instanceof Error ? [queja(x)] : [].concat(x)); });
+  } }, [el('fieldset', {}, [el('legend', {}, 'Cuéntanos por qué te vas'), el('div', { class: 'campos' }, MOTIVOS.map(function (x) { return el('label', { class: 'opcion' }, [el('input', { type: 'radio', name: 'motivo', value: x[0] }), el('b', {}, x[1])]); }))]),
+    el('div', { class: 'campos' }, el('label', {}, ['¿Quieres contarnos algo más?', c, el('small', {}, 'Opcional.')])),
+    el('div', { class: 'pagar' }, [m, el('div', { class: 'botones' }, [el('button', { class: 'btn', type: 'button', onclick: volver }, 'Seguir suscrito'), b])])]);
+  poner([el('h1', {}, '¿Seguro que quieres irte?'), el('p', { class: 'gris' }, 'Aún no has cancelado. Si cancelas, ' + (hasta ? 'seguirás teniendo acceso hasta el ' + hasta + ' y ' : '') + 'no se te cobrará más.'), f]);
+  scrollTo(0, 0);
+}
 function pedirAntigua(accion, datos) {
   return fetch(WP + 'tlc-baja/v1/' + accion, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ carnet: dato('antigua') }, datos)) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw fallo(j.error || j.code || 'error', r.status); return j; }); });
@@ -189,14 +206,14 @@ function ficha(s) {
   // PayPal deja parar el cobro desde su propia web, por si aquí no se puede
   function ayuda() { return s.via === 'paypal' ? ['Cancélala en PayPal: entra en ', el('a', { href: 'https://www.paypal.com/myaccount/autopay/', target: '_blank', rel: 'noopener' }, 'tus pagos automáticos'), ', elige TopLiderCoach y pulsa «Cancelar».'] : ['Para cancelarla, ', whatsapp('escríbenos por WhatsApp'), ' y lo hacemos nosotros.']; }
   if (s.puede) b = el('button', { type: 'button', class: 'btn dos', onclick: function () {
-    if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Aún no has cancelado. Si pulsas «Sí, cancelar», ' + (hasta ? 'seguirás teniendo acceso hasta el ' + hasta + ' y ' : '') + 'no se te cobrará más.'; return; }
-    b.disabled = true; m.textContent = '';
-    pedirAntigua('cancelar', { id: s.id }).then(antigua).catch(function (e) {
-      if (e.estado === 401) { dato('antigua', null); entrar('Vuelve a entrar para seguir. Aún no has cancelado.'); return; }
-      b.disabled = false;
-      if (e.message === 'no_cancelada') m.replaceChildren.apply(m, ['No se ha podido cancelar. '].concat(ayuda()));
-      else m.textContent = 'No sabemos si se ha cancelado. Vuelve a cargar esta página para comprobarlo.';
-    });
+    baja(hasta, function (r) {
+      // El motivo se guarda aparte; si eso falla, la baja sigue adelante
+      return funcion({ accion: 'motivo', motivo: r.motivo, comentario: r.comentario, plan: s.plan, ref: s.id }, dato('antigua')).catch(function () {})
+        .then(function () { return pedirAntigua('cancelar', { id: s.id }); }).then(antigua, function (e) {
+          if (e.estado === 401) { dato('antigua', null); entrar('Vuelve a entrar para seguir. Aún no has cancelado.'); return; }
+          throw e.message === 'no_cancelada' ? ['No se ha podido cancelar. '].concat(ayuda()) : 'No sabemos si se ha cancelado. Vuelve a cargar esta página para comprobarlo.';
+        });
+    }, function () { antigua(); });
   } }, 'Cancelar la suscripción');
   return el('section', {}, [el('h2', {}, s.plan), el('dl', {}, [['Precio', s.precio > 0 ? eur.format(s.precio) : null], ['Pagas con', { tarjeta: 'Tarjeta', paypal: 'PayPal' }[s.via]], ['Suscripción', est]].filter(function (x) { return x[1]; }).flatMap(function (x) { return [el('dt', {}, x[0]), el('dd', {}, x[1])]; })),
     m, b ? el('div', { class: 'botones' }, b) : s.renueva ? el('p', {}, ayuda()) : null]);
@@ -234,9 +251,13 @@ function cuenta(datos) {
       if (d.falta_direccion) bot.push(boton('btn', 'Completar mi dirección', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
       if (d.via === 'tarjeta') bot.push(boton('btn dos', 'Cambiar tarjeta y ver facturas', function (b) { hacer('portal', b, function (r) { location.href = r.ir; }); }));
       if (TIENDA[d.via]) bot.push(el('a', { class: 'btn dos', href: TIENDA[d.via][1], target: '_blank', rel: 'noopener' }, 'Gestionar en ' + TIENDA[d.via][0])); // quien paga en la app solo puede cancelar en su tienda
-      else if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function (b) {
-        if (b.dataset.seguro) return hacer('cancelar', b, cuenta);
-        b.dataset.seguro = '1'; b.textContent = 'Sí, cancelar'; m.textContent = 'Aún no has cancelado. Si pulsas «Sí, cancelar», seguirás teniendo acceso hasta el ' + dia(d.acceso_hasta) + ' y no se te cobrará más.';
+      else if (!d.se_cancela) bot.push(boton('btn dos', 'Cancelar la suscripción', function () {
+        baja(dia(d.acceso_hasta), function (r) {
+          return funcion({ accion: 'cancelar', motivo: r.motivo, comentario: r.comentario }, t).then(cuenta, function (e) {
+            if (e.estado === 401) { dato('cuenta', null); entrar('Vuelve a entrar para seguir. Aún no has cancelado.'); return; }
+            throw e;
+          });
+        }, function () { cuenta(d); });
       }));
     }
     bot.push(boton('btn dos', 'Salir', function () { fetch(BASE + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: CLAVE, Authorization: 'Bearer ' + t } }).catch(function () {}); dato('cuenta', null); entrar(); }));
